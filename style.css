@@ -566,3 +566,12 @@ body.exam-lock input,body.exam-lock textarea{user-select:text;-webkit-user-selec
 .hero .mascot:hover img{animation-duration:1.1s}
 .hero .mascot:active img{transform:scale(.96)}
 @media (prefers-reduced-motion:reduce){.hero .mascot img{animation:none}}
+.hero .mascot video{width:auto;height:250px;max-width:42vw;object-fit:contain;border-radius:18px;filter:drop-shadow(0 10px 16px rgba(75,42,23,.25))}
+@media(max-width:760px){.hero .mascot video{height:180px}}
+
+/* زر تبديل شكل الأرقام ١٢٣/123 */
+.digits-toggle{border:1px solid var(--line,#ddd);background:#fff;color:inherit;border-radius:999px;padding:3px 12px;font:inherit;font-weight:800;font-size:.85rem;cursor:pointer;line-height:1.5}
+.digits-toggle:hover{filter:brightness(.97)}
+.crumbs .digits-toggle{float:inline-end}
+.dnav .digits-toggle{align-self:flex-start;margin:6px 9px 0}
+@media print{.digits-toggle{display:none!important}}

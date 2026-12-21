@@ -54,6 +54,134 @@ window.NAFS_CONFIG = {
   U.isIntl = function (g) { return /^ig/.test(g || ""); };
   U.ar = function (n) { return String(n == null ? "" : n).replace(/\d/g, function (d) { return "٠١٢٣٤٥٦٧٨٩"[d]; }); };
   U.latin = function (s) { return String(s == null ? "" : s).replace(/[٠-٩]/g, function (d) { return "٠١٢٣٤٥٦٧٨٩".indexOf(d); }).replace(/[۰-۹]/g, function (d) { return "۰۱۲۳۴۵۶۷۸۹".indexOf(d); }); };
+  /* ---------- أرقام العرض: عربية ٠١٢٣ في الأقسام العربية، غربية 0123 في العالمي ----------
+     تحويل عرضي فقط لنصوص الصفحة؛ البيانات والإجابات والتصحيح والمعرفات لا تتغير.
+     محمي من التحويل: الروابط والبريد والمعرفات الملتصقة بحروف لاتينية (t08920)
+     والصيغ الكيميائية والمتغيرات (H2O، x2) وعبارات مثل Grade 3 و5 kg. */
+  var DIGITS_PROTECT = /(https?:\/\/[^\s<>"']+|www\.[^\s<>"']+|[^\s<>"']+@[^\s<>"']+|[A-Za-z]{2,}\s+\d+(?:[.,]\d+)?|\d+(?:[.,]\d+)?\s+[A-Za-z]{2,}\b|\d+(?:st|nd|rd|th)\b|[A-Za-z]+(?:[_-][A-Za-z0-9]+)*\d[A-Za-z0-9_-]*)/g;
+  U.digits = function (s, mode) {
+    var str = String(s == null ? "" : s);
+    return str.split(DIGITS_PROTECT).map(function (part, i) {
+      if (i % 2 === 1) return part; /* جزء محمي */
+      if (mode === "lat") {
+        return U.latin(part).replace(/(\d)٫(\d)/g, "$1.$2").replace(/(\d)٬(\d)/g, "$1,$2")
+          .replace(/(\d)٪/g, "$1%").replace(/٪(\d)/g, "%$1");
+      }
+      return part.replace(/[۰-۹]/g, function (d) { return "٠١٢٣٤٥٦٧٨٩"["۰۱۲۳۴۵۶۷۸۹".indexOf(d)]; })
+        .replace(/\d/g, function (d) { return "٠١٢٣٤٥٦٧٨٩"[d]; })
+        .replace(/([٠-٩])\.([٠-٩])/g, "$1٫$2")
+        .replace(/([٠-٩]),(?=[٠-٩]{3}(?:[^٠-٩]|$))/g, "$1٬")
+        .replace(/([٠-٩])%/g, "$1٪").replace(/%([٠-٩])/g, "٪$1");
+    }).join("");
+  };
+  U.digitsMode = function (scope) {
+    var grade = document.body && document.body.getAttribute("data-grade");
+    if (grade && U.isIntl(grade)) return "lat"; /* العالمي غربي دائمًا */
+    var key = (scope === "admin" || (document.body && document.body.classList.contains("admin")))
+      ? "nafs:adminDigits" : "nafs:digits";
+    try { return localStorage.getItem(key) === "lat" ? "lat" : "ar"; } catch (e) { return "ar"; }
+  };
+  U.digitsToggle = function (scope) {
+    var grade = document.body && document.body.getAttribute("data-grade");
+    if (grade && U.isIntl(grade)) return "";
+    var mode = U.digitsMode(scope);
+    return '<button type="button" class="digits-toggle no-digits" data-digits-scope="' + (scope || "student") +
+      '" title="' + (mode === "ar" ? "عرض الأرقام 123" : "عرض الأرقام ١٢٣") +
+      '" aria-label="تبديل شكل الأرقام">' + (mode === "ar" ? "123" : "١٢٣") + "</button>";
+  };
+  var digitsApplying = false;
+  function digitsSkip(el) {
+    if (!el || !el.closest) return true;
+    if (el.closest("script,style,textarea,input,pre,code,.no-digits,.cred,.linkrow,.xb-name,.digits-toggle")) return true;
+    /* جزيرة LTR داخل صفحة عربية (رقم/رابط) تُترك كما هي؛ أما الصفحة العالمية كلها LTR فتُحوَّل للغربي */
+    var ltr = el.closest("[dir=\"ltr\"]");
+    return !!(ltr && ltr !== document.documentElement && ltr !== document.body && U.digitsMode() === "ar");
+  }
+  function digitsForcedMode(el) {
+    var f = el && el.closest && el.closest(".digits-lat,.digits-ar");
+    if (!f) return null;
+    return f.classList.contains("digits-lat") ? "lat" : "ar";
+  }
+  U.applyDigits = function (root) {
+    if (!root || digitsApplying) return;
+    digitsApplying = true;
+    try {
+      var mode = U.digitsMode();
+      var walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+      var nodes = [], n;
+      while ((n = walker.nextNode())) nodes.push(n);
+      nodes.forEach(function (node) {
+        var el = node.parentElement;
+        if (!el || digitsSkip(el)) return;
+        var m = digitsForcedMode(el) || mode;
+        var v = U.digits(node.nodeValue, m);
+        if (v !== node.nodeValue) node.nodeValue = v;
+      });
+      var els = root.querySelectorAll ? Array.prototype.slice.call(root.querySelectorAll("[title],[aria-label],[placeholder]")) : [];
+      if (root.nodeType === 1 && root.matches && root.matches("[title],[aria-label],[placeholder]")) els.push(root);
+      Array.prototype.forEach.call(els, function (el) {
+        if (digitsSkip(el) && !(el.tagName === "INPUT" && !el.closest(".no-digits,[dir=\"ltr\"]"))) return;
+        var m = digitsForcedMode(el) || mode;
+        ["title", "aria-label", "placeholder"].forEach(function (a) {
+          var v = el.getAttribute(a);
+          if (v) { var nv = U.digits(v, m); if (nv !== v) el.setAttribute(a, nv); }
+        });
+      });
+    } finally { digitsApplying = false; }
+  };
+  U.initDigits = function () {
+    if (!document.body || U._digitsInit) return;
+    U._digitsInit = true;
+    U.applyDigits(document.body);
+    if (window.MutationObserver) {
+      new MutationObserver(function (muts) {
+        if (digitsApplying) return;
+        muts.forEach(function (mu) {
+          if (mu.type === "characterData") {
+            var el = mu.target.parentElement;
+            if (el && !digitsSkip(el)) {
+              var v = U.digits(mu.target.nodeValue, digitsForcedMode(el) || U.digitsMode());
+              if (v !== mu.target.nodeValue) { digitsApplying = true; mu.target.nodeValue = v; digitsApplying = false; }
+            }
+          } else if (mu.type === "attributes") {
+            var el2 = mu.target;
+            if (!digitsSkip(el2) || (el2.tagName === "INPUT" && mu.attributeName === "placeholder" && !el2.closest(".no-digits,[dir=\"ltr\"]"))) {
+              var v2 = el2.getAttribute(mu.attributeName);
+              if (v2) {
+                var nv = U.digits(v2, digitsForcedMode(el2) || U.digitsMode());
+                if (nv !== v2) { digitsApplying = true; el2.setAttribute(mu.attributeName, nv); digitsApplying = false; }
+              }
+            }
+          } else {
+            Array.prototype.forEach.call(mu.addedNodes, function (node) {
+              if (node.nodeType === 1) U.applyDigits(node);
+              else if (node.nodeType === 3 && node.parentElement && !digitsSkip(node.parentElement)) {
+                var v3 = U.digits(node.nodeValue, digitsForcedMode(node.parentElement) || U.digitsMode());
+                if (v3 !== node.nodeValue) { digitsApplying = true; node.nodeValue = v3; digitsApplying = false; }
+              }
+            });
+          }
+        });
+      }).observe(document.body, { childList: true, subtree: true, characterData: true,
+        attributes: true, attributeFilter: ["title", "aria-label", "placeholder"] });
+    }
+    document.addEventListener("click", function (e) {
+      var b = e.target.closest && e.target.closest(".digits-toggle");
+      if (!b) return;
+      var scope = b.getAttribute("data-digits-scope") || "student";
+      var key = scope === "admin" ? "nafs:adminDigits" : "nafs:digits";
+      var next = U.digitsMode(scope) === "ar" ? "lat" : "ar";
+      try { localStorage.setItem(key, next); } catch (err) { }
+      U.applyDigits(document.body);
+      Array.prototype.forEach.call(document.querySelectorAll(".digits-toggle"), function (x) {
+        var m = U.digitsMode(x.getAttribute("data-digits-scope") || "student");
+        x.textContent = m === "ar" ? "123" : "١٢٣";
+        x.title = m === "ar" ? "عرض الأرقام 123" : "عرض الأرقام ١٢٣";
+      });
+    });
+  };
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", U.initDigits);
+  else U.initDigits();
   U.$ = function (sel, root) { return (root || document).querySelector(sel); };
   U.$all = function (sel, root) { return Array.prototype.slice.call((root || document).querySelectorAll(sel)); };
   U.esc = function (s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); };
@@ -497,7 +625,7 @@ if (document.body.getAttribute("data-grade")) {
   }
 
   function header(crumbs) {
-    return '<nav class="crumbs"><a href="' + HOME + '">' + t("home") + '</a> ' + (EN ? "›" : "◂") + ' ' + (crumbs ? '<a href="#/">' + G.title + "</a> " + (EN ? "›" : "◂") + " " + crumbs : G.title) + "</nav>";
+    return '<nav class="crumbs"><a href="' + HOME + '">' + t("home") + '</a> ' + (EN ? "›" : "◂") + ' ' + (crumbs ? '<a href="#/">' + G.title + "</a> " + (EN ? "›" : "◂") + " " + crumbs : G.title) + U.digitsToggle("student") + "</nav>";
   }
 
   /* ---------- صفحة الصف ---------- */
@@ -618,7 +746,7 @@ if (document.body.getAttribute("data-grade")) {
         '<button class="btn btn-primary btn-block" id="start">' + (saved && saved.started && !saved.done ? t("resumeExam") : t("startExam")) + "</button>";
     }
     app.innerHTML = header(t("exam")) +
-      '<div class="login-box panel wide"><div class="who"><span class="avatar">' + esc(st.name.charAt(0)) + "</span><div><b>" + esc(st.name) + "</b><small>" + G.title + (st.cls ? t("classLabel") + esc(num(st.cls)) : "") + t("idLabel") + num(st.id) + '</small></div><button class="btn btn-light btn-sm" id="out">' + t("notMe") + '</button></div>' +
+      '<div class="login-box panel wide"><div class="who"><span class="avatar">' + esc(st.name.charAt(0)) + "</span><div><b>" + esc(st.name) + "</b><small>" + G.title + (st.cls ? t("classLabel") + esc(num(st.cls)) : "") + t("idLabel") + '<span class="no-digits" dir="ltr">' + esc(st.id) + "</span>" + '</small></div><button class="btn btn-light btn-sm" id="out">' + t("notMe") + '</button></div>' +
       body + "</div>";
     $("#out").onclick = function () { setStudent(null); renderExamLogin(); };
     function startExam() {
@@ -791,7 +919,7 @@ if (document.body.getAttribute("data-grade")) {
 
     function topBar() {
       return '<div class="xbar"><div class="xb-brand"><img src="emblem.jpg" alt="' + t("schoolEmblem") + '"><div><b>' + G.title + "</b><small>" + esc(C.titleText) + " · " + T.title + "</small></div></div>" +
-        '<div class="xb-end">' + (view === "q" && S.name ? '<div class="xb-name">' + esc(S.name) + "</div>" : "") + '<div class="xb-timer" id="timer"></div></div></div>';
+        '<div class="xb-end">' + (view === "q" && S.name ? '<div class="xb-name">' + esc(S.name) + "</div>" : "") + U.digitsToggle("student") + '<div class="xb-timer" id="timer"></div></div></div>';
     }
 
     function drawIntro() {
@@ -1117,7 +1245,7 @@ if (document.body.getAttribute("data-grade")) {
       var retry = isExam ? "" : '<button class="btn btn-primary" id="retry">' + t("retryTraining") + '</button>';
       app.innerHTML =
         '<div class="print-head"><img src="emblem.jpg" alt=""><div style="text-align:center"><b>' + t("schoolName") + '</b><br>' + t("reportTitle") + '</div><div style="text-align:' + (EN ? "right" : "left") + '">' + t("preparedBy2") + '<br><small>' + t("role") + '</small></div></div>' +
-        '<nav class="crumbs no-print"><a href="' + HOME + '">' + t("home") + '</a> ' + (EN ? "›" : "◂") + ' <a href="#/">' + G.title + "</a> " + (EN ? "›" : "◂") + " " + t("result") + "</nav>" + sendBox() +
+        '<nav class="crumbs no-print"><a href="' + HOME + '">' + t("home") + '</a> ' + (EN ? "›" : "◂") + ' <a href="#/">' + G.title + "</a> " + (EN ? "›" : "◂") + " " + t("result") + U.digitsToggle("student") + "</nav>" + sendBox() +
         hero +
         (secScores ? '<div class="sec-scores">' + secScores + "</div>" : "") +
         '<div class="nav-row no-print"><span style="display:flex;gap:8px;flex-wrap:wrap"><a class="btn btn-primary" href="' + HOME + '">' + t("backHome") + '</a><a class="btn btn-light" href="#/train">' + t("training") + '</a></span><span style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn btn-light" id="print">' + t("printReport") + '</button>' + retry + "</span></div>" +
@@ -1339,7 +1467,7 @@ if (document.body.classList.contains("admin")) {
     }).join("");
     app.innerHTML = '<div class="dash"><aside class="dnav"><div class="dme"><b>' + esc(ME.name || ME.username) + "</b><small>" + esc(roleText(ME)) + "</small>" +
       (isSupervisor() ? '<span class="scope-badge">أقسامك: ' + esc(sectionText(ME.scope)) + "</span>" : "") + "</div>" + tabs +
-      '<button class="dout" id="logout">↩ تسجيل الخروج</button></aside><section class="dmain" id="dmain">' + html + "</section></div>";
+      U.digitsToggle("admin") + '<button class="dout" id="logout">↩ تسجيل الخروج</button></aside><section class="dmain" id="dmain">' + html + "</section></div>";
     $("#logout").onclick = function () { logout(); };
     return $("#dmain");
   }
@@ -1572,7 +1700,7 @@ if (document.body.classList.contains("admin")) {
       }).join("") + "</div>" : "";
       var bstrip = function (h) { return String(h).replace(/<[^>]+>/g, " ").replace(/\[\[([^\]\/]+)\/([^\]]+)\]\]/g, "$1/$2").replace(/\s+/g, " ").trim(); };
       var brows = bstats.slice().sort(function (a, b) { return a.p - b.p; }).map(function (x, i) {
-        return '<tr><td>' + ar(i + 1) + '</td><td class="qtxt">' + esc(bstrip(x.q.t).slice(0, 110)) +
+        return '<tr><td>' + ar(i + 1) + '</td><td class="qtxt' + (U.isIntl(RF.grade) ? " digits-lat" : "") + '">' + esc(bstrip(x.q.t).slice(0, 110)) +
           (x.q.skill ? '<small class="muted"> · ' + esc(x.q.skill) + "</small>" : "") +
           '<small class="muted"> · أجاب عنه ' + ar(x.n) + " طالبًا</small>" +
           '</td><td><div class="hbar ' + U.levelOf(x.p).cls + '"><span style="width:' + x.p + '%"></span><b>' + ar(x.p) + "٪</b></div></td><td>" +
@@ -1608,7 +1736,7 @@ if (document.body.classList.contains("admin")) {
     var hard = stats.slice().sort(function (a, b) { return a.p - b.p; });
     var strip = function (h) { return String(h).replace(/<[^>]+>/g, " ").replace(/\[\[([^\]\/]+)\/([^\]]+)\]\]/g, "$1/$2").replace(/\s+/g, " ").trim(); };
     var rowsAll = hard.map(function (s) {
-      return '<tr><td>' + ar(s.i + 1) + '</td><td class="qtxt">' + esc(strip(s.q.t).slice(0, 110)) + (s.q.skill ? '<small class="muted"> · ' + esc(s.q.skill) + "</small>" : "") +
+      return '<tr><td>' + ar(s.i + 1) + '</td><td class="qtxt' + (U.isIntl(RF.grade) ? " digits-lat" : "") + '">' + esc(strip(s.q.t).slice(0, 110)) + (s.q.skill ? '<small class="muted"> · ' + esc(s.q.skill) + "</small>" : "") +
         '</td><td><div class="hbar ' + U.levelOf(s.p).cls + '"><span style="width:' + s.p + '%"></span><b>' + ar(s.p) + "٪</b></div></td><td>" +
         (s.wrong !== null ? "(" + U.LETTERS[s.wrong] + ") " + ar(s.wn) + " طالب" : "—") + "</td></tr>";
     });
@@ -1630,7 +1758,7 @@ if (document.body.classList.contains("admin")) {
         var A = x[sortBy.k], B = y[sortBy.k]; return (A > B ? 1 : A < B ? -1 : 0) * sortBy.d;
       });
       tb.innerHTML = a.map(function (x) {
-        return "<tr><td><b>" + esc(x.name) + '</b><br><small class="muted">' + ar(x.id) + "</small></td><td>" + ar(x.cls || "—") + "</td><td>" + ar(x.score) + "/" + ar(x.total) + "</td><td>" + ar(x.pct) + '٪</td><td><span class="level sm ' + U.levelOf(x.pct).cls + '">' + U.levelOf(x.pct).t + "</span></td><td>" + ar(Math.round(x.minutes)) + " د</td><td>" + ar(x.date) + "</td>" +
+        return "<tr><td><b>" + esc(x.name) + '</b><br><small class="muted no-digits" dir="ltr">' + esc(x.id) + "</small></td><td>" + ar(x.cls || "—") + "</td><td>" + ar(x.score) + "/" + ar(x.total) + "</td><td>" + ar(x.pct) + '٪</td><td><span class="level sm ' + U.levelOf(x.pct).cls + '">' + U.levelOf(x.pct).t + "</span></td><td>" + ar(Math.round(x.minutes)) + " د</td><td>" + ar(x.date) + "</td>" +
           (isAdmin() ? '<td><button class="btn btn-light btn-xs" data-del="' + esc(x.attempt) + '" title="حذف المحاولة ليتمكن الطالب من إعادة الاختبار">↺ سماح بالإعادة</button></td>' : "") + "</tr>";
       }).join("");
       $all("[data-del]", tb).forEach(function (b) {
@@ -1670,7 +1798,7 @@ if (document.body.classList.contains("admin")) {
         '<p class="muted small">المعروض: ' + ar(list.length) + " طالبًا</p>" +
         '<div class="tbl-wrap"><table class="tbl"><thead><tr>' + (isAdmin() ? '<th><input type="checkbox" id="sall" aria-label="تحديد الكل"></th>' : "") + "<th>رقم الطالب</th><th>اسم الطالب</th><th>الصف</th><th>الفصل</th><th>جوال ولي الأمر</th><th>الرقم السري</th>" + (isAdmin() ? "<th></th>" : "") + "</tr></thead><tbody>" +
         list.slice(0, 500).map(function (s) {
-          return "<tr>" + (isAdmin() ? '<td><input type="checkbox" class="schk" value="' + esc(s.id) + '"></td>' : "") + "<td>" + ar(s.id) + "</td><td>" + esc(s.name) + "</td><td>" + (U.GRADE_SHORT[s.grade] || esc(s.grade)) + "</td><td>" + ar(esc(s.cls)) + "</td><td dir=\"ltr\">" + ar(esc(s.phone)) + "</td><td>" + (s.hasPin ? "🔒 مفعّل" : "—") + "</td>" +
+          return "<tr>" + (isAdmin() ? '<td><input type="checkbox" class="schk" value="' + esc(s.id) + '"></td>' : "") + "<td class=\"no-digits\" dir=\"ltr\">" + esc(s.id) + "</td><td>" + esc(s.name) + "</td><td>" + (U.GRADE_SHORT[s.grade] || esc(s.grade)) + "</td><td>" + ar(esc(s.cls)) + "</td><td dir=\"ltr\">" + esc(s.phone) + "</td><td>" + (s.hasPin ? "🔒 مفعّل" : "—") + "</td>" +
             (isAdmin() ? '<td style="white-space:nowrap"><button class="btn btn-light btn-xs" data-edit="' + esc(s.id) + '">تعديل</button> <button class="btn btn-light btn-xs" data-pin="' + esc(s.id) + '" title="إنشاء/إعادة تعيين الرقم السري">🔑</button>' + (s.hasPin ? ' <button class="btn btn-light btn-xs danger" data-pinclear="' + esc(s.id) + '" title="إلغاء الرقم السري">إلغاء</button>' : "") + "</td>" : "") + "</tr>";
         }).join("") + "</tbody></table></div>" + (list.length > 500 ? '<p class="muted small">يُعرض أول ٥٠٠ طالب، استخدم البحث أو التصفية.</p>' : "") +
         (isAdmin() ? '<button class="btn btn-light btn-sm danger" id="sdel" disabled>🗑 حذف المحدد</button>' : "") + "</div>";
@@ -1698,7 +1826,7 @@ if (document.body.classList.contains("admin")) {
       };
       $all("[data-edit]").forEach(function (b) { b.onclick = function () { studentForm(st.find(function (s) { return s.id === b.dataset.edit; })); }; });
       function showPins(pins, title) {
-        var rows = pins.map(function (p) { return "<tr><td>" + ar(p.id) + "</td><td>" + esc(p.name) + "</td><td>" + (U.GRADE_SHORT[p.grade] || "") + "</td><td>" + ar(esc(p.cls)) + '</td><td><b dir="ltr">' + ar(p.pin) + "</b></td></tr>"; }).join("");
+        var rows = pins.map(function (p) { return "<tr><td class=\"no-digits\" dir=\"ltr\">" + esc(p.id) + "</td><td>" + esc(p.name) + "</td><td>" + (U.GRADE_SHORT[p.grade] || "") + "</td><td>" + ar(esc(p.cls)) + '</td><td><b class="no-digits" dir="ltr">' + esc(p.pin) + "</b></td></tr>"; }).join("");
         U.modal(title, '<p class="form-error">تظهر الأرقام السرية مرة واحدة فقط لأنها تُحفظ مشفّرة. اطبع القائمة أو صدّرها الآن.</p>' +
           '<div class="tbl-wrap" style="max-height:340px"><table class="tbl mini"><thead><tr><th>رقم الطالب</th><th>الاسم</th><th>الصف</th><th>الفصل</th><th>الرقم السري</th></tr></thead><tbody>' + rows + "</tbody></table></div>",
           [{ t: "🖨 طباعة", fn: function () {
@@ -1808,7 +1936,7 @@ if (document.body.classList.contains("admin")) {
     U.modal(title || "مراجعة البيانات قبل الحفظ",
       '<p>جاهز للحفظ: <b>' + ar(ok.length) + "</b> طالبًا (" + ar(ok.length - upd) + " جديد، " + ar(upd) + " تحديث لبيانات موجودة)" + (bad ? '<br><span class="form-error">سيتم تجاهل ' + ar(bad) + " صفًا لنقص الرقم أو الاسم أو الصف" + (isSupervisor() ? " أو لأنه خارج أقسامك" : "") + ".</span>" : "") + "</p>" +
       '<div class="tbl-wrap" style="max-height:300px"><table class="tbl mini"><thead><tr><th>الرقم</th><th>الاسم</th><th>الصف</th><th>الفصل</th><th>الجوال</th></tr></thead><tbody>' +
-      students.slice(0, 50).map(function (s) { var b = !(s.id && s.name && s.grade && myGrades().indexOf(s.grade) >= 0); return '<tr class="' + (b ? "bad" : "") + '"><td>' + ar(esc(s.id)) + "</td><td>" + esc(s.name) + "</td><td>" + (U.GRADE_SHORT[s.grade] || '<span class="form-error">؟</span>') + "</td><td>" + ar(esc(s.cls)) + "</td><td>" + ar(esc(s.phone)) + "</td></tr>"; }).join("") +
+      students.slice(0, 50).map(function (s) { var b = !(s.id && s.name && s.grade && myGrades().indexOf(s.grade) >= 0); return '<tr class="' + (b ? "bad" : "") + '"><td class="no-digits" dir="ltr">' + esc(s.id) + "</td><td>" + esc(s.name) + "</td><td>" + (U.GRADE_SHORT[s.grade] || '<span class="form-error">؟</span>') + "</td><td>" + ar(esc(s.cls)) + "</td><td>" + esc(s.phone) + "</td></tr>"; }).join("") +
       "</tbody></table></div>" + (students.length > 50 ? '<p class="muted small">يُعرض أول ٥٠ صفًا.</p>' : ""),
       [{ t: "إلغاء" }, { t: "حفظ " + ar(ok.length) + " طالبًا", cls: "btn-primary", fn: function (back) {
         if (!ok.length) return false;
@@ -1876,7 +2004,7 @@ if (document.body.classList.contains("admin")) {
           var canManage = !mine && (isSuper() || u.role === "teacher" || u.role === "supervisor");
           return '<div class="tcard' + (u.active ? "" : " off") + '"><div class="who"><span class="avatar">' + esc((u.name || u.username).charAt(0)) + "</span><div><b>" + esc(u.name || u.username) + '</b><small dir="ltr">' + esc(u.username) + "</small></div>" + '<span class="pill">' + esc(roleText(u)) + "</span>" + (u.active ? "" : '<span class="pill">موقوف</span>') + "</div>" +
             '<div class="kline"><span>الصلاحيات</span><b>' + esc(userPermText(u)) + "</b></div>" +
-            '<div class="kline"><span>الجوال</span><b dir="ltr">' + (u.phone ? ar(esc(u.phone)) : "—") + "</b></div>" +
+            '<div class="kline"><span>الجوال</span><b dir="ltr">' + (u.phone ? esc(u.phone) : "—") + "</b></div>" +
             '<div class="kline"><span>آخر دخول</span><b>' + (u.lastLogin ? ar(esc(u.lastLogin)) : "لم يدخل بعد") + "</b></div>" +
             (canManage ? '<div class="tact"><button class="btn btn-light btn-xs" data-e="' + esc(u.username) + '">تعديل</button><button class="btn btn-light btn-xs" data-r="' + esc(u.username) + '">🔑 كلمة مرور جديدة وإرسالها</button>' +
             (u.username !== "admin" ? '<button class="btn btn-light btn-xs danger" data-d="' + esc(u.username) + '">حذف</button>' : "") + "</div>" : "") + "</div>";
@@ -2135,8 +2263,8 @@ if (document.body.classList.contains("admin")) {
         '<div class="qlist">' + (list.map(function (q) {
           var canEdit = isAdmin() || q.author === ME.username;
           return '<div class="qitem' + (q.hidden ? " off" : "") + '"><div class="qmeta"><span class="pill">' + U.GRADE_SHORT[q.grade] + '</span><span class="pill">' + (U.SUBJECTS[q.subject] || q.subject) + "</span>" + (q.skill ? '<span class="pill soft">' + esc(q.skill) + "</span>" : "") + (q.hidden ? '<span class="pill">مخفي</span>' : "") + '<small class="muted">' + esc(q.author) + " · " + ar(esc(q.date)) + "</small></div>" +
-            '<div class="qt">' + esc(q.t) + "</div>" + (q.img ? '<img class="q-img" src="' + esc(q.img) + '" alt="" loading="lazy" referrerpolicy="no-referrer">' : "") +
-            '<ol class="qopts">' + q.o.map(function (o, i) { return '<li class="' + (i === q.a ? "ok" : "") + '"><span>' + U.LETTERS[i] + "</span>" + esc(o) + "</li>"; }).join("") + "</ol>" +
+            '<div class="qt' + (U.isIntl(q.grade) ? " digits-lat" : "") + '">' + esc(q.t) + "</div>" + (q.img ? '<img class="q-img" src="' + esc(q.img) + '" alt="" loading="lazy" referrerpolicy="no-referrer">' : "") +
+            '<ol class="qopts' + (U.isIntl(q.grade) ? " digits-lat" : "") + '">' + q.o.map(function (o, i) { return '<li class="' + (i === q.a ? "ok" : "") + '"><span>' + U.LETTERS[i] + "</span>" + esc(o) + "</li>"; }).join("") + "</ol>" +
             (canEdit ? '<div class="tact"><button class="btn btn-light btn-xs" data-qe="' + esc(q.id) + '">تعديل</button><button class="btn btn-light btn-xs danger" data-qd="' + esc(q.id) + '">حذف</button></div>' : "") + "</div>";
         }).join("") || '<p class="muted">لا توجد أسئلة بعد. اضغط «إضافة سؤال».</p>') + "</div></div>";
       $("#bg").onchange = function () { BF.grade = this.value; BF.subject = ""; renderBank(); };
