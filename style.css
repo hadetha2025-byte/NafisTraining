@@ -492,3 +492,35 @@ code{background:var(--cream);padding:1px 6px;border-radius:6px;direction:ltr;dis
 #sdel{margin-top:12px}
 .site-footer a{color:var(--yellow)}
 .credit-card.credits{display:inline-flex;flex-direction:column;gap:2px;line-height:1.6}
+
+/* ===== International Section (English, LTR) ===== */
+[dir="ltr"] body{font-family:"Segoe UI",Tahoma,Arial,"Tajawal",sans-serif}
+[dir="ltr"] .header-credit{text-align:right}
+[dir="ltr"] .nb.flg::after{left:auto;right:-4px}
+[dir="ltr"] .xpass p,[dir="ltr"] .passage p{text-align:left}
+[dir="ltr"] .grade-badge,[dir="ltr"] .xb-timer,[dir="ltr"] .timer{font-variant-numeric:tabular-nums}
+[dir="ltr"] .entry-card .go,[dir="ltr"] .gc-links{justify-content:flex-start}
+
+/* مبدّل القسمين في أعلى الصفحة */
+.section-switch{position:sticky;top:0;z-index:30;display:flex;gap:0;background:var(--brown);padding:8px 12px;justify-content:center}
+.section-switch a{flex:1;max-width:420px;text-align:center;text-decoration:none;font-weight:800;font-size:1.05rem;padding:12px 10px;border-radius:14px;color:#f8efe2;border:2px solid transparent;transition:.2s}
+.section-switch a small{display:block;font-weight:500;font-size:.8rem;opacity:.85}
+.section-switch a:hover{border-color:var(--yellow)}
+.section-switch a.active{background:var(--yellow);color:var(--brown);border-color:var(--yellow)}
+@media(max-width:560px){.section-switch a{font-size:.95rem;padding:10px 6px}}
+.site-header{position:relative;top:auto}
+
+/* أدوات طباعة وتحميل التقرير */
+.report-tools{display:flex;gap:10px;flex-wrap:wrap;margin:0 0 16px}
+.report-tools .btn{font-size:1rem;padding:12px 22px}
+.pdf-report{font-family:'Tajawal',sans-serif;color:#3a2a1a}
+.pdf-report .panel{box-shadow:none;border:1px solid var(--line)}
+@media print{
+  .section-switch,.filters,.report-tools,.dash-nav,button,input{display:none!important}
+  .panel{box-shadow:none;border:1px solid #ddd;break-inside:avoid}
+  .more[hidden]{display:table-row-group!important}
+  details>*{display:block!important}
+  details summary{display:none!important}
+  .tbl-wrap{overflow:visible}
+  .tbl{font-size:.85rem}
+}

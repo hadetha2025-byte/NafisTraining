@@ -14,9 +14,12 @@ var SHEETS = {
   bank: { name: "بنك الأسئلة", head: ["المعرف", "رمز الصف", "رمز المادة", "المهارة", "نص السؤال", "الخيار أ", "الخيار ب", "الخيار ج", "الخيار د", "الإجابة الصحيحة", "رابط الصورة", "المعلم", "تاريخ الإضافة", "الحالة"] }
 };
 
-var GRADES = { g3: "الصف الثالث الابتدائي", g6: "الصف السادس الابتدائي", g9: "الصف الثالث المتوسط" };
-var SUBJECTS = { reading: "القراءة", math: "الرياضيات", science: "العلوم" };
-var GRADE_SUBJECTS = { g3: ["reading", "math"], g6: ["reading", "math", "science"], g9: ["reading", "math", "science"] };
+/* الصفوف: g* = القسم الأهلي (عربي)، ig* = القسم العالمي (English) — وكلها في الجدول نفسه */
+var GRADES = { g3: "الصف الثالث الابتدائي", g6: "الصف السادس الابتدائي", g9: "الصف الثالث المتوسط",
+  ig3: "ثالث ابتدائي – عالمي (Grade 3 Intl)", ig6: "سادس ابتدائي – عالمي (Grade 6 Intl)", ig9: "ثالث متوسط – عالمي (Grade 9 Intl)" };
+var SUBJECTS = { reading: "القراءة", math: "الرياضيات", science: "العلوم", english: "اللغة الإنجليزية (English)" };
+var GRADE_SUBJECTS = { g3: ["reading", "math"], g6: ["reading", "math", "science"], g9: ["reading", "math", "science"],
+  ig3: ["reading", "math"], ig6: ["reading", "math", "science"], ig9: ["reading", "math", "science"] };
 var LETTERS = ["أ", "ب", "ج", "د"];
 var SESSION_HOURS = 8;
 
@@ -389,6 +392,14 @@ function normPhone_(p) {
 function normGrade_(g) {
   var s = toLatin_(g).trim();
   if (GRADES[s]) return s;
+  var low = s.toLowerCase();
+  /* القسم العالمي: ig3 / Grade 3 International / ثالث عالمي ... (يُفحص قبل الأهلي حتى لا يبتلع "ثالث" كلمة "عالمي") */
+  if (/عالمي|intl|international/.test(low)) {
+    if (/متوسط|grade\s*9|^9$|ig9/.test(low)) return "ig9";
+    if (/سادس|grade\s*6|^6$|ig6/.test(low)) return "ig6";
+    if (/ثالث|grade\s*3|^3$|ig3/.test(low)) return "ig3";
+    return "";
+  }
   if (/متوسط|^9$|^g?9$/i.test(s)) return "g9";
   if (/سادس|^6$|^g?6$/i.test(s)) return "g6";
   if (/ثالث|^3$|^g?3$/i.test(s)) return "g3";
@@ -478,7 +489,7 @@ function bankFor_(grade, publishedOnly) {
   return sh.getRange(2, 1, n - 1, 14).getDisplayValues().map(function (r, i) {
     var o = [r[5], r[6], r[7], r[8]];
     while (o.length > 2 && !o[o.length - 1]) o.pop();
-    return { row: i + 2, id: r[0], grade: r[1], subject: r[2], skill: r[3], t: r[4], o: o, a: Math.max(0, LETTERS.indexOf(String(r[9]).trim())), img: r[10], author: r[11], date: r[12], hidden: r[13] === "مخفي" };
+    return { row: i + 2, id: r[0], grade: r[1], subject: r[2], skill: r[3], t: r[4], o: o, a: Math.max(0, (function (v) { var i = LETTERS.indexOf(v); return i >= 0 ? i : "ABCD".indexOf(v.toUpperCase()); })(String(r[9]).trim())), img: r[10], author: r[11], date: r[12], hidden: r[13] === "مخفي" };
   }).filter(function (q) { return q.id && q.t && (!grade || q.grade === grade) && (!publishedOnly || !q.hidden); }).map(function (q) {
     if (publishedOnly) { delete q.row; delete q.author; }
     return q;

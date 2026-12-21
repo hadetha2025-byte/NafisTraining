@@ -13,10 +13,18 @@ window.NAFS_CONFIG = {
   "use strict";
   var U = {};
   U.LETTERS = ["أ", "ب", "ج", "د", "هـ"];
-  U.GRADES = { g3: "الصف الثالث الابتدائي", g6: "الصف السادس الابتدائي", g9: "الصف الثالث المتوسط" };
-  U.GRADE_SHORT = { g3: "ثالث ابتدائي", g6: "سادس ابتدائي", g9: "ثالث متوسط" };
-  U.SUBJECTS = { reading: "القراءة", math: "الرياضيات", science: "العلوم" };
-  U.GRADE_SUBJECTS = { g3: ["reading", "math"], g6: ["reading", "math", "science"], g9: ["reading", "math", "science"] };
+  U.LETTERS_EN = ["A", "B", "C", "D", "E"];
+  /* الصفوف: g* = القسم الأهلي (عربي)، ig* = القسم العالمي (English) */
+  U.GRADES = { g3: "الصف الثالث الابتدائي", g6: "الصف السادس الابتدائي", g9: "الصف الثالث المتوسط",
+    ig3: "ثالث ابتدائي – عالمي (Grade 3 Intl)", ig6: "سادس ابتدائي – عالمي (Grade 6 Intl)", ig9: "ثالث متوسط – عالمي (Grade 9 Intl)" };
+  U.GRADE_SHORT = { g3: "ثالث ابتدائي", g6: "سادس ابتدائي", g9: "ثالث متوسط",
+    ig3: "ثالث عالمي", ig6: "سادس عالمي", ig9: "ثالث متوسط عالمي" };
+  U.SUBJECTS = { reading: "القراءة", math: "الرياضيات", science: "العلوم", english: "اللغة الإنجليزية (English)" };
+  U.SUBJECTS_EN = { reading: "Reading", math: "Mathematics", science: "Science", english: "English" };
+  U.GRADE_SUBJECTS = { g3: ["reading", "math"], g6: ["reading", "math", "science"], g9: ["reading", "math", "science"],
+    ig3: ["reading", "math"], ig6: ["reading", "math", "science"], ig9: ["reading", "math", "science"] };
+  U.lang = function () { return document.documentElement.lang === "en" ? "en" : "ar"; };
+  U.isIntl = function (g) { return /^ig/.test(g || ""); };
   U.ar = function (n) { return String(n == null ? "" : n).replace(/\d/g, function (d) { return "٠١٢٣٤٥٦٧٨٩"[d]; }); };
   U.latin = function (s) { return String(s == null ? "" : s).replace(/[٠-٩]/g, function (d) { return "٠١٢٣٤٥٦٧٨٩".indexOf(d); }).replace(/[۰-۹]/g, function (d) { return "۰۱۲۳۴۵۶۷۸۹".indexOf(d); }); };
   U.$ = function (sel, root) { return (root || document).querySelector(sel); };
@@ -24,10 +32,11 @@ window.NAFS_CONFIG = {
   U.esc = function (s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); };
   U.load = function (k, d, store) { try { var v = (store || localStorage).getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } };
   U.save = function (k, v, store) { try { (store || localStorage).setItem(k, JSON.stringify(v)); } catch (e) { } };
-  U.levelOf = function (p) {
-    if (p >= 85) return { cls: "l1", t: "متقدم" };
-    if (p >= 65) return { cls: "l2", t: "متمكن" };
-    return { cls: "l3", t: "بحاجة إلى دعم" };
+  U.levelOf = function (p, lang) {
+    var en = lang === "en";
+    if (p >= 85) return { cls: "l1", t: en ? "Advanced" : "متقدم" };
+    if (p >= 65) return { cls: "l2", t: en ? "Proficient" : "متمكن" };
+    return { cls: "l3", t: en ? "Needs support" : "بحاجة إلى دعم" };
   };
   U.uid = function () { return "A" + Date.now().toString(36) + Math.random().toString(36).slice(2, 8); };
 
@@ -36,7 +45,7 @@ window.NAFS_CONFIG = {
     back.className = "modal-back";
     back.innerHTML = '<div class="modal' + (opts && opts.wide ? " wide" : "") + '" role="dialog" aria-modal="true"><h3>' + title + "</h3><div class=\"modal-body\">" + body + '</div><div class="actions"></div></div>';
     var box = U.$(".actions", back);
-    (actions || [{ t: "إغلاق" }]).forEach(function (a) {
+    (actions || [{ t: U.lang() === "en" ? "Close" : "إغلاق" }]).forEach(function (a) {
       var b = document.createElement("button");
       b.className = "btn " + (a.cls || "btn-light"); b.textContent = a.t;
       b.onclick = function () { if (a.fn && a.fn(back) === false) return; back.remove(); };
@@ -59,16 +68,32 @@ window.NAFS_CONFIG = {
 
   /* ---------- الاتصال بالخادم ---------- */
   U.hasApi = function () { return !!(window.NAFS_CONFIG && /^https?:\/\//.test(NAFS_CONFIG.API_URL)); };
+  /* ترجمة رسائل خطأ الخادم للواجهة الإنجليزية */
+  U.tErr = function (msg) {
+    if (U.lang() !== "en") return msg;
+    var m = String(msg || "");
+    var map = {
+      "رقم الطالب غير مسجل في المنصة. راجع معلمك.": "This student ID is not registered on the platform. Please check with your teacher.",
+      "رقم الطالب غير مسجل": "This student ID is not registered.",
+      "الاختبار مغلق حاليًا": "The exam is currently closed.",
+      "استنفدت عدد المحاولات المسموح بها": "You have used all your allowed attempts.",
+      "حدث خطأ": "Something went wrong. Please try again."
+    };
+    if (map[m]) return map[m];
+    var g = m.match(/^هذا الرقم مسجل في (.+)، افتح صفحة صفك\.$/);
+    if (g) return "This ID is registered in a different grade/section. Please open your own grade page.";
+    return m;
+  };
   U.api = function (action, data, token) {
-    if (!U.hasApi()) return Promise.reject(new Error("لم يتم ربط المنصة بجدول Google بعد (ملف nafs.js)."));
+    if (!U.hasApi()) return Promise.reject(new Error(U.lang() === "en" ? "The platform is not linked to the school Google Sheet yet (nafs.js)." : "لم يتم ربط المنصة بجدول Google بعد (ملف nafs.js)."));
     return fetch(NAFS_CONFIG.API_URL, {
       method: "POST",
       headers: { "Content-Type": "text/plain;charset=utf-8" },
       body: JSON.stringify({ action: action, data: data || {}, token: token || "" })
     }).then(function (r) { return r.json(); }).catch(function () {
-      throw new Error("تعذر الاتصال بالخادم. تحقق من الإنترنت ثم أعد المحاولة.");
+      throw new Error(U.lang() === "en" ? "Could not connect to the server. Check your internet connection and try again." : "تعذر الاتصال بالخادم. تحقق من الإنترنت ثم أعد المحاولة.");
     }).then(function (j) {
-      if (!j.ok) throw new Error(j.error || "حدث خطأ");
+      if (!j.ok) throw new Error(U.tErr(j.error || "حدث خطأ"));
       return j.data;
     });
   };
@@ -113,7 +138,7 @@ if (document.body.getAttribute("data-grade")) {
   if (!window.NU || !document.body.getAttribute("data-grade")) {
     var main = document.getElementById("app");
     if (!sessionStorage.getItem("nafs:reloaded")) { sessionStorage.setItem("nafs:reloaded", "1"); location.replace("index.html?v=" + Date.now()); return; }
-    if (main) main.innerHTML = '<div class="panel" style="text-align:center"><h2>يلزم تحديث ملفات الموقع</h2><p>الملف index.html المرفوع على GitHub من النسخة السابقة. ارفع ملف index.html الجديد (ومعه g3.html وg6.html وg9.html وadmin.html) ثم حدّث الصفحة بالضغط على Ctrl+F5.</p></div>';
+    if (main) main.innerHTML = '<div class="panel" style="text-align:center"><h2>' + t("updateTitle") + '</h2><p>' + t("updateBody") + '</p></div>';
     return;
   }
   sessionStorage.removeItem("nafs:reloaded");
@@ -121,6 +146,133 @@ if (document.body.getAttribute("data-grade")) {
   var app = document.getElementById("app");
   var GID = document.body.getAttribute("data-grade");
   var G = NAFS.grades.find(function (g) { return g.id === GID; });
+
+  /* ---------- اللغة: ar = القسم الأهلي، en = International Section ---------- */
+  var LANG = document.body.getAttribute("data-lang") || (U.isIntl(GID) ? "en" : "ar");
+  var EN = LANG === "en";
+  var LET = EN ? U.LETTERS_EN : LETTERS;
+  var HOME = EN ? "intl.html" : "national.html";
+  function num(n) { return EN ? String(n == null ? "" : n) : ar(n); }
+  var STR = {
+    ar: {
+      updateTitle: "يلزم تحديث ملفات الموقع", updateBody: "الملف index.html المرفوع على GitHub من النسخة السابقة. ارفع ملفات الموقع الجديدة كلها ثم حدّث الصفحة بالضغط على Ctrl+F5.",
+      figure: "شكل توضيحي", fullTest: "الاختبار كاملًا", bankTitle: "بنك أسئلة المعلمين", bankNote: "أسئلة أضافها معلمو المواد للتدريب",
+      home: "الرئيسية", landingLead: "اختبارات تجريبية تحاكي الاختبارات الوطنية (نافس)، مع تدريب مفتوح على جميع النماذج.",
+      schoolLogo: "شعار مدارس أجيال الحديثة الأهلية", exam: "الاختبار", examCard: "يدخل الطالب برقمه، وتُرسل نتيجته مباشرة إلى المدرسة.", enterExam: "دخول الاختبار ◀",
+      training: "التدريب", trainCard: "تدريب حر على النماذج وبنك أسئلة المعلمين، مع إظهار الإجابة الصحيحة.", startTraining: "ابدأ التدريب ◀",
+      lastScore: "آخر نتيجة ", incomplete: "لم يكتمل", questions: " سؤالًا · ", minutes: " دقيقة", allBank: "جميع أسئلة البنك",
+      studentName: "اسم الطالب/ة", namePh: "اكتب اسمك هنا", trainMode: "طريقة التدريب", showAnswerNow: "إظهار الإجابة فورًا", timedSim: "محاكاة بوقت",
+      chooseModel: " – اختر النموذج والقسم",
+      prevResultTitle: "لديك نتيجة سابقة", prevScore: "حصلت سابقًا على {score} من {total}. هل تريد عرض النتيجة أم البدء من جديد؟",
+      viewResult: "عرض النتيجة", newTraining: "تدريب جديد", incompleteTitle: "تدريب غير مكتمل",
+      incompleteBody: "لديك إجابات محفوظة. هل تريد المتابعة من حيث توقفت؟", startOver: "البدء من جديد", resume: "متابعة",
+      examUnavailable: "الاختبار غير متاح حاليًا", notLinked: "لم يتم ربط المنصة بجدول بيانات المدرسة بعد. يمكنك التدريب على النماذج من صفحة التدريب.", goTraining: "الذهاب إلى التدريب",
+      studentLogin: "دخول الطالب إلى الاختبار", loginHint: "اكتب رقمك كما سجّلته المدرسة (رقم الهوية أو رقم الطالب).",
+      studentId: "رقم الطالب", idPh: "مثال: ١١٢٣٤٥٦٧٨٩", login: "دخول", checking: "جارٍ التحقق…",
+      noExamSet: "لم يُحدَّد اختبار لهذا الصف بعد. تابع مع معلمك، ويمكنك التدريب الآن.",
+      examClosed: "الاختبار مغلق حاليًا، وسيفتحه المشرف في موعده.",
+      examDone: "أكملت هذا الاختبار، ووصلت نتيجتك إلى المدرسة. شكرًا لك.",
+      sections: "الأقسام", numQuestions: "عدد الأسئلة", time: "الزمن", attemptsLeft: "المحاولات المتبقية",
+      resumeExam: "متابعة الاختبار", startExam: "ابدأ الاختبار", classLabel: " · الفصل ", idLabel: " · رقم ", notMe: "ليس أنا",
+      schoolEmblem: "شعار المدرسة", allQuestions: "جميع الأسئلة", fullExam: "اختبار كامل", questionsWord: " أسئلة",
+      mockExam: "اختبار نافس التجريبي", trainMock: "تدرَّب على اختبار نافس",
+      introLead: "أسئلة اختيار من متعدد بنفس طريقة الاختبار الإلكتروني: سؤال واحد في كل شاشة، ومؤقت، ولوحة أرقام الأسئلة، وإمكانية تعليم السؤال للمراجعة قبل التسليم.",
+      studentName2: "اسم الطالب", start: "ابدأ ", back: "رجوع", backModels: "رجوع إلى النماذج",
+      instructions: "تعليمات قبل البدء",
+      rule1: "اقرأ كل سؤال جيدًا ثم اختر إجابة واحدة فقط.",
+      rule2: "تستطيع الانتقال بين الأسئلة وتغيير إجابتك في أي وقت.",
+      rule3: "اضغط «علّم للمراجعة» على أي سؤال تريد العودة إليه.",
+      rule4: "عند انتهاء الوقت يُسلَّم الاختبار تلقائيًّا.",
+      ruleExam: "<li><b>تُرسل نتيجتك إلى المدرسة بعد الإنهاء.</b> لا تغلق الصفحة حتى تظهر رسالة «تم إرسال النتيجة».</li>",
+      ruleTrain: "<li>في النهاية ستظهر نتيجتك ومراجعة كل سؤال مع الإجابة الصحيحة.</li>",
+      rulePractice: "<li><b>وضع التدريب مفعَّل:</b> تظهر الإجابة الصحيحة بعد كل اختيار.</li>",
+      practiceNote: "نموذج تدريبي من إعداد المدرسة، وليس الاختبار الرسمي.",
+      preparedBy: "إعداد: السعيد البيلي – مشرف القدرات والتحصيل الدراسي",
+      option: "الخيار ", correctFb: "✔ إجابة صحيحة، أحسنت!", wrongFb: "✘ إجابة غير صحيحة. الإجابة الصحيحة: (",
+      question: "السؤال ", hideText: "إخفاء النص", showText: "📖 عرض النص: ",
+      flagged: "⚐ معلَّم للمراجعة", flag: "⚐ علّم للمراجعة",
+      prev: "→ السابق", next: "التالي ←", finishExam: "إنهاء الاختبار",
+      examQuestions: "أسئلة الاختبار ", answered: "تمت الإجابة", flaggedLegend: "معلَّم للمراجعة",
+      unanswered: "يوجد <b>{n}</b> سؤال/أسئلة لم تُجب عنها.", allAnswered: "أجبت عن جميع الأسئلة.",
+      flaggedCount: "<br>لديك {n} سؤال/أسئلة معلَّمة للمراجعة.",
+      finishTitle: "هل تريد إنهاء الاختبار؟", finishBody: "<br>بعد الإنهاء ستظهر النتيجة ولا يمكن تعديل الإجابات.", backToQ: "العودة للأسئلة",
+      timeUp: "انتهى الوقت", timeUpBody: "انتهى الوقت المخصص للاختبار، وسيتم عرض النتيجة الآن.",
+      of: " من ", sentOk: "✔ تم إرسال النتيجة إلى المدرسة.", sending: "⏳ جارٍ إرسال النتيجة…", retry: "إعادة المحاولة",
+      sendOffline: "⚠ لم تُرسل النتيجة بسبب الاتصال. ستُرسل تلقائيًّا عند عودة الإنترنت، أو اضغط إعادة المحاولة.",
+      reviewLater: "تُعرض مراجعة الإجابات بعد اعتمادها من المدرسة.",
+      tagOk: "✔ صحيحة", tagNo: "✘ خاطئة", tagSkip: "— لم يُجب", noInFilter: "لا توجد أسئلة في هذا التصنيف.",
+      retryTraining: "إعادة التدريب", schoolName: "مدارس أجيال الحديثة الأهلية", reportTitle: "تقرير نتيجة اختبار نافس التجريبي",
+      preparedBy2: "إعداد: السعيد البيلي", role: "مشرف القدرات والتحصيل الدراسي", result: "النتيجة",
+      pctSign: "٪", studentResult: "نتيجة الطالب/ة", level: "المستوى: ", timeTaken: " · الزمن المستغرق: ",
+      modeExam: "اختبار", modePractice: "تدريب", modeTimed: "تدريب بوقت",
+      backHome: "🏠 العودة إلى الصفحة الرئيسية", printReport: "🖨 طباعة التقرير", reviewAnswers: "مراجعة الإجابات",
+      fAll: "الكل", fOk: "الصحيحة", fNo: "الخاطئة وغير المجاب عنها",
+      loadingQ: "جارٍ تحميل الأسئلة…", gradeMissing: "الصف غير موجود.",
+      titleSuffix: " – منصة نافس – مدارس أجيال الحديثة الأهلية"
+    },
+    en: {
+      updateTitle: "Site files need updating", updateBody: "The index.html on GitHub is from the previous version. Upload all the new site files, then refresh with Ctrl+F5.",
+      figure: "Illustration", fullTest: "Full test", bankTitle: "Teachers' Question Bank", bankNote: "Questions added by subject teachers for practice",
+      home: "Home", landingLead: "Mock tests that simulate the national NAFS assessments, with open practice on all models.",
+      schoolLogo: "Ajyal Alhaditha Schools logo", exam: "Exam", examCard: "Students sign in with their ID, and their result is sent directly to the school.", enterExam: "Enter the exam ▶",
+      training: "Practice", trainCard: "Free practice on the models and the teachers' question bank, with the correct answer shown.", startTraining: "Start practice ▶",
+      lastScore: "Last score ", incomplete: "Not finished", questions: " questions · ", minutes: " minutes", allBank: "All bank questions",
+      studentName: "Student name", namePh: "Type your name here", trainMode: "Practice mode", showAnswerNow: "Show answer immediately", timedSim: "Timed simulation",
+      chooseModel: " – Choose a model and section",
+      prevResultTitle: "You have a previous result", prevScore: "You previously scored {score} out of {total}. View the result or start again?",
+      viewResult: "View result", newTraining: "New practice", incompleteTitle: "Unfinished practice",
+      incompleteBody: "You have saved answers. Continue where you left off?", startOver: "Start over", resume: "Continue",
+      examUnavailable: "The exam is not available right now", notLinked: "The platform is not linked to the school database yet. You can practice on the models from the practice page.", goTraining: "Go to practice",
+      studentLogin: "Student exam login", loginHint: "Enter your ID exactly as registered by the school (national ID or student number).",
+      studentId: "Student ID", idPh: "Example: 1123456789", login: "Sign in", checking: "Checking…",
+      noExamSet: "No exam has been set for this grade yet. Check with your teacher; you can practice now.",
+      examClosed: "The exam is currently closed and will be opened by the supervisor at its scheduled time.",
+      examDone: "You have completed this exam and your result has reached the school. Thank you.",
+      sections: "Sections", numQuestions: "Questions", time: "Time", attemptsLeft: "Attempts left",
+      resumeExam: "Resume the exam", startExam: "Start the exam", classLabel: " · Class ", idLabel: " · ID ", notMe: "Not me",
+      schoolEmblem: "School emblem", allQuestions: "All questions", fullExam: "Full test", questionsWord: " questions",
+      mockExam: "NAFS Mock Exam", trainMock: "Practice for the NAFS exam",
+      introLead: "Multiple-choice questions in the same format as the electronic exam: one question per screen, a timer, a question-number panel, and the option to flag a question for review before submitting.",
+      studentName2: "Student name", start: "Start ", back: "Back", backModels: "Back to models",
+      instructions: "Instructions before you start",
+      rule1: "Read each question carefully, then choose only one answer.",
+      rule2: "You can move between questions and change your answer at any time.",
+      rule3: "Press “Flag for review” on any question you want to come back to.",
+      rule4: "When time runs out, the exam is submitted automatically.",
+      ruleExam: "<li><b>Your result is sent to the school when you finish.</b> Do not close the page until you see “Result sent”.</li>",
+      ruleTrain: "<li>At the end you will see your result and a review of every question with the correct answer.</li>",
+      rulePractice: "<li><b>Practice mode is on:</b> the correct answer is shown after each choice.</li>",
+      practiceNote: "A practice model prepared by the school; this is not the official exam.",
+      preparedBy: "Prepared by: Elsaid Elbeyaly (السعيد البيلي) – Supervisor of Aptitude & Academic Achievement",
+      option: "Option ", correctFb: "✔ Correct answer, well done!", wrongFb: "✘ Incorrect. The correct answer is (",
+      question: "Question ", hideText: "Hide the text", showText: "📖 Show the text: ",
+      flagged: "⚐ Flagged for review", flag: "⚐ Flag for review",
+      prev: "← Previous", next: "Next →", finishExam: "Finish the exam",
+      examQuestions: "Exam questions ", answered: "Answered", flaggedLegend: "Flagged for review",
+      unanswered: "There are <b>{n}</b> unanswered question(s).", allAnswered: "You answered all the questions.",
+      flaggedCount: "<br>You have {n} question(s) flagged for review.",
+      finishTitle: "Finish the exam?", finishBody: "<br>After finishing, your result will be shown and answers cannot be changed.", backToQ: "Back to questions",
+      timeUp: "Time is up", timeUpBody: "The time allowed for the exam has ended. Your result will be shown now.",
+      of: " of ", sentOk: "✔ Your result has been sent to the school.", sending: "⏳ Sending your result…", retry: "Try again",
+      sendOffline: "⚠ Your result was not sent due to the connection. It will be sent automatically when the internet returns, or press Try again.",
+      reviewLater: "Answer review will be shown after it is approved by the school.",
+      tagOk: "✔ Correct", tagNo: "✘ Incorrect", tagSkip: "— Not answered", noInFilter: "No questions in this category.",
+      retryTraining: "Practice again", schoolName: "Ajyal Alhaditha Schools (مدارس أجيال الحديثة الأهلية)", reportTitle: "NAFS Mock Exam Result Report",
+      preparedBy2: "Prepared by: Elsaid Elbeyaly (السعيد البيلي)", role: "Supervisor of Aptitude & Academic Achievement", result: "Result",
+      pctSign: "%", studentResult: "Student result", level: "Level: ", timeTaken: " · Time taken: ",
+      modeExam: "Exam", modePractice: "Practice", modeTimed: "Timed practice",
+      backHome: "🏠 Back to the home page", printReport: "🖨 Print report", reviewAnswers: "Review answers",
+      fAll: "All", fOk: "Correct", fNo: "Incorrect & unanswered",
+      loadingQ: "Loading questions…", gradeMissing: "Grade not found.",
+      titleSuffix: " – NAFS Platform – Ajyal Alhaditha Schools"
+    }
+  };
+  function t(k, vars) {
+    var v = (STR[LANG] && STR[LANG][k]) || STR.ar[k] || k;
+    if (vars) Object.keys(vars).forEach(function (x) { v = v.replace("{" + x + "}", vars[x]); });
+    return v;
+  }
+
   var IMG = "assets/img/q/";
   var timerId = null, keyHandler = null;
   var bankCache = null, infoCache = null;
@@ -131,14 +283,14 @@ if (document.body.getAttribute("data-grade")) {
   function fmtTime(sec) {
     var neg = sec < 0; sec = Math.abs(Math.round(sec));
     var m = Math.floor(sec / 60), s = sec % 60;
-    return (neg ? "-" : "") + ar((m < 10 ? "0" : "") + m) + ":" + ar((s < 10 ? "0" : "") + s);
+    return (neg ? "-" : "") + num((m < 10 ? "0" : "") + m) + ":" + num((s < 10 ? "0" : "") + s);
   }
   function stopTimer() { if (timerId) { clearInterval(timerId); timerId = null; } }
   function setKeys(fn) { if (keyHandler) document.removeEventListener("keydown", keyHandler); keyHandler = fn; if (fn) document.addEventListener("keydown", fn); }
   function fx(s) { return String(s).replace(/\[\[([^\]\/]+)\/([^\]]+)\]\]/g, '<span class="fr"><span>$1</span><span>$2</span></span>'); }
   function img(name, cls, alt) {
     var src = /^https?:\/\//.test(name) ? name : (NAFS.img && NAFS.img[name]) || IMG + name + (/\.\w+$/.test(name) ? "" : ".webp");
-    return '<img class="' + (cls || "") + '" src="' + esc(src) + '" alt="' + esc(alt || "شكل توضيحي") + '" loading="lazy" referrerpolicy="no-referrer">';
+    return '<img class="' + (cls || "") + '" src="' + esc(src) + '" alt="' + esc(alt || t("figure")) + '" loading="lazy" referrerpolicy="no-referrer">';
   }
   function student() { return load("nafs:student", null, sessionStorage); }
   function setStudent(s) { if (s) save("nafs:student", s, sessionStorage); else sessionStorage.removeItem("nafs:student"); }
@@ -154,7 +306,7 @@ if (document.body.getAttribute("data-grade")) {
       minutes += s.minutes || 45;
       s.questions.forEach(function (q, i) { items.push({ sec: s, q: q, local: i + 1 }); });
     });
-    return { model: m, sid: sid, sections: secs, items: items, minutes: minutes, title: sid === "all" ? "الاختبار كاملًا" : (secs[0] ? secs[0].title : "") };
+    return { model: m, sid: sid, sections: secs, items: items, minutes: minutes, title: sid === "all" ? t("fullTest") : (secs[0] ? secs[0].title : "") };
   }
 
   /* أسئلة بنك المعلمين تتحول إلى نموذج تدريبي */
@@ -163,11 +315,11 @@ if (document.body.getAttribute("data-grade")) {
     var secs = [];
     U.GRADE_SUBJECTS[GID].forEach(function (sub) {
       var qs = bankCache.filter(function (q) { return q.subject === sub; });
-      if (qs.length) secs.push({ id: sub, title: U.SUBJECTS[sub], minutes: Math.max(10, Math.ceil(qs.length * 1.5)), questions: qs.map(function (q) {
+      if (qs.length) secs.push({ id: sub, title: EN ? (U.SUBJECTS_EN[sub] || sub) : U.SUBJECTS[sub], minutes: Math.max(10, Math.ceil(qs.length * 1.5)), questions: qs.map(function (q) {
         return { t: esc(q.t), o: q.o.map(esc), a: q.a, skill: q.skill, img: q.img || undefined };
       }) });
     });
-    return { id: "bank", title: "بنك أسئلة المعلمين", note: "أسئلة أضافها معلمو المواد للتدريب", sections: secs };
+    return { id: "bank", title: t("bankTitle"), note: t("bankNote"), sections: secs };
   }
   function loadInfo() {
     if (infoCache) return Promise.resolve(infoCache);
@@ -192,7 +344,7 @@ if (document.body.getAttribute("data-grade")) {
           sent++;
           save("nafs:outbox", outbox().filter(function (x) { return x.attemptId !== item.attemptId; }));
         }).catch(function (e) {
-          if (!/تعذر الاتصال/.test(e.message)) save("nafs:outbox", outbox().filter(function (x) { return x.attemptId !== item.attemptId; }));
+          if (!/تعذر الاتصال|Could not connect/.test(e.message)) save("nafs:outbox", outbox().filter(function (x) { return x.attemptId !== item.attemptId; }));
         });
       });
     });
@@ -204,24 +356,24 @@ if (document.body.getAttribute("data-grade")) {
       save("nafs:outbox", outbox().filter(function (x) { return x.attemptId !== payload.attemptId; }));
       return r;
     }, function (e) {
-      if (!/تعذر الاتصال/.test(e.message)) save("nafs:outbox", outbox().filter(function (x) { return x.attemptId !== payload.attemptId; }));
+      if (!/تعذر الاتصال|Could not connect/.test(e.message)) save("nafs:outbox", outbox().filter(function (x) { return x.attemptId !== payload.attemptId; }));
       throw e;
     });
   }
 
   function header(crumbs) {
-    return '<nav class="crumbs"><a href="index.html">الرئيسية</a> ◂ ' + (crumbs ? '<a href="#/">' + G.title + "</a> ◂ " + crumbs : G.title) + "</nav>";
+    return '<nav class="crumbs"><a href="' + HOME + '">' + t("home") + '</a> ' + (EN ? "›" : "◂") + ' ' + (crumbs ? '<a href="#/">' + G.title + "</a> " + (EN ? "›" : "◂") + " " + crumbs : G.title) + "</nav>";
   }
 
   /* ---------- صفحة الصف ---------- */
   function renderLanding() {
     app.innerHTML = header() +
       '<section class="hero grade-hero"><div><span class="grade-badge big">' + G.icon + "</span><h1>" + G.title + "</h1>" +
-      "<p>اختبارات تجريبية تحاكي الاختبارات الوطنية (نافس)، مع تدريب مفتوح على جميع النماذج.</p></div>" +
-      '<img class="logo" src="logo.jpg" alt="شعار مدارس أجيال الحديثة الأهلية"></section>' +
+      "<p>" + t("landingLead") + "</p></div>" +
+      '<img class="logo" src="logo.jpg" alt="' + t("schoolLogo") + '"></section>' +
       '<div class="entry-cards">' +
-      '<a class="entry-card exam" href="#/exam"><span class="ico">📝</span><h2>الاختبار</h2><p>يدخل الطالب برقمه، وتُرسل نتيجته مباشرة إلى المدرسة.</p><span class="go">دخول الاختبار ◀</span></a>' +
-      '<a class="entry-card train" href="#/train"><span class="ico">🎯</span><h2>التدريب</h2><p>تدريب حر على النماذج وبنك أسئلة المعلمين، مع إظهار الإجابة الصحيحة.</p><span class="go">ابدأ التدريب ◀</span></a>' +
+      '<a class="entry-card exam" href="#/exam"><span class="ico">📝</span><h2>' + t("exam") + '</h2><p>' + t("examCard") + '</p><span class="go">' + t("enterExam") + '</span></a>' +
+      '<a class="entry-card train" href="#/train"><span class="ico">🎯</span><h2>' + t("training") + '</h2><p>' + t("trainCard") + '</p><span class="go">' + t("startTraining") + '</span></a>' +
       "</div>";
   }
 
@@ -230,22 +382,22 @@ if (document.body.getAttribute("data-grade")) {
     function sectionButtons(m) {
       var secs = m.sections.map(function (s) {
         var r = load("nafs:" + GID + ":" + m.id + ":" + s.id, null);
-        var badge = r && r.done ? '<span class="last-score">آخر نتيجة ' + ar(r.score) + "/" + ar(s.questions.length) + "</span>" : r && Object.keys(r.answers || {}).length ? '<span class="last-score" style="background:#fff4dc;color:#8a5a00">لم يكتمل</span>' : "";
-        return '<button class="sec-btn" data-m="' + m.id + '" data-s="' + s.id + '"><span><b>' + s.title + '</b><br><span class="meta">' + ar(s.questions.length) + " سؤالًا · " + ar(s.minutes || 45) + " دقيقة</span></span>" + badge + "</button>";
+        var badge = r && r.done ? '<span class="last-score">' + t("lastScore") + num(r.score) + "/" + num(s.questions.length) + "</span>" : r && Object.keys(r.answers || {}).length ? '<span class="last-score" style="background:#fff4dc;color:#8a5a00">' + t("incomplete") + '</span>' : "";
+        return '<button class="sec-btn" data-m="' + m.id + '" data-s="' + s.id + '"><span><b>' + s.title + '</b><br><span class="meta">' + num(s.questions.length) + t("questions") + num(s.minutes || 45) + t("minutes") + "</span></span>" + badge + "</button>";
       }).join("");
       var total = 0, mins = 0; m.sections.forEach(function (s) { total += s.questions.length; mins += s.minutes || 45; });
-      var full = m.sections.length > 1 ? '<button class="sec-btn full" data-m="' + m.id + '" data-s="all"><span><b>' + (m.id === "bank" ? "جميع أسئلة البنك" : "الاختبار كاملًا") + '</b><br><span class="meta">' + ar(total) + " سؤالًا · " + ar(mins) + " دقيقة</span></span><span>◀</span></button>" : "";
+      var full = m.sections.length > 1 ? '<button class="sec-btn full" data-m="' + m.id + '" data-s="all"><span><b>' + (m.id === "bank" ? t("allBank") : t("fullTest")) + '</b><br><span class="meta">' + num(total) + t("questions") + num(mins) + t("minutes") + '</span></span><span>' + (EN ? "▶" : "◀") + '</span></button>' : "";
       return '<article class="model-card' + (m.id === "bank" ? " bank-card" : "") + '"><h3>' + m.title + "</h3>" + (m.note ? '<p class="note">' + m.note + "</p>" : "") + '<div class="sec-list">' + secs + full + "</div></article>";
     }
     function draw() {
       var bm = bankModel();
-      app.innerHTML = header("التدريب") +
+      app.innerHTML = header(t("training")) +
         '<div class="panel"><div class="student-row">' +
-        '<div class="field"><label for="sname">اسم الطالب/ة</label><input id="sname" autocomplete="name" placeholder="اكتب اسمك هنا" value="' + esc(st.name) + '"></div>' +
-        '<div class="field" style="flex:0 0 auto"><label>طريقة التدريب</label><div class="mode-switch" role="group">' +
-        '<button data-mode="practice" aria-pressed="' + (st.mode !== "exam") + '">إظهار الإجابة فورًا</button>' +
-        '<button data-mode="exam" aria-pressed="' + (st.mode === "exam") + '">محاكاة بوقت</button></div></div></div></div>' +
-        '<h2 class="section-title">' + G.title + " – اختر النموذج والقسم</h2>" +
+        '<div class="field"><label for="sname">' + t("studentName") + '</label><input id="sname" autocomplete="name" placeholder="' + t("namePh") + '" value="' + esc(st.name) + '"></div>' +
+        '<div class="field" style="flex:0 0 auto"><label>' + t("trainMode") + '</label><div class="mode-switch" role="group">' +
+        '<button data-mode="practice" aria-pressed="' + (st.mode !== "exam") + '">' + t("showAnswerNow") + '</button>' +
+        '<button data-mode="exam" aria-pressed="' + (st.mode === "exam") + '">' + t("timedSim") + '</button></div></div></div></div>' +
+        '<h2 class="section-title">' + G.title + t("chooseModel") + "</h2>" +
         '<div class="models">' + (bm ? sectionButtons(bm) : "") + G.models.map(sectionButtons).join("") + "</div>";
       $("#sname").addEventListener("input", function (e) { st = settings(); st.name = e.target.value.trim(); setSettings(st); });
       $all(".mode-switch button").forEach(function (b) {
@@ -257,13 +409,13 @@ if (document.body.getAttribute("data-grade")) {
           var r = load(key, null);
           var go = function () { location.hash = "#/train/q/" + b.dataset.m + "/" + b.dataset.s; };
           if (r && r.done) {
-            U.modal("لديك نتيجة سابقة", "حصلت سابقًا على " + ar(r.score) + " من " + ar(r.total) + ". هل تريد عرض النتيجة أم البدء من جديد؟", [
-              { t: "عرض النتيجة", fn: function () { location.hash = "#/train/r/" + b.dataset.m + "/" + b.dataset.s; } },
-              { t: "تدريب جديد", cls: "btn-primary", fn: function () { localStorage.removeItem(key); go(); } }]);
+            U.modal(t("prevResultTitle"), t("prevScore", { score: num(r.score), total: num(r.total) }), [
+              { t: t("viewResult"), fn: function () { location.hash = "#/train/r/" + b.dataset.m + "/" + b.dataset.s; } },
+              { t: t("newTraining"), cls: "btn-primary", fn: function () { localStorage.removeItem(key); go(); } }]);
           } else if (r && Object.keys(r.answers || {}).length) {
-            U.modal("تدريب غير مكتمل", "لديك إجابات محفوظة. هل تريد المتابعة من حيث توقفت؟", [
-              { t: "البدء من جديد", fn: function () { localStorage.removeItem(key); go(); } },
-              { t: "متابعة", cls: "btn-primary", fn: go }]);
+            U.modal(t("incompleteTitle"), t("incompleteBody"), [
+              { t: t("startOver"), fn: function () { localStorage.removeItem(key); go(); } },
+              { t: t("resume"), cls: "btn-primary", fn: go }]);
           } else go();
         };
       });
@@ -275,25 +427,25 @@ if (document.body.getAttribute("data-grade")) {
   /* ---------- الاختبار: دخول الطالب ---------- */
   function renderExamLogin() {
     if (!U.hasApi()) {
-      app.innerHTML = header("الاختبار") + '<div class="panel empty-state"><h2>الاختبار غير متاح حاليًا</h2><p>لم يتم ربط المنصة بجدول بيانات المدرسة بعد. يمكنك التدريب على النماذج من صفحة التدريب.</p><a class="btn btn-primary" href="#/train">الذهاب إلى التدريب</a></div>';
+      app.innerHTML = header(t("exam")) + '<div class="panel empty-state"><h2>' + t("examUnavailable") + '</h2><p>' + t("notLinked") + '</p><a class="btn btn-primary" href="#/train">' + t("goTraining") + '</a></div>';
       return;
     }
     var s = student();
     if (s && s.student.grade === GID) return renderExamHome(s);
-    app.innerHTML = header("الاختبار") +
-      '<div class="login-box panel"><img src="emblem.jpg" alt="" class="login-logo"><h2>دخول الطالب إلى الاختبار</h2>' +
-      '<p class="muted">اكتب رقمك كما سجّلته المدرسة (رقم الهوية أو رقم الطالب).</p>' +
-      '<form id="f"><div class="field"><label for="sid">رقم الطالب</label><input id="sid" inputmode="numeric" autocomplete="off" required placeholder="مثال: ١١٢٣٤٥٦٧٨٩"></div>' +
-      '<p class="form-error" id="err" hidden></p><button class="btn btn-primary btn-block" id="go">دخول</button></form></div>';
+    app.innerHTML = header(t("exam")) +
+      '<div class="login-box panel"><img src="emblem.jpg" alt="" class="login-logo"><h2>' + t("studentLogin") + '</h2>' +
+      '<p class="muted">' + t("loginHint") + '</p>' +
+      '<form id="f"><div class="field"><label for="sid">' + t("studentId") + '</label><input id="sid" inputmode="numeric" autocomplete="off" required placeholder="' + t("idPh") + '"></div>' +
+      '<p class="form-error" id="err" hidden></p><button class="btn btn-primary btn-block" id="go">' + t("login") + '</button></form></div>';
     $("#f").onsubmit = function (e) {
       e.preventDefault();
       var id = U.latin($("#sid").value).replace(/\s/g, "");
       if (!id) return;
-      var btn = $("#go"); btn.disabled = true; btn.textContent = "جارٍ التحقق…";
+      var btn = $("#go"); btn.disabled = true; btn.textContent = t("checking");
       U.api("studentLogin", { id: id, grade: GID }).then(function (d) {
         setStudent(d); renderExamHome(d);
       }).catch(function (er) {
-        btn.disabled = false; btn.textContent = "دخول";
+        btn.disabled = false; btn.textContent = t("login");
         var el = $("#err"); el.hidden = false; el.textContent = er.message;
       });
     };
@@ -308,17 +460,17 @@ if (document.body.getAttribute("data-grade")) {
     var left = cfg.attempts ? cfg.attempts - s.attempts : Infinity;
     var saved = load(examKey(s), null);
     var body;
-    if (!m || !T.items.length) body = '<div class="notice">لم يُحدَّد اختبار لهذا الصف بعد. تابع مع معلمك، ويمكنك التدريب الآن.</div><a class="btn btn-light" href="#/train">الذهاب إلى التدريب</a>';
-    else if (!cfg.open) body = '<div class="notice">الاختبار مغلق حاليًا، وسيفتحه المشرف في موعده.</div><a class="btn btn-light" href="#/train">الذهاب إلى التدريب</a>';
-    else if (left <= 0 && !(saved && saved.started && !saved.done)) body = '<div class="notice ok">أكملت هذا الاختبار، ووصلت نتيجتك إلى المدرسة. شكرًا لك.</div><a class="btn btn-light" href="#/train">الذهاب إلى التدريب</a>';
+    if (!m || !T.items.length) body = '<div class="notice">' + t("noExamSet") + '</div><a class="btn btn-light" href="#/train">' + t("goTraining") + '</a>';
+    else if (!cfg.open) body = '<div class="notice">' + t("examClosed") + '</div><a class="btn btn-light" href="#/train">' + t("goTraining") + '</a>';
+    else if (left <= 0 && !(saved && saved.started && !saved.done)) body = '<div class="notice ok">' + t("examDone") + '</div><a class="btn btn-light" href="#/train">' + t("goTraining") + '</a>';
     else {
-      body = '<div class="exam-meta"><div><small>الاختبار</small><b>' + esc(cfg.title || m.title) + "</b></div><div><small>الأقسام</small><b>" + T.sections.map(function (x) { return x.title; }).join("، ") + "</b></div>" +
-        "<div><small>عدد الأسئلة</small><b>" + ar(T.items.length) + "</b></div><div><small>الزمن</small><b>" + ar(T.minutes) + " دقيقة</b></div>" +
-        (cfg.attempts ? "<div><small>المحاولات المتبقية</small><b>" + ar(left) + "</b></div>" : "") + "</div>" +
-        '<button class="btn btn-primary btn-block" id="start">' + (saved && saved.started && !saved.done ? "متابعة الاختبار" : "ابدأ الاختبار") + "</button>";
+      body = '<div class="exam-meta"><div><small>' + t("exam") + '</small><b>' + esc(cfg.title || m.title) + '</b></div><div><small>' + t("sections") + '</small><b>' + T.sections.map(function (x) { return x.title; }).join(EN ? ", " : "، ") + '</b></div>' +
+        '<div><small>' + t("numQuestions") + '</small><b>' + num(T.items.length) + '</b></div><div><small>' + t("time") + '</small><b>' + num(T.minutes) + t("minutes") + '</b></div>' +
+        (cfg.attempts ? '<div><small>' + t("attemptsLeft") + '</small><b>' + num(left) + '</b></div>' : "") + "</div>" +
+        '<button class="btn btn-primary btn-block" id="start">' + (saved && saved.started && !saved.done ? t("resumeExam") : t("startExam")) + "</button>";
     }
-    app.innerHTML = header("الاختبار") +
-      '<div class="login-box panel wide"><div class="who"><span class="avatar">' + esc(st.name.charAt(0)) + "</span><div><b>" + esc(st.name) + "</b><small>" + G.title + (st.cls ? " · الفصل " + esc(ar(st.cls)) : "") + " · رقم " + ar(st.id) + '</small></div><button class="btn btn-light btn-sm" id="out">ليس أنا</button></div>' +
+    app.innerHTML = header(t("exam")) +
+      '<div class="login-box panel wide"><div class="who"><span class="avatar">' + esc(st.name.charAt(0)) + "</span><div><b>" + esc(st.name) + "</b><small>" + G.title + (st.cls ? t("classLabel") + esc(num(st.cls)) : "") + t("idLabel") + num(st.id) + '</small></div><button class="btn btn-light btn-sm" id="out">' + t("notMe") + '</button></div>' +
       body + "</div>";
     $("#out").onclick = function () { setStudent(null); renderExamLogin(); };
     if ($("#start")) $("#start").onclick = function () { location.hash = "#/exam/q"; };
@@ -361,7 +513,7 @@ if (document.body.getAttribute("data-grade")) {
     function isFlag(i) { return S.flags.indexOf(i) >= 0; }
 
     function topBar() {
-      return '<div class="xbar"><div class="xb-brand"><img src="emblem.jpg" alt="شعار المدرسة"><div><b>' + G.title + "</b><small>" + esc(C.titleText) + " · " + T.title + "</small></div></div>" +
+      return '<div class="xbar"><div class="xb-brand"><img src="emblem.jpg" alt="' + t("schoolEmblem") + '"><div><b>' + G.title + "</b><small>" + esc(C.titleText) + " · " + T.title + "</small></div></div>" +
         '<div class="xb-end">' + (view === "q" && S.name ? '<div class="xb-name">' + esc(S.name) + "</div>" : "") + '<div class="xb-timer" id="timer"></div></div></div>';
     }
 
@@ -370,30 +522,30 @@ if (document.body.getAttribute("data-grade")) {
       if (C.switchHash && m.sections.length > 1) {
         var opts = [];
         var all = buildTest(m, "all");
-        opts.push({ id: "all", t: m.id === "bank" ? "جميع الأسئلة" : "اختبار كامل", d: ar(all.items.length) + " سؤالًا · " + ar(all.minutes) + " دقيقة" });
-        m.sections.forEach(function (s) { opts.push({ id: s.id, t: s.title, d: ar(s.questions.length) + (s.questions.length <= 10 ? " أسئلة" : " سؤالًا") + " · " + ar(s.minutes || 45) + " دقيقة" }); });
+        opts.push({ id: "all", t: m.id === "bank" ? t("allQuestions") : t("fullExam"), d: num(all.items.length) + t("questions") + num(all.minutes) + t("minutes") });
+        m.sections.forEach(function (s) { opts.push({ id: s.id, t: s.title, d: num(s.questions.length) + (s.questions.length <= 10 ? t("questionsWord") : t("questions").replace(" · ", "")) + " · " + num(s.minutes || 45) + t("minutes") }); });
         list = '<div class="xchoices">' + opts.map(function (o) {
           return '<button class="xchoice' + (o.id === T.sid ? " on" : "") + '" data-sid="' + o.id + '"><b>' + o.t + "</b><span>" + o.d + "</span></button>";
         }).join("") + "</div>";
       } else {
-        list = '<div class="xchoices"><div class="xchoice on"><b>' + T.title + "</b><span>" + ar(T.items.length) + " سؤالًا · " + ar(T.minutes) + " دقيقة</span></div></div>";
+        list = '<div class="xchoices"><div class="xchoice on"><b>' + T.title + "</b><span>" + num(T.items.length) + t("questions") + num(T.minutes) + t("minutes") + "</span></div></div>";
       }
       app.innerHTML = topBar() +
         '<div class="xwrap"><div class="xintro">' +
-        '<div class="xcard xstart"><h1>' + (C.kind === "exam" ? "اختبار نافس التجريبي" : "تدرَّب على اختبار نافس") + "</h1>" +
-        '<p class="xlead">أسئلة اختيار من متعدد بنفس طريقة الاختبار الإلكتروني: سؤال واحد في كل شاشة، ومؤقت، ولوحة أرقام الأسئلة، وإمكانية تعليم السؤال للمراجعة قبل التسليم.</p>' +
-        '<label class="xlabel" for="xname">اسم الطالب</label><input id="xname" class="xinput" placeholder="اكتب اسمك هنا" value="' + esc(S.name || st.name || "") + '"' + (C.lockName ? " readonly" : "") + ">" +
-        list + '<button class="xbtn-main" id="start">ابدأ ' + (C.kind === "exam" ? "الاختبار" : "التدريب") + "</button>" +
-        (C.kind === "exam" ? '<a class="xback" href="#/exam">رجوع</a>' : '<a class="xback" href="#/train">رجوع إلى النماذج</a>') + "</div>" +
-        '<div class="xcard xrules"><h2>تعليمات قبل البدء</h2><ul>' +
-        "<li>اقرأ كل سؤال جيدًا ثم اختر إجابة واحدة فقط.</li>" +
-        "<li>تستطيع الانتقال بين الأسئلة وتغيير إجابتك في أي وقت.</li>" +
-        "<li>اضغط «علّم للمراجعة» على أي سؤال تريد العودة إليه.</li>" +
-        "<li>عند انتهاء الوقت يُسلَّم الاختبار تلقائيًّا.</li>" +
-        (C.kind === "exam" ? "<li><b>تُرسل نتيجتك إلى المدرسة بعد الإنهاء.</b> لا تغلق الصفحة حتى تظهر رسالة «تم إرسال النتيجة».</li>" : "<li>في النهاية ستظهر نتيجتك ومراجعة كل سؤال مع الإجابة الصحيحة.</li>") +
-        (practice ? "<li><b>وضع التدريب مفعَّل:</b> تظهر الإجابة الصحيحة بعد كل اختيار.</li>" : "") +
-        '</ul><p class="xnote">نموذج تدريبي من إعداد المدرسة، وليس الاختبار الرسمي.</p>' +
-        '<p class="xnote">إعداد: السعيد البيلي – مشرف القدرات والتحصيل الدراسي</p></div>' +
+        '<div class="xcard xstart"><h1>' + (C.kind === "exam" ? t("mockExam") : t("trainMock")) + "</h1>" +
+        '<p class="xlead">' + t("introLead") + '</p>' +
+        '<label class="xlabel" for="xname">' + t("studentName2") + '</label><input id="xname" class="xinput" placeholder="' + t("namePh") + '" value="' + esc(S.name || st.name || "") + '"' + (C.lockName ? " readonly" : "") + ">" +
+        list + '<button class="xbtn-main" id="start">' + t("start") + (C.kind === "exam" ? t("exam") : t("training")) + "</button>" +
+        (C.kind === "exam" ? '<a class="xback" href="#/exam">' + t("back") + '</a>' : '<a class="xback" href="#/train">' + t("backModels") + '</a>') + "</div>" +
+        '<div class="xcard xrules"><h2>' + t("instructions") + '</h2><ul>' +
+        "<li>" + t("rule1") + "</li>" +
+        "<li>" + t("rule2") + "</li>" +
+        "<li>" + t("rule3") + "</li>" +
+        "<li>" + t("rule4") + "</li>" +
+        (C.kind === "exam" ? t("ruleExam") : t("ruleTrain")) +
+        (practice ? t("rulePractice") : "") +
+        '</ul><p class="xnote">' + t("practiceNote") + '</p>' +
+        '<p class="xnote">' + t("preparedBy") + '</p></div>' +
         "</div></div>";
       var nameEl = $("#xname"), startEl = $("#start");
       function upd() { startEl.disabled = !nameEl.value.trim(); }
@@ -415,18 +567,18 @@ if (document.body.getAttribute("data-grade")) {
         var cls = "xopt";
         if (chosen === i) cls += " sel";
         if (locked) { if (i === q.a) cls += " ok"; else if (i === chosen) cls += " no"; }
-        var content = q.oi && q.oi[i] ? img(q.oi[i], "", "الخيار " + LETTERS[i]) + (o ? "<span>" + o + "</span>" : "") : "<span>" + fx(o) + "</span>";
-        return '<button class="' + cls + '" data-i="' + i + '"' + (locked ? " disabled" : "") + ' role="radio" aria-checked="' + (chosen === i) + '"><span class="lt">' + LETTERS[i] + "</span>" + content + "</button>";
+        var content = q.oi && q.oi[i] ? img(q.oi[i], "", t("option") + LET[i]) + (o ? "<span>" + o + "</span>" : "") : "<span>" + fx(o) + "</span>";
+        return '<button class="' + cls + '" data-i="' + i + '"' + (locked ? " disabled" : "") + ' role="radio" aria-checked="' + (chosen === i) + '"><span class="lt">' + LET[i] + "</span>" + content + "</button>";
       }).join("");
       var fb = "";
-      if (locked) fb = chosen === q.a ? '<div class="feedback ok">✔ إجابة صحيحة، أحسنت!</div>' : '<div class="feedback bad">✘ إجابة غير صحيحة. الإجابة الصحيحة: (' + LETTERS[q.a] + ")</div>";
+      if (locked) fb = chosen === q.a ? '<div class="feedback ok">' + t("correctFb") + '</div>' : '<div class="feedback bad">' + t("wrongFb") + LET[q.a] + ")</div>";
       var flagged = isFlag(S.cur);
       var cells = T.items.map(function (x, i) {
         var c = "nb";
         if (isAns(i)) c += practice ? (S.answers[i] === x.q.a ? " a" : " w") : " a";
         if (isFlag(i)) c += " f";
         if (i === S.cur) c += " cur";
-        return '<button class="' + c + '" data-go="' + i + '" title="' + x.sec.title + '" aria-label="السؤال ' + ar(i + 1) + '">' + ar(i + 1) + "</button>";
+        return '<button class="' + c + '" data-go="' + i + '" title="' + x.sec.title + '" aria-label="' + t("question") + num(i + 1) + '">' + num(i + 1) + "</button>";
       }).join("");
       var answered = Object.keys(S.answers).length;
       var passHTML = passage ? '<aside class="xcard xpass' + (passageOpen ? " open" : "") + '"><h3>' + passage.title + "</h3>" + passage.text + "</aside>" : "";
@@ -434,18 +586,18 @@ if (document.body.getAttribute("data-grade")) {
         '<div class="xwrap"><div class="xlayout' + (passage ? " has-pass" : "") + '">' +
         '<div class="xcol">' + passHTML +
         '<section class="xcard xq">' +
-        (passage ? '<button class="xbtn xptoggle" id="ptoggle">' + (passageOpen ? "إخفاء النص" : "📖 عرض النص: " + passage.title) + "</button>" : "") +
+        (passage ? '<button class="xbtn xptoggle" id="ptoggle">' + (passageOpen ? t("hideText") : t("showText") + passage.title) + "</button>" : "") +
         '<div class="xq-head"><span class="xchip">' + sec.title + "</span>" +
-        '<button class="xflag' + (flagged ? " on" : "") + '" id="flag">⚐ ' + (flagged ? "معلَّم للمراجعة" : "علّم للمراجعة") + "</button></div>" +
+        '<button class="xflag' + (flagged ? " on" : "") + '" id="flag">⚐ ' + (flagged ? t("flagged").replace("⚐ ","") : t("flag").replace("⚐ ","")) + "</button></div>" +
         '<div class="q-text">' + fx(q.t) + "</div>" + (q.img ? img(q.img, "q-img" + (q.wide ? " wide" : "")) : "") + (q.oimg ? img(q.oimg, "q-img wide") : "") +
         '<div class="xopts' + (q.oi ? " grid2" : "") + '" role="radiogroup">' + opts + "</div>" + fb +
-        '<div class="xnav"><button class="xbtn" id="prev"' + (S.cur === 0 ? " disabled" : "") + ">→ السابق</button>" +
-        (S.cur === T.items.length - 1 ? '<button class="xbtn xbtn-go" id="end2">إنهاء الاختبار</button>' : '<button class="xbtn xbtn-go" id="next">التالي ←</button>') + "</div>" +
+        '<div class="xnav"><button class="xbtn" id="prev"' + (S.cur === 0 ? " disabled" : "") + '>' + t("prev") + '</button>' +
+        (S.cur === T.items.length - 1 ? '<button class="xbtn xbtn-go" id="end2">' + t("finishExam") + '</button>' : '<button class="xbtn xbtn-go" id="next">' + t("next") + '</button>') + "</div>" +
         "</section></div>" +
-        '<aside class="xcard xside"><h3>أسئلة الاختبار <small>' + ar(answered) + " / " + ar(T.items.length) + "</small></h3>" +
+        '<aside class="xcard xside"><h3>' + t("examQuestions") + '<small>' + num(answered) + " / " + num(T.items.length) + "</small></h3>" +
         '<div class="xgrid">' + cells + "</div>" +
-        '<div class="xlegend"><span><i class="sw a"></i>تمت الإجابة</span><span><i class="sw f"></i>معلَّم للمراجعة</span></div>' +
-        '<button class="xbtn-main" id="end">إنهاء الاختبار</button></aside>' +
+        '<div class="xlegend"><span><i class="sw a"></i>' + t("answered") + '</span><span><i class="sw f"></i>' + t("flaggedLegend") + '</span></div>' +
+        '<button class="xbtn-main" id="end">' + t("finishExam") + '</button></aside>' +
         "</div></div>";
 
       $all(".xopt", app).forEach(function (b) { b.onclick = function () { S.answers[S.cur] = +b.dataset.i; persist(); draw(); }; });
@@ -461,10 +613,10 @@ if (document.body.getAttribute("data-grade")) {
 
     function confirmEnd() {
       var left = T.items.length - Object.keys(S.answers).length, fl = S.flags.length;
-      var msg = left ? "يوجد <b>" + ar(left) + "</b> سؤال/أسئلة لم تُجب عنها." : "أجبت عن جميع الأسئلة.";
-      if (fl) msg += "<br>لديك " + ar(fl) + " سؤال/أسئلة معلَّمة للمراجعة.";
-      U.modal("هل تريد إنهاء الاختبار؟", msg + "<br>بعد الإنهاء ستظهر النتيجة ولا يمكن تعديل الإجابات.", [
-        { t: "العودة للأسئلة" }, { t: "إنهاء الاختبار", cls: "btn-primary", fn: finish }]);
+      var msg = left ? t("unanswered", { n: num(left) }) : t("allAnswered");
+      if (fl) msg += t("flaggedCount", { n: num(fl) });
+      U.modal(t("finishTitle"), msg + t("finishBody"), [
+        { t: t("backToQ") }, { t: t("finishExam"), cls: "btn-primary", fn: finish }]);
     }
 
     function draw() { if (view === "intro") drawIntro(); else drawQ(); }
@@ -509,7 +661,7 @@ if (document.body.getAttribute("data-grade")) {
       tick();
       if (!practice && view !== "intro" && S.elapsed >= T.minutes * 60) {
         stopTimer();
-        U.modal("انتهى الوقت", "انتهى الوقت المخصص للاختبار، وسيتم عرض النتيجة الآن.", [{ t: "عرض النتيجة", cls: "btn-primary", fn: finish }], { sticky: true });
+        U.modal(t("timeUp"), t("timeUpBody"), [{ t: t("viewResult"), cls: "btn-primary", fn: finish }], { sticky: true });
       }
     }, 1000);
 
@@ -518,8 +670,8 @@ if (document.body.getAttribute("data-grade")) {
       var k = e.key;
       var map = { "1": 0, "2": 1, "3": 2, "4": 3, "١": 0, "٢": 1, "٣": 2, "٤": 3 };
       if (map[k] !== undefined) { var b = $all(".xopt", app)[map[k]]; if (b && !b.disabled) b.click(); }
-      else if (k === "ArrowLeft" && $("#next")) $("#next").click();
-      else if (k === "ArrowRight" && !$("#prev").disabled) $("#prev").click();
+      else if (k === (EN ? "ArrowRight" : "ArrowLeft") && $("#next")) $("#next").click();
+      else if (k === (EN ? "ArrowLeft" : "ArrowRight") && !$("#prev").disabled) $("#prev").click();
     });
 
     if (view === "q") persist();
@@ -533,13 +685,13 @@ if (document.body.getAttribute("data-grade")) {
     if (!S || !S.done) { location.hash = C.kind === "exam" ? "#/exam" : "#/train"; return; }
     var total = T.items.length, score = 0;
     T.items.forEach(function (x, i) { if (S.answers[i] === x.q.a) score++; });
-    var pct = Math.round(score / total * 100), lv = U.levelOf(pct);
+    var pct = Math.round(score / total * 100), lv = U.levelOf(pct, LANG);
     var secScores = T.sections.map(function (s) {
       var c = 0, n = 0; T.items.forEach(function (x, i) { if (x.sec === s) { n++; if (S.answers[i] === x.q.a) c++; } });
-      var p = Math.round(c / n * 100), l = U.levelOf(p);
-      return '<div class="sec-score"><b>' + s.title + "</b> — " + ar(c) + " من " + ar(n) + ' <span class="level ' + l.cls + '" style="font-size:.8rem;padding:0 10px">' + l.t + '</span><div class="bar"><span style="width:' + p + '%"></span></div></div>';
+      var p = Math.round(c / n * 100), l = U.levelOf(p, LANG);
+      return '<div class="sec-score"><b>' + s.title + "</b> — " + num(c) + t("of") + num(n) + ' <span class="level ' + l.cls + '" style="font-size:.8rem;padding:0 10px">' + l.t + '</span><div class="bar"><span style="width:' + p + '%"></span></div></div>';
     }).join("");
-    var date = ar(new Date(S.finishedAt || Date.now()).toLocaleDateString("ar-SA-u-ca-islamic-umalqura", { year: "numeric", month: "long", day: "numeric" }));
+    var date = EN ? new Date(S.finishedAt || Date.now()).toLocaleDateString("en-GB", { year: "numeric", month: "long", day: "numeric" }) : num(new Date(S.finishedAt || Date.now()).toLocaleDateString("ar-SA-u-ca-islamic-umalqura", { year: "numeric", month: "long", day: "numeric" }));
     var mins = Math.round((S.elapsed || 0) / 60);
     var filter = "all";
     var isExam = C.kind === "exam";
@@ -547,26 +699,26 @@ if (document.body.getAttribute("data-grade")) {
 
     function sendBox() {
       if (!isExam) return "";
-      if (S.sent) return '<div class="send-box ok no-print">✔ تم إرسال النتيجة إلى المدرسة.</div>';
-      return '<div class="send-box no-print" id="sendbox"><span id="sendmsg">⏳ جارٍ إرسال النتيجة…</span> <button class="btn btn-light btn-sm" id="resend" hidden>إعادة المحاولة</button></div>';
+      if (S.sent) return '<div class="send-box ok no-print">' + t("sentOk") + '</div>';
+      return '<div class="send-box no-print" id="sendbox"><span id="sendmsg">' + t("sending") + '</span> <button class="btn btn-light btn-sm" id="resend" hidden>' + t("retry") + '</button></div>';
     }
     function trySend() {
       if (!isExam || S.sent) return;
       var msg = $("#sendmsg"), btn = $("#resend");
-      if (msg) msg.textContent = "⏳ جارٍ إرسال النتيجة…"; if (btn) btn.hidden = true;
+      if (msg) msg.textContent = t("sending"); if (btn) btn.hidden = true;
       submit(S.payload).then(function () {
         S.sent = true; save(C.key, S);
         var s = student(); if (s) { s.attempts = (s.attempts || 0) + 1; setStudent(s); }
-        var box = $("#sendbox"); if (box) { box.className = "send-box ok no-print"; box.innerHTML = "✔ تم إرسال النتيجة إلى المدرسة."; }
+        var box = $("#sendbox"); if (box) { box.className = "send-box ok no-print"; box.innerHTML = t("sentOk"); }
       }).catch(function (e) {
-        var offline = /تعذر الاتصال/.test(e.message);
-        if (msg) msg.textContent = offline ? "⚠ لم تُرسل النتيجة بسبب الاتصال. ستُرسل تلقائيًّا عند عودة الإنترنت، أو اضغط إعادة المحاولة." : "⚠ " + e.message;
+        var offline = /تعذر الاتصال|Could not connect/.test(e.message);
+        if (msg) msg.textContent = offline ? t("sendOffline") : "⚠ " + e.message;
         if (btn) btn.hidden = !offline;
       });
     }
 
     function reviewHTML() {
-      if (!showReview) return '<p class="panel">تُعرض مراجعة الإجابات بعد اعتمادها من المدرسة.</p>';
+      if (!showReview) return '<p class="panel">' + t("reviewLater") + '</p>';
       var lastSec = null;
       return T.items.map(function (x, i) {
         var a = S.answers[i], q = x.q;
@@ -576,29 +728,29 @@ if (document.body.getAttribute("data-grade")) {
         if (T.sections.length > 1 && x.sec !== lastSec) { head = '<h3 class="section-title">' + x.sec.title + "</h3>"; lastSec = x.sec; }
         var opts = q.o.map(function (o, j) {
           var c = "opt"; if (j === q.a) c += " correct"; else if (j === a) c += " wrong";
-          var content = q.oi && q.oi[j] ? img(q.oi[j], "", "الخيار " + LETTERS[j]) : "<span>" + fx(o) + "</span>";
-          return '<div class="' + c + '"><span class="letter">' + LETTERS[j] + "</span>" + content + "</div>";
+          var content = q.oi && q.oi[j] ? img(q.oi[j], "", t("option") + LET[j]) : "<span>" + fx(o) + "</span>";
+          return '<div class="' + c + '"><span class="letter">' + LET[j] + "</span>" + content + "</div>";
         }).join("");
-        var tag = state === "ok" ? "✔ صحيحة" : state === "no" ? "✘ خاطئة" : "— لم يُجب";
-        return head + '<div class="review-item ' + state + '"><div class="q-head"><span class="q-num">السؤال ' + ar(x.local) + "</span>" + (q.skill ? '<span class="q-skill">' + esc(q.skill) + "</span>" : "") + "<b>" + tag + '</b></div><div class="q-text">' + fx(q.t) + "</div>" + (q.img ? img(q.img, "q-img") : "") + (q.oimg ? img(q.oimg, "q-img") : "") + '<div class="options' + (q.oi ? " grid2" : "") + '">' + opts + "</div></div>";
-      }).join("") || '<p class="panel">لا توجد أسئلة في هذا التصنيف.</p>';
+        var tag = state === "ok" ? t("tagOk") : state === "no" ? t("tagNo") : t("tagSkip");
+        return head + '<div class="review-item ' + state + '"><div class="q-head"><span class="q-num">' + t("question") + num(x.local) + "</span>" + (q.skill ? '<span class="q-skill">' + esc(q.skill) + "</span>" : "") + "<b>" + tag + '</b></div><div class="q-text">' + fx(q.t) + "</div>" + (q.img ? img(q.img, "q-img") : "") + (q.oimg ? img(q.oimg, "q-img") : "") + '<div class="options' + (q.oi ? " grid2" : "") + '">' + opts + "</div></div>";
+      }).join("") || '<p class="panel">' + t("noInFilter") + '</p>';
     }
 
     function draw() {
-      var retry = isExam ? "" : '<button class="btn btn-primary" id="retry">إعادة التدريب</button>';
+      var retry = isExam ? "" : '<button class="btn btn-primary" id="retry">' + t("retryTraining") + '</button>';
       app.innerHTML =
-        '<div class="print-head"><img src="emblem.jpg" alt=""><div style="text-align:center"><b>مدارس أجيال الحديثة الأهلية</b><br>تقرير نتيجة اختبار نافس التجريبي</div><div style="text-align:left">إعداد: السعيد البيلي<br><small>مشرف القدرات والتحصيل الدراسي</small></div></div>' +
-        '<nav class="crumbs no-print"><a href="index.html">الرئيسية</a> ◂ <a href="#/">' + G.title + "</a> ◂ النتيجة</nav>" + sendBox() +
-        '<section class="result-hero"><div class="ring" style="--p:' + pct + '"><div><span><b>' + ar(pct) + "٪</b><br><small>" + ar(score) + " من " + ar(total) + "</small></span></div></div>" +
-        "<div><h2>" + (S.name ? esc(S.name) : "نتيجة الطالب/ة") + "</h2><div>" + G.title + " · " + esc(C.titleText) + " · " + T.title + '</div><span class="level ' + lv.cls + '">المستوى: ' + lv.t + "</span>" +
-        '<div style="color:var(--muted);font-size:.9rem">' + date + " · الزمن المستغرق: " + ar(mins) + " دقيقة · " + (isExam ? "اختبار" : S.mode === "practice" ? "تدريب" : "تدريب بوقت") + "</div></div>" +
+        '<div class="print-head"><img src="emblem.jpg" alt=""><div style="text-align:center"><b>' + t("schoolName") + '</b><br>' + t("reportTitle") + '</div><div style="text-align:' + (EN ? "right" : "left") + '">' + t("preparedBy2") + '<br><small>' + t("role") + '</small></div></div>' +
+        '<nav class="crumbs no-print"><a href="' + HOME + '">' + t("home") + '</a> ' + (EN ? "›" : "◂") + ' <a href="#/">' + G.title + "</a> " + (EN ? "›" : "◂") + " " + t("result") + "</nav>" + sendBox() +
+        '<section class="result-hero"><div class="ring" style="--p:' + pct + '"><div><span><b>' + num(pct) + t("pctSign") + "</b><br><small>" + num(score) + t("of") + num(total) + "</small></span></div></div>" +
+        "<div><h2>" + (S.name ? esc(S.name) : t("studentResult")) + "</h2><div>" + G.title + " · " + esc(C.titleText) + " · " + T.title + '</div><span class="level ' + lv.cls + '">' + t("level") + '' + lv.t + "</span>" +
+        '<div style="color:var(--muted);font-size:.9rem">' + date + t("timeTaken") + num(mins) + t("minutes") + " · " + (isExam ? t("modeExam") : S.mode === "practice" ? t("modePractice") : t("modeTimed")) + "</div></div>" +
         '<img class="seal" src="emblem.jpg" alt=""></section>' +
         '<div class="sec-scores">' + secScores + "</div>" +
-        '<div class="nav-row no-print"><span style="display:flex;gap:8px;flex-wrap:wrap"><a class="btn btn-primary" href="index.html">🏠 العودة إلى الصفحة الرئيسية</a><a class="btn btn-light" href="#/train">التدريب</a></span><span style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn btn-light" id="print">🖨 طباعة التقرير</button>' + retry + "</span></div>" +
-        '<h2 class="section-title">مراجعة الإجابات</h2>' + (showReview ? '<div class="filter-row">' +
-        ["all:الكل", "ok:الصحيحة", "no:الخاطئة وغير المجاب عنها"].map(function (f) { var p = f.split(":"); return '<button class="chip" data-f="' + p[0] + '" aria-pressed="' + (filter === p[0]) + '">' + p[1] + "</button>"; }).join("") +
+        '<div class="nav-row no-print"><span style="display:flex;gap:8px;flex-wrap:wrap"><a class="btn btn-primary" href="' + HOME + '">' + t("backHome") + '</a><a class="btn btn-light" href="#/train">' + t("training") + '</a></span><span style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn btn-light" id="print">' + t("printReport") + '</button>' + retry + "</span></div>" +
+        '<h2 class="section-title">' + t("reviewAnswers") + '</h2>' + (showReview ? '<div class="filter-row">' +
+        [["all", t("fAll")], ["ok", t("fOk")], ["no", t("fNo")]].map(function (p) { return '<button class="chip" data-f="' + p[0] + '" aria-pressed="' + (filter === p[0]) + '">' + p[1] + "</button>"; }).join("") +
         "</div>" : "") + reviewHTML() +
-        '<div class="nav-row no-print" style="justify-content:center;margin-top:24px"><a class="btn btn-primary" href="index.html">🏠 العودة إلى الصفحة الرئيسية</a></div>';
+        '<div class="nav-row no-print" style="justify-content:center;margin-top:24px"><a class="btn btn-primary" href="' + HOME + '">' + t("backHome") + '</a></div>';
       $("#print").onclick = function () { window.print(); };
       if ($("#retry")) $("#retry").onclick = function () { localStorage.removeItem(C.key); location.hash = C.resultHash.replace("/r/", "/q/"); };
       if ($("#resend")) $("#resend").onclick = trySend;
@@ -614,7 +766,7 @@ if (document.body.getAttribute("data-grade")) {
     var h = location.hash.replace(/^#\/?/, "").split("/");
     var C;
     if (h[0] === "train" && (h[1] === "q" || h[1] === "r") && h[3]) {
-      if (h[2] === "bank" && !bankCache) { app.innerHTML = '<p class="panel">جارٍ تحميل الأسئلة…</p>'; loadInfo().then(function () { if (bankModel()) route(); else location.hash = "#/train"; }); return; }
+      if (h[2] === "bank" && !bankCache) { app.innerHTML = '<p class="panel">' + t("loadingQ") + '</p>'; loadInfo().then(function () { if (bankModel()) route(); else location.hash = "#/train"; }); return; }
       C = trainCtx(h[2], h[3]);
       if (!C) { location.hash = "#/train"; return; }
       if (h[1] === "q") renderQuiz(C); else renderResult(C);
@@ -646,8 +798,8 @@ if (document.body.getAttribute("data-grade")) {
     else renderLanding();
     window.scrollTo(0, 0);
   }
-  if (!G) { app.innerHTML = '<p class="panel">الصف غير موجود.</p>'; return; }
-  document.title = G.title + " – منصة نافس – مدارس أجيال الحديثة الأهلية";
+  if (!G) { app.innerHTML = '<p class="panel">' + t("gradeMissing") + '</p>'; return; }
+  document.title = G.title + t("titleSuffix");
   window.addEventListener("hashchange", route);
   window.addEventListener("online", flushOutbox);
   flushOutbox();
@@ -789,7 +941,7 @@ if (document.body.classList.contains("admin")) {
       cache.configs = cfg; cache.users = users;
       var cards = Object.keys(U.GRADES).map(function (g) {
         var n = st.filter(function (s) { return s.grade === g; }).length;
-        var c = cfg[g], gm = grade(g), m = c.model && gm.models.find(function (x) { return x.id === c.model; });
+        var c = cfg[g] || {}, gm = grade(g), m = c.model && gm.models.find(function (x) { return x.id === c.model; });
         var tested = {}; res.forEach(function (x) { if (x.grade === g && x.model === c.model && x.type === "اختبار") tested[x.id] = 1; });
         var nt = Object.keys(tested).length;
         return '<div class="kcard"><h3>' + U.GRADES[g] + "</h3><div class=\"kline\"><span>الطلاب</span><b>" + ar(n) + "</b></div>" +
@@ -849,6 +1001,7 @@ if (document.body.classList.contains("admin")) {
         '<div class="field"><label>عند تكرار المحاولة</label><select id="fmode">' + opt("last", "آخر محاولة", RF.mode) + opt("best", "أفضل محاولة", RF.mode) + "</select></div>" +
         '<button class="btn btn-light" id="refresh" title="جلب أحدث النتائج من الجدول">⟳ تحديث</button></div>';
 
+      var reportTools = '<div class="report-tools no-print"><button class="btn btn-primary" id="printReport">🖨 طباعة التقرير</button><button class="btn btn-dark" id="pdfReport">📄 تحميل التقرير PDF</button></div>';
       var title = '<h1 class="dtitle">التقرير العام – ' + U.SUBJECTS[RF.subject] + " · " + U.GRADES[RF.grade] + (RF.cls ? " · الفصل " + ar(RF.cls) : "") + "</h1>";
       if (!list.length) {
         el.innerHTML = title + filters + '<div class="panel empty-state"><p>لا توجد نتائج لهذا الاختيار بعد.</p></div>' + missingHTML(missing);
@@ -886,11 +1039,63 @@ if (document.body.classList.contains("admin")) {
       }).join("");
       var clsHTML = Object.keys(byCls).length > 1 || RF.cls === "" ? '<div class="panel"><h2 class="ptitle">مقارنة الفصول</h2><div class="tbl-wrap"><table class="tbl"><thead><tr><th>الفصل</th><th>عدد الطلاب</th><th>متوسط النسبة</th><th>متقدم</th><th>متمكن</th><th>بحاجة إلى دعم</th></tr></thead><tbody>' + clsRows + "</tbody></table></div></div>" : "";
 
-      el.innerHTML = title + filters + kpis + dist + clsHTML + itemAnalysis(list) + studentsTable(list) + missingHTML(missing);
+      el.innerHTML = title + reportTools + filters + kpis + dist + clsHTML + itemAnalysis(list) + studentsTable(list) + missingHTML(missing);
       bindFilters();
+      bindReportTools();
       bindStudentsTable(list);
     }).catch(function (e) { el.innerHTML = '<div class="panel form-error">' + esc(e.message) + "</div>"; });
 
+
+    function reportFileName() {
+      return "تقرير " + U.SUBJECTS[RF.subject] + " - " + U.GRADES[RF.grade] + (RF.cls ? " - فصل " + RF.cls : "");
+    }
+    function buildReportNode() {
+      var node = document.createElement("div");
+      node.className = "pdf-report";
+      node.innerHTML = '<div class="print-head"><img src="emblem.jpg" alt=""><div style="text-align:center"><b>مدارس أجيال الحديثة الأهلية</b><br>' +
+        esc(reportFileName()) + '<br><small>' + esc(models[RF.model] || "") + " · " + ar(new Date().toLocaleDateString("en-GB")) + '</small></div>' +
+        '<div style="text-align:left">إعداد: السعيد البيلي<br><small>مشرف القدرات والتحصيل الدراسي</small></div></div>';
+      Array.prototype.forEach.call(el.children, function (child) {
+        if (child.classList.contains("filters") || child.classList.contains("report-tools") || child.classList.contains("dtitle")) return;
+        node.appendChild(child.cloneNode(true));
+      });
+      node.querySelectorAll("button, input, .no-print").forEach(function (n) { n.remove(); });
+      node.querySelectorAll("[hidden]").forEach(function (n) { n.removeAttribute("hidden"); });
+      node.querySelectorAll("details").forEach(function (n) { n.setAttribute("open", ""); });
+      return node;
+    }
+    function bindReportTools() {
+      var pb = $("#printReport"), db = $("#pdfReport");
+      if (pb) pb.onclick = function () {
+        var old = document.title; document.title = reportFileName();
+        window.print();
+        setTimeout(function () { document.title = old; }, 500);
+      };
+      if (db) db.onclick = function () {
+        db.disabled = true; db.textContent = "⏳ جارٍ إنشاء ملف PDF…";
+        var done = function () { db.disabled = false; db.textContent = "📄 تحميل التقرير PDF"; };
+        var run = function () {
+          var node = buildReportNode();
+          node.style.cssText = "position:absolute;top:0;right:-10000px;width:1100px;background:#fff;padding:24px";
+          document.body.appendChild(node);
+          window.html2pdf().set({
+            margin: [10, 10, 12, 10],
+            filename: reportFileName() + ".pdf",
+            image: { type: "jpeg", quality: 0.98 },
+            html2canvas: { scale: 2, useCORS: true, backgroundColor: "#ffffff" },
+            jsPDF: { unit: "mm", format: "a4", orientation: "portrait" },
+            pagebreak: { mode: ["css", "legacy"], avoid: ["tr", ".kpi"] }
+          }).from(node).save().then(function () { node.remove(); done(); U.toast("تم تحميل التقرير PDF"); })
+            .catch(function () { node.remove(); done(); U.toast("تعذّر إنشاء PDF، جرّب زر الطباعة واختر حفظ PDF"); });
+        };
+        if (window.html2pdf) { run(); return; }
+        var sc = document.createElement("script");
+        sc.src = "https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js";
+        sc.onload = run;
+        sc.onerror = function () { done(); U.toast("تعذّر تحميل أداة PDF، جرّب زر الطباعة واختر حفظ PDF"); };
+        document.head.appendChild(sc);
+      };
+    }
     function bindFilters() {
       $("#fg").onchange = function () { RF.grade = this.value; RF.subject = ""; RF.model = ""; RF.cls = ""; renderReports(); };
       $("#fs").onchange = function () { RF.subject = this.value; RF.model = ""; renderReports(); };
@@ -1014,7 +1219,7 @@ if (document.body.classList.contains("admin")) {
       $("#addSheet").onclick = function () {
         U.modal("إضافة الطلاب داخل جدول Google مباشرة", "<p>افتح جدول بيانات المنصة في Google Drive، ثم ورقة <b>«الطلاب»</b>، واكتب أو الصق البيانات بدءًا من الصف الثاني بهذا الترتيب:</p>" +
           '<table class="tbl mini"><tr><th>A</th><th>B</th><th>C</th><th>D</th><th>E</th></tr><tr><td>رقم الطالب</td><td>اسم الطالب</td><td>الصف</td><td>الفصل</td><td>جوال ولي الأمر</td></tr></table>' +
-          "<p>في عمود الصف يكفي أن تكتب: ثالث ابتدائي أو سادس أو ثالث متوسط (أو ٣ / ٦ / ٩).</p><p>بعد اللصق يُستحسن اختيار <b>منصة نافس ← تنسيق ورقة الطلاب بعد اللصق</b> من قائمة الجدول، ثم اضغط «تحديث» هنا.</p>");
+          "<p>في عمود الصف يكفي أن تكتب: ثالث ابتدائي أو سادس أو ثالث متوسط (أو ٣ / ٦ / ٩). وللقسم العالمي اكتب: ثالث عالمي أو سادس عالمي أو ثالث متوسط عالمي (أو Grade 3 International / ig3، وهكذا).</p><p>بعد اللصق يُستحسن اختيار <b>منصة نافس ← تنسيق ورقة الطلاب بعد اللصق</b> من قائمة الجدول، ثم اضغط «تحديث» هنا.</p>");
       };
       function selIds() { return $all(".schk:checked").map(function (c) { return c.value; }); }
       $all(".schk").concat($("#sall") ? [$("#sall")] : []).forEach(function (c) { c.onchange = function () { if (c.id === "sall") $all(".schk").forEach(function (x) { x.checked = c.checked; }); $("#sdel").disabled = !selIds().length; }; });
@@ -1082,6 +1287,14 @@ if (document.body.classList.contains("admin")) {
     s = U.latin(s).trim();
     if (!s) return "";
     if (U.GRADES[s]) return s;
+    var low = s.toLowerCase();
+    var intl = /عالمي|intl|international/.test(low);
+    if (intl) {
+      if (/متوسط|grade\s*9|^9$|ig9/.test(low)) return "ig9";
+      if (/سادس|grade\s*6|^6$|ig6/.test(low)) return "ig6";
+      if (/ثالث|grade\s*3|^3$|ig3/.test(low)) return "ig3";
+      return "";
+    }
     if (/متوسط|^9$/.test(s)) return "g9";
     if (/سادس|^6$/.test(s)) return "g6";
     if (/ثالث|^3$/.test(s)) return "g3";
@@ -1133,7 +1346,7 @@ if (document.body.classList.contains("admin")) {
         }).catch(function (e) { busy(btn, false); fail(e); });
         return false;
       } }]);
-    $("#tpl").onclick = function () { download("نموذج الطلاب", [["رقم الطالب", "اسم الطالب", "الصف", "الفصل", "جوال ولي الأمر"], ["1100000001", "محمد أحمد", "ثالث ابتدائي", "1", "0500000000"], ["1100000002", "سارة علي", "سادس ابتدائي", "2", ""]]); };
+    $("#tpl").onclick = function () { download("نموذج الطلاب", [["رقم الطالب", "اسم الطالب", "الصف", "الفصل", "جوال ولي الأمر"], ["1100000001", "محمد أحمد", "ثالث ابتدائي", "1", "0500000000"], ["1100000002", "سارة علي", "سادس ابتدائي", "2", ""], ["1100000003", "Omar Ali", "Grade 3 International", "1", ""]]); };
   }
   function importPaste() {
     U.modal("نسخ ولصق بيانات الطلاب",
@@ -1245,7 +1458,7 @@ if (document.body.classList.contains("admin")) {
     api("getExamConfigs").then(function (cfg) {
       el.innerHTML = '<h1 class="dtitle">إعداد الاختبارات</h1><p class="muted">حدد لكل صف النموذج الذي يظهر للطلاب في صفحة «الاختبار»، وافتحه أو أغلقه. صفحة التدريب تبقى مفتوحة دائمًا لجميع النماذج.</p>' +
         '<div class="kcards">' + Object.keys(U.GRADES).map(function (g) {
-          var c = cfg[g], gm = grade(g);
+          var c = cfg[g] || { sections: "all", attempts: 1 }, gm = grade(g);
           var m = gm.models.find(function (x) { return x.id === c.model; });
           return '<form class="kcard exam-form" data-g="' + g + '"><h3>' + U.GRADES[g] + "</h3>" +
             '<div class="field"><label>النموذج</label><select name="model">' + opt("", "— اختر —", c.model) + gm.models.map(function (x) { return opt(x.id, x.title, c.model); }).join("") + "</select></div>" +

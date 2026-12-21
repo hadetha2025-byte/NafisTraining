@@ -3,16 +3,17 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>منصة نافس – مدارس أجيال الحديثة الأهلية</title>
-  <meta name="description" content="منصة اختبارات وتدريب تحاكي الاختبارات الوطنية نافس للصف الثالث الابتدائي والسادس الابتدائي والثالث المتوسط.">
+  <title>منصة نافس – مدارس أجيال الحديثة الأهلية | NAFS Platform</title>
+  <meta name="description" content="منصة اختبارات وتدريب تحاكي الاختبارات الوطنية نافس – القسم الأهلي والقسم العالمي. NAFS mock exam and practice platform – National and International sections.">
   <link rel="icon" href="emblem.jpg">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=2">
+  <link rel="stylesheet" href="style.css?v=5">
 </head>
 <body>
-  <header class="site-header">
+  <nav class="section-switch" aria-label="اختر القسم · Choose your section"><a href="national.html">🇸🇦 القسم الأهلي<small>National Section · بالعربية</small></a><a href="intl.html" dir="ltr">🌍 International Section<small>القسم العالمي · in English</small></a></nav>
+    <header class="site-header">
     <a class="brand" href="index.html">
       <img src="emblem.jpg" alt="شعار مدارس أجيال الحديثة الأهلية">
       <span class="brand-text">
@@ -25,23 +26,16 @@
 
   <main id="app" aria-live="polite">
     <section class="hero"><div><h1>منصة نافس للاختبارات والتدريب</h1>
-      <p>اختبارات تجريبية تحاكي الاختبارات الوطنية (نافس) في القراءة والرياضيات والعلوم، تُرفع نتائجها إلى المدرسة، مع تدريب مفتوح وبنك أسئلة يضيفه معلمو المواد.</p>
+      <p>اختبارات تجريبية تحاكي الاختبارات الوطنية (نافس)، تُرفع نتائجها إلى المدرسة، مع تدريب مفتوح وبنك أسئلة يضيفه معلمو المواد. اختر القسم للمتابعة.</p>
+      <p dir="ltr" style="text-align:left">Mock tests simulating the national NAFS assessments, with results sent to the school, open practice, and a teachers' question bank. Choose your section to continue.</p>
       <span class="credit-card credits"><span>الإشراف العام على المنصة: <b>السعيد البيلي</b> – مشرف القدرات والتحصيل الدراسي</span><span>البرمجة والتصميم: <b>المهندسة فاتن السعيد البيلي</b></span></span></div>
       <img class="logo" src="logo.jpg" alt="شعار مدارس أجيال الحديثة الأهلية"></section>
-    <h2 class="section-title">اختر صفك</h2>
-    <div class="grades">
-      <div class="grade-card"><span class="grade-badge">٣</span><span><h3>الصف الثالث الابتدائي</h3><p>القراءة · الرياضيات</p><span class="gc-links"><a class="btn btn-primary btn-sm" href="g3.html#/exam">الاختبار</a><a class="btn btn-light btn-sm" href="g3.html#/train">التدريب</a></span></span></div>
-      <div class="grade-card"><span class="grade-badge">٦</span><span><h3>الصف السادس الابتدائي</h3><p>القراءة · الرياضيات · العلوم</p><span class="gc-links"><a class="btn btn-primary btn-sm" href="g6.html#/exam">الاختبار</a><a class="btn btn-light btn-sm" href="g6.html#/train">التدريب</a></span></span></div>
-      <div class="grade-card"><span class="grade-badge">٩</span><span><h3>الصف الثالث المتوسط</h3><p>القراءة · الرياضيات · العلوم</p><span class="gc-links"><a class="btn btn-primary btn-sm" href="g9.html#/exam">الاختبار</a><a class="btn btn-light btn-sm" href="g9.html#/train">التدريب</a></span></span></div>
+    <h2 class="section-title">اختر القسم · Choose your section</h2>
+    <div class="entry-cards">
+      <a class="entry-card exam" href="national.html"><span class="ico">🇸🇦</span><h2>القسم الأهلي</h2><p>الصف الثالث الابتدائي · السادس الابتدائي · الثالث المتوسط<br>القراءة والرياضيات والعلوم باللغة العربية.</p><span class="go">دخول القسم الأهلي ◀</span></a>
+      <a class="entry-card train" href="intl.html" dir="ltr" style="text-align:left"><span class="ico">🌍</span><h2>International Section</h2><p>Grade 3 · Grade 6 · Grade 9<br>English, Mathematics and Science — in English.</p><span class="go">Enter the International Section ▶</span></a>
     </div>
-    <h2 class="section-title">كيف تعمل المنصة؟</h2>
-    <div class="tips">
-      <div class="tip"><b>١. الاختبار</b><br>يدخل الطالب برقمه المسجل في المدرسة، ويحل الاختبار الذي يحدده المشرف، وتُرسل نتيجته إلى جدول المدرسة.</div>
-      <div class="tip"><b>٢. التدريب</b><br>رابط مفتوح لكل صف للتدريب على جميع النماذج وبنك أسئلة المعلمين، مع إظهار الإجابة الصحيحة.</div>
-      <div class="tip"><b>٣. المعلمون</b><br>يطّلع كل معلم على تقارير مادته وصفه، ويضيف أسئلة إلى بنك الأسئلة.</div>
-      <div class="tip"><b>٤. المشرف</b><br>يدير الطلاب والمعلمين، ويفتح الاختبارات ويغلقها، ويرسل بيانات الدخول للمعلمين عبر واتساب.</div>
-    </div>
-    <p class="staff-link"><a class="btn btn-dark" href="admin.html">🔐 دخول المعلمين والمشرف</a></p>
+    <p class="staff-link"><a class="btn btn-dark" href="admin.html">🔐 دخول المعلمين والمشرف · Staff login</a></p>
   </main>
 
   <footer class="site-footer">
@@ -53,7 +47,7 @@
     </div>
   </footer>
 
-  <noscript><p class="noscript">يحتاج هذا الموقع إلى تفعيل JavaScript في المتصفح.</p></noscript>
+  <noscript><p class="noscript">يحتاج هذا الموقع إلى تفعيل JavaScript في المتصفح. · This site requires JavaScript.</p></noscript>
   <script>/* روابط النسخة السابقة من الموقع */
     (function () { var m = location.hash.match(/^#\/(?:g|q|r)\/(g3|g6|g9)/); if (m) location.replace(m[1] + ".html#/train"); })();
   </script>
