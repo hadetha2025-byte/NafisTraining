@@ -76,6 +76,8 @@ window.NAFS_CONFIG = {
       "رقم الطالب غير مسجل في المنصة. راجع معلمك.": "This student ID is not registered on the platform. Please check with your teacher.",
       "رقم الطالب غير مسجل": "This student ID is not registered.",
       "الاختبار مغلق حاليًا": "The exam is currently closed.",
+      "هذا الطالب له رقم سري. اكتب الرقم السري المكوّن من ٤ أرقام الذي أعطاك إياه المعلم.": "This student has a PIN. Enter the 4-digit PIN your teacher gave you.",
+      "الرقم السري غير صحيح. تأكد منه ثم حاول مرة أخرى، أو راجع معلمك.": "Incorrect PIN. Check it and try again, or ask your teacher.",
       "استنفدت عدد المحاولات المسموح بها": "You have used all your allowed attempts.",
       "هذا النموذج هو اختبار مفتوح حاليًا، والتدريب عليه مغلق حتى ينتهي الاختبار": "This model is the currently open exam; practice on it is locked until the exam ends.",
       "حدث خطأ": "Something went wrong. Please try again."
@@ -170,6 +172,10 @@ if (document.body.getAttribute("data-grade")) {
       examUnavailable: "الاختبار غير متاح حاليًا", notLinked: "لم يتم ربط المنصة بجدول بيانات المدرسة بعد. يمكنك التدريب على النماذج من صفحة التدريب.", goTraining: "الذهاب إلى التدريب",
       studentLogin: "دخول الطالب إلى الاختبار", loginHint: "اكتب رقمك كما سجّلته المدرسة (رقم الهوية أو رقم الطالب).",
       studentId: "رقم الطالب", idPh: "مثال: ١١٢٣٤٥٦٧٨٩", login: "دخول", checking: "جارٍ التحقق…",
+      studentPin: "الرقم السري (إن أعطاك المعلم رقمًا سريًا)", pinPh: "٤ أرقام", pinHint: "اتركه فارغًا إذا لم يعطك المعلم رقمًا سريًا.",
+      reviewLockedOpen: "🔒 تُعرض مراجعة الإجابات الصحيحة بعد إغلاق الاختبار. عد إلى هذه الصفحة بعد أن يغلق المشرف الاختبار لعرضها.",
+      viewMyResult: "عرض نتيجتي ومراجعة الإجابات", startNewAttempt: "بدء محاولة جديدة",
+      shuffleNote: "ترتيب الأسئلة والخيارات مختلف لكل طالب.",
       noExamSet: "لم يُحدَّد اختبار لهذا الصف بعد. تابع مع معلمك، ويمكنك التدريب الآن.",
       examClosed: "الاختبار مغلق حاليًا، وسيفتحه المشرف في موعده.",
       examDone: "أكملت هذا الاختبار، ووصلت نتيجتك إلى المدرسة. شكرًا لك.",
@@ -231,6 +237,10 @@ if (document.body.getAttribute("data-grade")) {
       examUnavailable: "The exam is not available right now", notLinked: "The platform is not linked to the school database yet. You can practice on the models from the practice page.", goTraining: "Go to practice",
       studentLogin: "Student exam login", loginHint: "Enter your ID exactly as registered by the school (national ID or student number).",
       studentId: "Student ID", idPh: "Example: 1123456789", login: "Sign in", checking: "Checking…",
+      studentPin: "PIN (if your teacher gave you one)", pinPh: "4 digits", pinHint: "Leave it empty if your teacher did not give you a PIN.",
+      reviewLockedOpen: "🔒 The correct-answer review opens after the exam closes. Come back to this page after the supervisor closes the exam to view it.",
+      viewMyResult: "View my result & answer review", startNewAttempt: "Start a new attempt",
+      shuffleNote: "Question and option order is different for each student.",
       noExamSet: "No exam has been set for this grade yet. Check with your teacher; you can practice now.",
       examClosed: "The exam is currently closed and will be opened by the supervisor at its scheduled time.",
       examDone: "You have completed this exam and your result has reached the school. Thank you.",
@@ -315,7 +325,7 @@ if (document.body.getAttribute("data-grade")) {
     var items = [], minutes = 0;
     secs.forEach(function (s) {
       minutes += s.minutes || 45;
-      s.questions.forEach(function (q, i) { items.push({ sec: s, q: q, local: i + 1 }); });
+      s.questions.forEach(function (q, i) { items.push({ sec: s, q: q, local: i + 1, oid: s.id + ":" + i }); });
     });
     return { model: m, sid: sid, sections: secs, items: items, minutes: minutes, title: sid === "all" ? t("fullTest") : (secs[0] ? secs[0].title : "") };
   }
@@ -348,13 +358,52 @@ if (document.body.getAttribute("data-grade")) {
   function lockedModelId() {
     return infoCache && infoCache.exam && infoCache.exam.open ? infoCache.exam.model : null;
   }
-  /* أقسام الإجابات للإرسال/التصحيح: حروف الإجابات فقط، دون أي درجة من المتصفح */
+  /* خلط حتمي ببذرة المحاولة: نفس الترتيب عند الاستئناف، ومختلف بين الطلاب */
+  function seedRand(seed) {
+    var h = 2166136261, str = String(seed || "");
+    for (var i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); }
+    return function () {
+      h += 0x6D2B79F5; var z = h;
+      z = Math.imul(z ^ (z >>> 15), z | 1); z ^= z + Math.imul(z ^ (z >>> 7), z | 61);
+      return ((z ^ (z >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+  function shuffledIdx(n, rand) {
+    var a = []; for (var i = 0; i < n; i++) a.push(i);
+    for (var j = n - 1; j > 0; j--) { var k = Math.floor(rand() * (j + 1)); var tmp = a[j]; a[j] = a[k]; a[k] = tmp; }
+    return a;
+  }
+  /* ترتيب العرض: خلط الأسئلة داخل كل قسم (أسئلة النص الواحد تبقى متتالية ككتلة)،
+     وخلط الخيارات لكل سؤال. الإجابات تُحفظ دائمًا برقم الخيار الأصلي. */
+  function displayOrder(T, S, shuffleQuestions) {
+    var items = T.items;
+    if (!shuffleQuestions || S.noShuffle) return items.slice();
+    var out = [];
+    T.sections.forEach(function (sec) {
+      var blocks = [], cur = null;
+      items.filter(function (x) { return x.sec === sec; }).forEach(function (x) {
+        var p = x.q.p || null;
+        if (p && cur && cur.p === p) cur.items.push(x);
+        else { cur = { p: p, items: [x] }; blocks.push(cur); }
+      });
+      shuffledIdx(blocks.length, seedRand(S.attemptId + "|" + sec.id)).forEach(function (bi) {
+        blocks[bi].items.forEach(function (x) { out.push(x); });
+      });
+    });
+    return out;
+  }
+  function optionOrder(item, S) {
+    if (S.noShuffle) return item.q.o.map(function (_, i) { return i; });
+    return shuffledIdx(item.q.o.length, seedRand(S.attemptId + "|opt|" + item.oid));
+  }
+  /* أقسام الإجابات للإرسال/التصحيح: بالترتيب الأصلي للأسئلة والخيارات دائمًا،
+     مهما كان ترتيب العرض المخلوط، حتى يصحح الخادم بمفاتيحه الأصلية. */
   function answerSections(T, S) {
     return T.sections.map(function (sec) {
       var ans = "", ids = [];
       T.items.forEach(function (x, i) {
         if (x.sec === sec) {
-          var a = S.answers[i];
+          var a = S.answers[x.oid] !== undefined ? S.answers[x.oid] : S.answers[i];
           ans += a === undefined ? "-" : "ABCDE".charAt(a);
           if (x.q.bid) ids.push(x.q.bid);
         }
@@ -469,13 +518,14 @@ if (document.body.getAttribute("data-grade")) {
       '<div class="login-box panel"><img src="emblem.jpg" alt="" class="login-logo"><h2>' + t("studentLogin") + '</h2>' +
       '<p class="muted">' + t("loginHint") + '</p>' +
       '<form id="f"><div class="field"><label for="sid">' + t("studentId") + '</label><input id="sid" inputmode="numeric" autocomplete="off" required placeholder="' + t("idPh") + '"></div>' +
+      '<div class="field"><label for="spin">' + t("studentPin") + '</label><input id="spin" inputmode="numeric" autocomplete="off" maxlength="4" placeholder="' + t("pinPh") + '"><small class="muted">' + t("pinHint") + '</small></div>' +
       '<p class="form-error" id="err" hidden></p><button class="btn btn-primary btn-block" id="go">' + t("login") + '</button></form></div>';
     $("#f").onsubmit = function (e) {
       e.preventDefault();
       var id = U.latin($("#sid").value).replace(/\s/g, "");
       if (!id) return;
       var btn = $("#go"); btn.disabled = true; btn.textContent = t("checking");
-      U.api("studentLogin", { id: id, grade: GID }).then(function (d) {
+      U.api("studentLogin", { id: id, grade: GID, pin: U.latin($("#spin").value).replace(/\D/g, "") }).then(function (d) {
         setStudent(d); renderExamHome(d);
       }).catch(function (er) {
         btn.disabled = false; btn.textContent = t("login");
@@ -492,10 +542,13 @@ if (document.body.getAttribute("data-grade")) {
     var T = m && buildTest(m, cfg.sections === "all" ? "all" : cfg.sections);
     var left = cfg.attempts ? cfg.attempts - s.attempts : Infinity;
     var saved = load(examKey(s), null);
+    var prevBtn = saved && saved.done ? '<button class="btn btn-primary btn-block" id="prevres" style="margin-top:10px">' + t("viewMyResult") + '</button>' : "";
     var body;
-    if (!m || !T.items.length) body = '<div class="notice">' + t("noExamSet") + '</div><a class="btn btn-light" href="#/train">' + t("goTraining") + '</a>';
-    else if (!cfg.open) body = '<div class="notice">' + t("examClosed") + '</div><a class="btn btn-light" href="#/train">' + t("goTraining") + '</a>';
-    else if (left <= 0 && !(saved && saved.started && !saved.done)) body = '<div class="notice ok">' + t("examDone") + '</div><a class="btn btn-light" href="#/train">' + t("goTraining") + '</a>';
+    if (!m || !T.items.length) body = '<div class="notice">' + t("noExamSet") + '</div>' + prevBtn + '<a class="btn btn-light" href="#/train">' + t("goTraining") + '</a>';
+    else if (!cfg.open) body = '<div class="notice">' + t("examClosed") + '</div>' + prevBtn + '<a class="btn btn-light" href="#/train">' + t("goTraining") + '</a>';
+    else if (saved && saved.done && left > 0) body = '<div class="notice ok">' + t("examDone") + '</div>' + prevBtn +
+      '<button class="btn btn-light btn-block" id="newattempt" style="margin-top:10px">' + t("startNewAttempt") + " (" + t("attemptsLeft") + ": " + num(left) + ")</button>";
+    else if (left <= 0 && !(saved && saved.started && !saved.done)) body = '<div class="notice ok">' + t("examDone") + '</div>' + prevBtn + '<a class="btn btn-light" href="#/train">' + t("goTraining") + '</a>';
     else {
       body = '<div class="exam-meta"><div><small>' + t("exam") + '</small><b>' + esc(cfg.title || m.title) + '</b></div><div><small>' + t("sections") + '</small><b>' + T.sections.map(function (x) { return x.title; }).join(EN ? ", " : "، ") + '</b></div>' +
         '<div><small>' + t("numQuestions") + '</small><b>' + num(T.items.length) + '</b></div><div><small>' + t("time") + '</small><b>' + num(T.minutes) + t("minutes") + '</b></div>' +
@@ -507,6 +560,8 @@ if (document.body.getAttribute("data-grade")) {
       body + "</div>";
     $("#out").onclick = function () { setStudent(null); renderExamLogin(); };
     if ($("#start")) $("#start").onclick = function () { location.hash = "#/exam/q"; };
+    if ($("#prevres")) $("#prevres").onclick = function () { location.hash = "#/exam/r"; };
+    if ($("#newattempt")) $("#newattempt").onclick = function () { localStorage.removeItem(examKey(s)); location.hash = "#/exam/q"; };
   }
 
   function examCtx() {
@@ -552,6 +607,29 @@ if (document.body.getAttribute("data-grade")) {
     }
   }
 
+  /* تحذير إغلاق المتصفح/التبويب أثناء الاختبار: المتصفح يعرض نصه العام الخاص
+     (النص المخصص يُتجاهل في المتصفحات الحديثة)، ولا يمكن منع الإغلاق نهائيًا.
+     الإجابات محفوظة محليًا، فإعادة الفتح تستأنف من حيث توقف الطالب. */
+  var unloadGuard = null, currentPersist = null;
+  function setUnloadGuard(on) {
+    if (on && !unloadGuard) {
+      unloadGuard = function (e) {
+        if (currentPersist) currentPersist();
+        e.preventDefault();
+        e.returnValue = "";
+        return "";
+      };
+      window.addEventListener("beforeunload", unloadGuard);
+    } else if (!on && unloadGuard) {
+      window.removeEventListener("beforeunload", unloadGuard);
+      unloadGuard = null;
+    }
+  }
+  document.addEventListener("visibilitychange", function () {
+    if (document.visibilityState === "hidden" && currentPersist) currentPersist();
+  });
+  window.addEventListener("pagehide", function () { if (currentPersist) currentPersist(); });
+
   /* ---------- شاشة الأسئلة (مطابقة لواجهة التدريب على نافس) ---------- */
   function renderQuiz(C) {
     var T = C.T, m = T.model;
@@ -559,16 +637,39 @@ if (document.body.getAttribute("data-grade")) {
     var S = load(C.key, null);
     if (!S || S.done) S = { answers: {}, checks: {}, flags: [], cur: 0, elapsed: 0, mode: C.mode || st.mode, name: C.name || st.name, total: T.items.length, started: false, attemptId: U.uid() };
     S.checks = S.checks || {};
+    if (!S.attemptId) S.attemptId = U.uid();
+    /* ترحيل محاولة قديمة (قبل الخلط): الإجابات كانت بمؤشر العرض الأصلي،
+       فنحوّلها لمفاتيح الأسئلة الأصلية ونبقي الترتيب دون خلط لهذه المحاولة فقط. */
+    if (!S.v2) {
+      var legacy = Object.keys(S.answers || {}).some(function (k) { return /^\d+$/.test(k); }) || (S.flags || []).some(function (f) { return typeof f === "number"; });
+      if (legacy) {
+        var na = {}, nc = {};
+        T.items.forEach(function (x, i) {
+          if (S.answers[i] !== undefined) na[x.oid] = S.answers[i];
+          if (S.checks[i]) nc[x.oid] = S.checks[i];
+        });
+        S.answers = na; S.checks = nc;
+        S.flags = (S.flags || []).map(function (f) { return typeof f === "number" && T.items[f] ? T.items[f].oid : f; });
+        S.noShuffle = true;
+      }
+      S.v2 = true;
+    }
     if (C.mode) S.mode = C.mode;
     var practice = S.mode === "practice";
+    /* خلط الأسئلة في الاختبار والمحاكاة بوقت؛ التدريب الفوري يبقى بترتيب النموذج للتعلم،
+       والخيارات مخلوطة في الجميع مع حفظ الإجابة برقمها الأصلي. */
+    var D = displayOrder(T, S, !practice);
+    if (S.cur >= D.length) S.cur = D.length - 1;
     var view = S.started ? "q" : "intro";
     var passageOpen = false, lastTick = Date.now(), checking = false;
 
     document.body.classList.add("exam-mode");
     examGuard(true); /* الكليك يمين مقفول في الاختبار والتدريب معًا */
     function persist() { save(C.key, S); }
-    function isAns(i) { return S.answers[i] !== undefined; }
-    function isFlag(i) { return S.flags.indexOf(i) >= 0; }
+    currentPersist = persist;
+    if (C.kind === "exam" && S.started && !S.done) setUnloadGuard(true);
+    function isAns(x) { return S.answers[x.oid] !== undefined; }
+    function isFlag(x) { return S.flags.indexOf(x.oid) >= 0; }
 
     function topBar() {
       return '<div class="xbar"><div class="xb-brand"><img src="emblem.jpg" alt="' + t("schoolEmblem") + '"><div><b>' + G.title + "</b><small>" + esc(C.titleText) + " · " + T.title + "</small></div></div>" +
@@ -600,7 +701,7 @@ if (document.body.getAttribute("data-grade")) {
         "<li>" + t("rule2") + "</li>" +
         "<li>" + t("rule3") + "</li>" +
         "<li>" + t("rule4") + "</li>" +
-        (C.kind === "exam" ? t("ruleExam") : t("ruleTrain")) +
+        (C.kind === "exam" ? t("ruleExam") + "<li>" + t("shuffleNote") + "</li>" : t("ruleTrain")) +
         (practice ? t("rulePractice") : "") +
         '</ul><p class="xnote">' + t("practiceNote") + '</p>' +
         '<p class="xnote">' + t("preparedBy") + '</p></div>' +
@@ -612,31 +713,33 @@ if (document.body.getAttribute("data-grade")) {
       $all("button.xchoice", app).forEach(function (b) {
         b.onclick = function () { if (b.dataset.sid !== T.sid) location.hash = C.switchHash(b.dataset.sid); };
       });
-      startEl.onclick = function () { if (startEl.disabled) return; S.name = nameEl.value.trim(); S.started = true; S.startedAt = Date.now(); view = "q"; lastTick = Date.now(); persist(); draw(); window.scrollTo(0, 0); };
+      startEl.onclick = function () { if (startEl.disabled) return; S.name = nameEl.value.trim(); S.started = true; S.startedAt = S.startedAt || Date.now(); view = "q"; lastTick = Date.now(); persist(); if (C.kind === "exam") setUnloadGuard(true); draw(); window.scrollTo(0, 0); };
       tick();
     }
 
     function drawQ() {
-      var it = T.items[S.cur], q = it.q, sec = it.sec;
+      var it = D[S.cur], q = it.q, sec = it.sec;
       var passage = q.p && sec.passages ? sec.passages[q.p] : null;
-      var chosen = S.answers[S.cur];
-      var check = S.checks[S.cur];
+      var chosen = S.answers[it.oid];
+      var check = S.checks[it.oid];
       var locked = practice && chosen !== undefined && !!check;
-      var opts = q.o.map(function (o, i) {
+      var oOrder = optionOrder(it, S);
+      var opts = oOrder.map(function (oi, pos) {
+        var o = q.o[oi];
         var cls = "xopt";
-        if (chosen === i) cls += " sel";
-        if (locked) { if (i === check.a) cls += " ok"; else if (i === chosen) cls += " no"; }
-        var content = q.oi && q.oi[i] ? img(q.oi[i], "", t("option") + LET[i]) + (o ? "<span>" + o + "</span>" : "") : "<span>" + fx(o) + "</span>";
-        return '<button class="' + cls + '" data-i="' + i + '"' + (locked || checking ? " disabled" : "") + ' role="radio" aria-checked="' + (chosen === i) + '"><span class="lt">' + LET[i] + "</span>" + content + "</button>";
+        if (chosen === oi) cls += " sel";
+        if (locked) { if (oi === check.a) cls += " ok"; else if (oi === chosen) cls += " no"; }
+        var content = q.oi && q.oi[oi] ? img(q.oi[oi], "", t("option") + LET[pos]) + (o ? "<span>" + o + "</span>" : "") : "<span>" + fx(o) + "</span>";
+        return '<button class="' + cls + '" data-i="' + oi + '"' + (locked || checking ? " disabled" : "") + ' role="radio" aria-checked="' + (chosen === oi) + '"><span class="lt">' + LET[pos] + "</span>" + content + "</button>";
       }).join("");
       var fb = "";
       if (checking) fb = '<div class="feedback">' + t("checkingAnswer") + "</div>";
-      else if (locked) fb = check.correct ? '<div class="feedback ok">' + t("correctFb") + '</div>' : '<div class="feedback bad">' + t("wrongFb") + LET[check.a] + ")</div>";
-      var flagged = isFlag(S.cur);
-      var cells = T.items.map(function (x, i) {
+      else if (locked) fb = check.correct ? '<div class="feedback ok">' + t("correctFb") + '</div>' : '<div class="feedback bad">' + t("wrongFb") + LET[oOrder.indexOf(check.a)] + ")</div>";
+      var flagged = isFlag(it);
+      var cells = D.map(function (x, i) {
         var c = "nb";
-        if (isAns(i)) c += practice && S.checks[i] ? (S.checks[i].correct ? " a" : " w") : " a";
-        if (isFlag(i)) c += " f";
+        if (isAns(x)) c += practice && S.checks[x.oid] ? (S.checks[x.oid].correct ? " a" : " w") : " a";
+        if (isFlag(x)) c += " f";
         if (i === S.cur) c += " cur";
         return '<button class="' + c + '" data-go="' + i + '" title="' + x.sec.title + '" aria-label="' + t("question") + num(i + 1) + '">' + num(i + 1) + "</button>";
       }).join("");
@@ -663,8 +766,8 @@ if (document.body.getAttribute("data-grade")) {
       $all(".xopt", app).forEach(function (b) {
         b.onclick = function () {
           if (checking) return;
-          var idx = S.cur, chosenIdx = +b.dataset.i, item = T.items[idx];
-          S.answers[idx] = chosenIdx;
+          var chosenIdx = +b.dataset.i, item = D[S.cur];
+          S.answers[item.oid] = chosenIdx;
           if (!practice) { persist(); draw(); return; }
           /* التدريب الفوري: فحص الإجابة في الخادم (المفتاح لا يوجد في المتصفح) */
           checking = true; persist(); draw();
@@ -673,11 +776,11 @@ if (document.body.getAttribute("data-grade")) {
             : U.api("checkAnswer", { grade: GID, model: m.id, section: item.sec.id, index: item.local - 1, chosen: chosenIdx });
           req.then(function (r) {
             checking = false;
-            S.checks[idx] = { a: r.a, correct: !!r.correct };
+            S.checks[item.oid] = { a: r.a, correct: !!r.correct };
             persist(); draw();
           }).catch(function (e) {
             checking = false;
-            delete S.answers[idx]; persist(); draw();
+            delete S.answers[item.oid]; persist(); draw();
             U.toast(/مغلق حتى ينتهي|locked until/.test(e.message) ? e.message : t("checkFailed"), true);
             if (/مغلق حتى ينتهي|locked until/.test(e.message)) location.hash = "#/train";
           });
@@ -686,7 +789,7 @@ if (document.body.getAttribute("data-grade")) {
       $all("[data-go]", app).forEach(function (b) { b.onclick = function () { S.cur = +b.dataset.go; persist(); draw(); window.scrollTo(0, 0); }; });
       $("#prev").onclick = function () { if (S.cur > 0) { S.cur--; persist(); draw(); window.scrollTo(0, 0); } };
       if ($("#next")) $("#next").onclick = function () { S.cur++; persist(); draw(); window.scrollTo(0, 0); };
-      $("#flag").onclick = function () { var k = S.flags.indexOf(S.cur); if (k >= 0) S.flags.splice(k, 1); else S.flags.push(S.cur); persist(); draw(); };
+      $("#flag").onclick = function () { var oid = D[S.cur].oid, k = S.flags.indexOf(oid); if (k >= 0) S.flags.splice(k, 1); else S.flags.push(oid); persist(); draw(); };
       $("#end").onclick = confirmEnd;
       if ($("#end2")) $("#end2").onclick = confirmEnd;
       if ($("#ptoggle")) $("#ptoggle").onclick = function () { passageOpen = !passageOpen; draw(); };
@@ -704,7 +807,7 @@ if (document.body.getAttribute("data-grade")) {
     function draw() { if (view === "intro") drawIntro(); else drawQ(); }
 
     function finish() {
-      stopTimer(); setKeys(null);
+      stopTimer(); setKeys(null); setUnloadGuard(false);
       document.body.classList.remove("exam-mode");
       /* لا تصحيح في المتصفح: الدرجة تأتي من الخادم بعد الإرسال/التصحيح */
       S.done = true; S.score = null; S.graded = null; S.total = T.items.length; S.finishedAt = Date.now();
@@ -779,7 +882,7 @@ if (document.body.getAttribute("data-grade")) {
     function correctIdx(x, i) {
       var g = gradedSec(x.sec.id);
       if (g && g.keys) { var a = "ABCDE".indexOf(g.keys.charAt(x.local - 1)); if (a >= 0) return a; }
-      return S.checks[i] ? S.checks[i].a : null;
+      return S.checks[x.oid] ? S.checks[x.oid].a : (S.checks[i] ? S.checks[i].a : null);
     }
     function hasKeys() {
       return !!(S.graded && S.graded.sections && S.graded.sections.some(function (g) { return g.keys; }));
@@ -809,7 +912,7 @@ if (document.body.getAttribute("data-grade")) {
         S.sent = true;
         if (r && r.sections) applyGraded(r); else save(C.key, S);
         var s = student(); if (s && !(r && r.duplicate)) { s.attempts = (s.attempts || 0) + 1; setStudent(s); }
-        draw();
+        draw(); tryReview();
       }).catch(function (e) {
         grading = false;
         var offline = /تعذر الاتصال|Could not connect/.test(e.message);
@@ -819,6 +922,25 @@ if (document.body.getAttribute("data-grade")) {
         if (msg2) msg2.textContent = offline ? t("sendOffline") : "⚠ " + e.message;
         if (btn2) btn2.hidden = !offline;
       });
+    }
+    var reviewTried = false;
+    /* بعد إغلاق الاختبار: جلب مفاتيح المراجعة من الخادم (يتحقق من التسليم وحالة الاختبار) */
+    function tryReview() {
+      if (!isExam || !S.graded || hasKeys() || reviewTried) return;
+      reviewTried = true;
+      var stu = student();
+      var sid = (S.payload && S.payload.studentId) || (stu && stu.student.id);
+      if (!sid) return;
+      U.api("studentReview", { id: sid, studentToken: stu ? stu.studentToken || "" : "", model: m.id, sections: T.sections.map(function (x) { return x.id; }) })
+        .then(function (r) {
+          if (r && !r.locked && r.sections) {
+            r.sections.forEach(function (rs) {
+              var g = gradedSec(rs.id);
+              if (g && rs.keys) g.keys = rs.keys;
+            });
+            save(C.key, S); draw();
+          }
+        }).catch(function () { });
     }
     function tryGrade() {
       if (isExam || S.graded || grading) return;
@@ -834,14 +956,14 @@ if (document.body.getAttribute("data-grade")) {
     }
 
     function reviewHTML() {
-      if (isExam && S.graded && !hasKeys()) return '<p class="panel">' + t("reviewLater") + '</p>';
+      if (isExam && S.graded && !hasKeys()) return '<p class="panel">' + t("reviewLockedOpen") + '</p>';
       if (!hasKeys() && !Object.keys(S.checks).length) {
         return '<p class="panel">' + (gradeError ? "⚠ " + esc(gradeError) : t("resultPendingBody")) +
           ' <button class="btn btn-light btn-sm no-print" id="regrade">' + t("retry") + "</button></p>";
       }
       var lastSec = null;
       return T.items.map(function (x, i) {
-        var a = S.answers[i], q = x.q, ca = correctIdx(x, i);
+        var a = S.answers[x.oid] !== undefined ? S.answers[x.oid] : S.answers[i], q = x.q, ca = correctIdx(x, i);
         var state = a === undefined ? "skip" : ca === null ? "skip" : a === ca ? "ok" : "no";
         if (filter !== "all" && filter !== state && !(filter === "no" && state === "skip")) return "";
         var head = "";
@@ -892,13 +1014,13 @@ if (document.body.getAttribute("data-grade")) {
       $all(".chip").forEach(function (c) { c.onclick = function () { filter = c.dataset.f; draw(); }; });
     }
     draw();
-    if (isExam) trySend(); else tryGrade();
-    window.addEventListener("online", function () { if (isExam) trySend(); else tryGrade(); });
+    if (isExam) { trySend(); tryReview(); } else tryGrade();
+    window.addEventListener("online", function () { if (isExam) { reviewTried = false; trySend(); tryReview(); } else tryGrade(); });
   }
 
   /* ---------- التوجيه ---------- */
   function route() {
-    stopTimer(); setKeys(null); document.body.classList.remove("exam-mode"); examGuard(false);
+    stopTimer(); setKeys(null); document.body.classList.remove("exam-mode"); examGuard(false); setUnloadGuard(false); currentPersist = null;
     var h = location.hash.replace(/^#\/?/, "").split("/");
     var C;
     if (h[0] === "train" && (h[1] === "q" || h[1] === "r") && h[3]) {
@@ -926,10 +1048,9 @@ if (document.body.getAttribute("data-grade")) {
       if (s) {
         // نتيجة اختبار سابق لم تُعرض بعد أو أراد إعادة الاختبار
         var sv = load(examKey(s), null);
-        if (sv && sv.done && sv.sent) localStorage.removeItem(examKey(s));
-        else if (sv && sv.done && !sv.sent) { location.hash = "#/exam/r"; return; }
-        // تحديث بيانات الطالب من الخادم (حالة الاختبار والمحاولات)
-        U.api("studentLogin", { id: s.student.id, grade: GID }).then(function (d) { setStudent(d); if (/^#\/exam\/?$/.test(location.hash)) renderExamHome(d); }).catch(function () { });
+        if (sv && sv.done && !sv.sent) { location.hash = "#/exam/r"; return; }
+        // تحديث بيانات الطالب من الخادم (حالة الاختبار والمحاولات) برمز الجلسة دون إعادة الرقم السري
+        U.api("studentLogin", { id: s.student.id, grade: GID, studentToken: s.studentToken || "" }).then(function (d) { setStudent(d); if (/^#\/exam\/?$/.test(location.hash)) renderExamHome(d); }).catch(function () { });
       }
       renderExamLogin();
     }
@@ -1348,15 +1469,16 @@ if (document.body.classList.contains("admin")) {
       var counts = gs.map(function (g) { return '<span class="pill">' + U.GRADE_SHORT[g] + ": <b>" + ar(st.filter(function (s) { return s.grade === g; }).length) + "</b></span>"; }).join("");
       el.innerHTML = '<h1 class="dtitle">الطلاب</h1>' +
         (isAdmin() ? '<div class="add-ways"><button class="way" id="addOne"><span>➕</span><b>إضافة طالب</b><small>من خلال المنصة</small></button><button class="way" id="addFile"><span>📄</span><b>رفع ملف إكسل</b><small>xlsx أو csv</small></button><button class="way" id="addPaste"><span>📋</span><b>نسخ ولصق</b><small>من إكسل أو جوجل شيت</small></button><button class="way" id="addSheet"><span>🟩</span><b>داخل جدول جوجل</b><small>الكتابة في ورقة «الطلاب»</small></button></div>' : "") +
-        '<div class="panel"><div class="ptitle-row"><div class="chips">' + counts + '</div><span><button class="btn btn-light btn-sm" id="srefresh">⟳ تحديث</button> <button class="btn btn-light btn-sm" id="sexport">⬇ تصدير</button></span></div>' +
+        '<div class="panel"><div class="ptitle-row"><div class="chips">' + counts + '</div><span>' + (isAdmin() ? '<button class="btn btn-primary btn-sm" id="genpins">🔑 توليد أرقام سرية للمعروضين</button> ' : "") + '<button class="btn btn-light btn-sm" id="srefresh">⟳ تحديث</button> <button class="btn btn-light btn-sm" id="sexport">⬇ تصدير</button></span></div>' +
+        (isAdmin() ? '<p class="muted small">الرقم السري (٤ أرقام) اختياري: من يُفعَّل له لا يدخل الاختبار إلا برقمه ورقمه السري. صفِّ بالصف/الفصل أولًا ثم ولّد الأرقام، واطبع القائمة أو صدّرها فور ظهورها لأنها لا تظهر مرة أخرى.</p>' : "") +
         '<div class="filters"><div class="field"><label>الصف</label><select id="sg">' + opt("", "جميع الصفوف", SF.grade) + gs.map(function (g) { return opt(g, U.GRADES[g], SF.grade); }).join("") + "</select></div>" +
         '<div class="field"><label>الفصل</label><select id="sc">' + opt("", "جميع الفصول", SF.cls) + Object.keys(classes).sort().map(function (c) { return opt(c, ar(c), SF.cls); }).join("") + "</select></div>" +
         '<div class="field grow"><label>بحث</label><input id="sq" class="inp" value="' + esc(SF.q) + '" placeholder="الاسم أو الرقم"></div></div>' +
         '<p class="muted small">المعروض: ' + ar(list.length) + " طالبًا</p>" +
-        '<div class="tbl-wrap"><table class="tbl"><thead><tr>' + (isAdmin() ? '<th><input type="checkbox" id="sall" aria-label="تحديد الكل"></th>' : "") + "<th>رقم الطالب</th><th>اسم الطالب</th><th>الصف</th><th>الفصل</th><th>جوال ولي الأمر</th>" + (isAdmin() ? "<th></th>" : "") + "</tr></thead><tbody>" +
+        '<div class="tbl-wrap"><table class="tbl"><thead><tr>' + (isAdmin() ? '<th><input type="checkbox" id="sall" aria-label="تحديد الكل"></th>' : "") + "<th>رقم الطالب</th><th>اسم الطالب</th><th>الصف</th><th>الفصل</th><th>جوال ولي الأمر</th><th>الرقم السري</th>" + (isAdmin() ? "<th></th>" : "") + "</tr></thead><tbody>" +
         list.slice(0, 500).map(function (s) {
-          return "<tr>" + (isAdmin() ? '<td><input type="checkbox" class="schk" value="' + esc(s.id) + '"></td>' : "") + "<td>" + ar(s.id) + "</td><td>" + esc(s.name) + "</td><td>" + (U.GRADE_SHORT[s.grade] || esc(s.grade)) + "</td><td>" + ar(esc(s.cls)) + "</td><td dir=\"ltr\">" + ar(esc(s.phone)) + "</td>" +
-            (isAdmin() ? '<td><button class="btn btn-light btn-xs" data-edit="' + esc(s.id) + '">تعديل</button></td>' : "") + "</tr>";
+          return "<tr>" + (isAdmin() ? '<td><input type="checkbox" class="schk" value="' + esc(s.id) + '"></td>' : "") + "<td>" + ar(s.id) + "</td><td>" + esc(s.name) + "</td><td>" + (U.GRADE_SHORT[s.grade] || esc(s.grade)) + "</td><td>" + ar(esc(s.cls)) + "</td><td dir=\"ltr\">" + ar(esc(s.phone)) + "</td><td>" + (s.hasPin ? "🔒 مفعّل" : "—") + "</td>" +
+            (isAdmin() ? '<td style="white-space:nowrap"><button class="btn btn-light btn-xs" data-edit="' + esc(s.id) + '">تعديل</button> <button class="btn btn-light btn-xs" data-pin="' + esc(s.id) + '" title="إنشاء/إعادة تعيين الرقم السري">🔑</button>' + (s.hasPin ? ' <button class="btn btn-light btn-xs danger" data-pinclear="' + esc(s.id) + '" title="إلغاء الرقم السري">إلغاء</button>' : "") + "</td>" : "") + "</tr>";
         }).join("") + "</tbody></table></div>" + (list.length > 500 ? '<p class="muted small">يُعرض أول ٥٠٠ طالب، استخدم البحث أو التصفية.</p>' : "") +
         (isAdmin() ? '<button class="btn btn-light btn-sm danger" id="sdel" disabled>🗑 حذف المحدد</button>' : "") + "</div>";
       $("#sg").onchange = function () { SF.grade = this.value; SF.cls = ""; renderStudents(); };
@@ -1382,6 +1504,43 @@ if (document.body.classList.contains("admin")) {
         } }]);
       };
       $all("[data-edit]").forEach(function (b) { b.onclick = function () { studentForm(st.find(function (s) { return s.id === b.dataset.edit; })); }; });
+      function showPins(pins, title) {
+        var rows = pins.map(function (p) { return "<tr><td>" + ar(p.id) + "</td><td>" + esc(p.name) + "</td><td>" + (U.GRADE_SHORT[p.grade] || "") + "</td><td>" + ar(esc(p.cls)) + '</td><td><b dir="ltr">' + ar(p.pin) + "</b></td></tr>"; }).join("");
+        U.modal(title, '<p class="form-error">تظهر الأرقام السرية مرة واحدة فقط لأنها تُحفظ مشفّرة. اطبع القائمة أو صدّرها الآن.</p>' +
+          '<div class="tbl-wrap" style="max-height:340px"><table class="tbl mini"><thead><tr><th>رقم الطالب</th><th>الاسم</th><th>الصف</th><th>الفصل</th><th>الرقم السري</th></tr></thead><tbody>' + rows + "</tbody></table></div>",
+          [{ t: "🖨 طباعة", fn: function () {
+              var w = window.open("", "_blank");
+              w.document.write('<html dir="rtl" lang="ar"><head><meta charset="utf-8"><title>الأرقام السرية للطلاب</title><style>body{font-family:sans-serif}table{border-collapse:collapse;width:100%}th,td{border:1px solid #999;padding:6px;text-align:right}</style></head><body><h2>الأرقام السرية للطلاب – منصة نافس</h2><table><thead><tr><th>رقم الطالب</th><th>الاسم</th><th>الصف</th><th>الفصل</th><th>الرقم السري</th></tr></thead><tbody>' + rows + "</tbody></table></body></html>");
+              w.document.close(); w.focus(); w.print();
+              return false;
+            } },
+           { t: "⬇ تصدير إكسل", fn: function () { download("الأرقام السرية للطلاب", [["رقم الطالب", "اسم الطالب", "الصف", "الفصل", "الرقم السري"]].concat(pins.map(function (p) { return [p.id, p.name, U.GRADES[p.grade] || p.grade, p.cls, p.pin]; }))); return false; } },
+           { t: "تم", cls: "btn-primary" }], { wide: true, sticky: true });
+      }
+      if ($("#genpins")) $("#genpins").onclick = function () {
+        if (!list.length) { U.toast("لا يوجد طلاب معروضون", true); return; }
+        U.modal("توليد أرقام سرية", "<p>سيُولَّد رقم سري جديد (٤ أرقام) لـ <b>" + ar(list.length) + "</b> طالبًا معروضًا الآن، ويحل محل أي رقم سابق لمن كان له رقم.</p>" +
+          '<label class="check"><input type="checkbox" id="pin_missing" checked> فقط من ليس لهم رقم سري بعد</label>',
+          [{ t: "إلغاء" }, { t: "توليد", cls: "btn-primary", fn: function (back) {
+            var onlyMissing = $("#pin_missing", back).checked;
+            var btn = $(".actions .btn-primary", back); busy(btn, true, "جارٍ التوليد…");
+            api("generatePins", { ids: list.map(function (x) { return x.id; }), onlyMissing: onlyMissing }).then(function (r) {
+              back.remove(); cache.students = null;
+              if (!r.pins.length) { U.toast("كل المعروضين لهم أرقام سرية بالفعل"); renderStudents(); return; }
+              showPins(r.pins, "الأرقام السرية الجديدة (" + ar(r.pins.length) + ")");
+              renderStudents();
+            }).catch(function (e) { busy(btn, false); fail(e); });
+            return false;
+          } }]);
+      };
+      $all("[data-pin]").forEach(function (b) { b.onclick = function () {
+        api("resetPin", { id: b.dataset.pin }).then(function (r) { cache.students = null; showPins([r], "الرقم السري للطالب"); renderStudents(); }).catch(fail);
+      }; });
+      $all("[data-pinclear]").forEach(function (b) { b.onclick = function () {
+        U.modal("إلغاء الرقم السري", "سيدخل الطالب بعدها برقمه فقط دون رقم سري. هل أنت متأكد؟", [{ t: "إلغاء" }, { t: "إلغاء الرقم السري", cls: "btn-primary", fn: function () {
+          api("clearPin", { id: b.dataset.pinclear }).then(function () { cache.students = null; U.toast("تم إلغاء الرقم السري"); renderStudents(); }).catch(fail);
+        } }]);
+      }; });
     }).catch(function (e) { el.innerHTML = '<div class="panel form-error">' + esc(e.message) + "</div>"; });
   }
 
@@ -1617,7 +1776,8 @@ if (document.body.classList.contains("admin")) {
             '<div class="field"><label>الأقسام</label><select name="sections">' + opt("all", "الاختبار كاملًا", c.sections) + (m ? m.sections : gm.models[0].sections).map(function (s) { return opt(s.id, s.title + " فقط", c.sections); }).join("") + "</select></div>" +
             '<div class="field"><label>عنوان يظهر للطلاب (اختياري)</label><input name="title" value="' + esc(c.title || "") + '" placeholder="مثال: الاختبار التجريبي الأول"></div>' +
             '<div class="field"><label>عدد المحاولات (٠ = غير محدود)</label><input name="attempts" type="number" min="0" max="20" value="' + (c.attempts == null ? 1 : c.attempts) + '"></div>' +
-            '<label class="check"><input type="checkbox" name="review"' + (c.review ? " checked" : "") + "> عرض الإجابات الصحيحة للطالب بعد الإنهاء</label>" +
+            '<label class="check"><input type="checkbox" name="review"' + (c.review ? " checked" : "") + "> عرض مراجعة الإجابات الصحيحة بعد إغلاق الاختبار</label>" +
+            '<label class="check"><input type="checkbox" name="reviewImmediate"' + (c.reviewImmediate ? " checked" : "") + "> عرض المراجعة فورًا حتى أثناء فتح الاختبار (غير مستحسن: قد تتسرب الإجابات)</label>" +
             '<label class="switch"><input type="checkbox" name="open"' + (c.open ? " checked" : "") + '><span></span> <b>الاختبار مفتوح للطلاب</b></label>' +
             '<button class="btn btn-primary btn-block">حفظ</button>' +
             '<div class="linkrow"><input class="inp" readonly value="' + esc(U.siteBase() + g + ".html#/exam") + '"><button type="button" class="btn btn-light btn-xs" data-copy="' + esc(U.siteBase() + g + ".html#/exam") + '">نسخ</button></div></form>';
@@ -1632,7 +1792,7 @@ if (document.body.classList.contains("admin")) {
           e.preventDefault();
           if (f.open.checked && !f.model.value) { U.toast("اختر النموذج أولًا", true); return; }
           var btn = $("button.btn-primary", f); busy(btn, true);
-          api("saveExamConfig", { grade: f.dataset.g, model: f.model.value, sections: f.sections.value, title: f.title.value, attempts: U.latin(f.attempts.value), review: f.review.checked, open: f.open.checked })
+          api("saveExamConfig", { grade: f.dataset.g, model: f.model.value, sections: f.sections.value, title: f.title.value, attempts: U.latin(f.attempts.value), review: f.review.checked, reviewImmediate: f.reviewImmediate.checked, open: f.open.checked })
             .then(function () { busy(btn, false); U.toast("تم حفظ إعدادات " + U.GRADES[f.dataset.g]); }).catch(function (er) { busy(btn, false); fail(er); });
         };
       });
