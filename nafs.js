@@ -30,6 +30,15 @@ window.NAFS_CONFIG = {
      وستُستخدم تلقائيًا بدل الاسم المستعار، مع مفاتيح "g3f:..." في Code.gs. */
   U.DATA_GRADE = { g3f: "g3", g6f: "g6", g9f: "g9", ig3f: "ig3", ig6f: "ig6", ig9f: "ig9" };
   U.dataGrade = function (g) { return U.DATA_GRADE[g] || g; };
+  /* الأقسام الأربعة لصلاحيات مشرف القسم */
+  U.SECTIONS = { "national-boys": "أهلي بنين", "national-girls": "أهلي بنات",
+    "intl-boys": "عالمي بنين (International Boys)", "intl-girls": "عالمي بنات (International Girls)" };
+  U.SECTION_GRADES = { "national-boys": ["g3", "g6", "g9"], "national-girls": ["g3f", "g6f", "g9f"],
+    "intl-boys": ["ig3", "ig6", "ig9"], "intl-girls": ["ig3f", "ig6f", "ig9f"] };
+  U.gradeSection = function (g) {
+    for (var sec in U.SECTION_GRADES) if (U.SECTION_GRADES[sec].indexOf(g) >= 0) return sec;
+    return "";
+  };
   U.isGirls = function (g) { return /f$/.test(g || ""); };
   U.sectionHome = function (g) {
     return U.isIntl(g) ? (U.isGirls(g) ? "intl-girls.html" : "intl.html")
@@ -1119,9 +1128,28 @@ if (document.body.classList.contains("admin")) {
     localStorage.removeItem("nafs:token"); localStorage.removeItem("nafs:me");
     location.hash = "#/"; renderLogin();
   }
-  function isAdmin() { return ME && ME.role === "admin"; }
+  function isSuper() { return ME && ME.role === "admin"; }
+  function isSupervisor() { return ME && ME.role === "supervisor"; }
+  /* isAdmin = مشرف (عام أو قسم): له تبويبات الإدارة، لكن بياناته مقصورة على أقسامه إن كان مشرف قسم */
+  function isAdmin() { return ME && (ME.role === "admin" || ME.role === "supervisor"); }
+  function mySections() {
+    if (isSuper()) return Object.keys(U.SECTIONS);
+    if (isSupervisor()) return (Array.isArray(ME.scope) ? ME.scope : String(ME.scope || "").split(",")).filter(function (x) { return U.SECTIONS[x]; });
+    return [];
+  }
+  function sectionText(scope) {
+    var list = Array.isArray(scope) ? scope : String(scope || "").split(",");
+    return list.filter(function (x) { return U.SECTIONS[x]; }).map(function (x) { return U.SECTIONS[x]; }).join("، ") || "—";
+  }
+  function roleText(u) {
+    return u.role === "admin" ? "مشرف عام" : u.role === "supervisor" ? "مشرف قسم: " + sectionText(u.scope) : "معلم";
+  }
   function perms() {
-    if (isAdmin()) { var all = []; Object.keys(U.GRADE_SUBJECTS).forEach(function (g) { U.GRADE_SUBJECTS[g].forEach(function (s) { all.push(g + ":" + s); }); }); return all; }
+    if (isAdmin()) {
+      var grades = isSuper() ? Object.keys(U.GRADE_SUBJECTS)
+        : mySections().reduce(function (acc, sec) { return acc.concat(U.SECTION_GRADES[sec]); }, []);
+      var all = []; grades.forEach(function (g) { U.GRADE_SUBJECTS[g].forEach(function (s) { all.push(g + ":" + s); }); }); return all;
+    }
     return String(ME.perms || "").split(",").filter(Boolean);
   }
   function myGrades() { var o = []; perms().forEach(function (p) { var g = p.split(":")[0]; if (o.indexOf(g) < 0) o.push(g); }); return o; }
@@ -1131,6 +1159,11 @@ if (document.body.classList.contains("admin")) {
     var byG = {};
     String(p || "").split(",").filter(Boolean).forEach(function (x) { var a = x.split(":"); (byG[a[0]] = byG[a[0]] || []).push(U.SUBJECTS[a[1]] || a[1]); });
     return Object.keys(byG).map(function (g) { return U.GRADE_SHORT[g] + ": " + byG[g].join("، "); }).join(" | ") || "—";
+  }
+  function userPermText(u) {
+    if (u.role === "admin") return "جميع الأقسام والصفوف والمواد";
+    if (u.role === "supervisor") return "مشرف قسم: " + sectionText(u.scope);
+    return permText(u.perms);
   }
   function grade(id) { return NAFS.grades.find(function (g) { return g.id === id; }) || NAFS.grades.find(function (g) { return g.id === U.dataGrade(id); }); }
   function getStudents(force) {
@@ -1218,7 +1251,8 @@ if (document.body.classList.contains("admin")) {
     var tabs = TABS.filter(function (t) { return !t.admin || isAdmin(); }).map(function (t) {
       return '<a href="#/' + t.id + '" class="' + (t.id === tab ? "on" : "") + '"><span>' + t.i + "</span>" + t.t + "</a>";
     }).join("");
-    app.innerHTML = '<div class="dash"><aside class="dnav"><div class="dme"><b>' + esc(ME.name || ME.username) + "</b><small>" + (isAdmin() ? "مشرف المنصة" : "معلم") + "</small></div>" + tabs +
+    app.innerHTML = '<div class="dash"><aside class="dnav"><div class="dme"><b>' + esc(ME.name || ME.username) + "</b><small>" + esc(roleText(ME)) + "</small>" +
+      (isSupervisor() ? '<span class="scope-badge">أقسامك: ' + esc(sectionText(ME.scope)) + "</span>" : "") + "</div>" + tabs +
       '<button class="dout" id="logout">↩ تسجيل الخروج</button></aside><section class="dmain" id="dmain">' + html + "</section></div>";
     $("#logout").onclick = function () { logout(); };
     return $("#dmain");
@@ -1231,7 +1265,7 @@ if (document.body.classList.contains("admin")) {
     Promise.all([getStudents(), getResults(), api("getExamConfigs"), api("listUsers")]).then(function (r) {
       var st = r[0], res = r[1], cfg = r[2], users = r[3];
       cache.configs = cfg; cache.users = users;
-      var cards = Object.keys(U.GRADES).map(function (g) {
+      var cards = myGrades().map(function (g) {
         var n = st.filter(function (s) { return s.grade === g; }).length;
         var c = cfg[g] || {}, gm = grade(g), m = c.model && gm.models.find(function (x) { return x.id === c.model; });
         var tested = {}; res.forEach(function (x) { if (x.grade === g && x.model === c.model && x.type === "اختبار") tested[x.id] = 1; });
@@ -1245,11 +1279,12 @@ if (document.body.classList.contains("admin")) {
       var last = res.slice(-8).reverse().map(function (x) {
         return "<tr><td>" + esc(x.name) + "</td><td>" + U.GRADE_SHORT[x.grade] + "</td><td>" + (U.SUBJECTS[x.subject] || x.subject) + "</td><td>" + ar(x.score) + "/" + ar(x.total) + '</td><td><span class="level ' + U.levelOf(x.pct).cls + ' sm">' + x.level + "</span></td><td>" + ar(x.date) + "</td></tr>";
       }).join("");
-      el.innerHTML = '<h1 class="dtitle">لوحة المشرف</h1>' +
+      el.innerHTML = '<h1 class="dtitle">' + (isSupervisor() ? "لوحة مشرف القسم" : "لوحة المشرف") + "</h1>" +
+        (isSupervisor() ? '<p class="muted">أقسامك: <b>' + esc(sectionText(ME.scope)) + "</b> — تظهر لك بياناتها فقط.</p>" : "") +
         '<div class="kpis"><div class="kpi"><small>الطلاب المسجلون</small><b>' + ar(st.length) + '</b></div><div class="kpi"><small>المعلمون</small><b>' + ar(users.filter(function (u) { return u.role === "teacher"; }).length) + '</b></div><div class="kpi"><small>نتائج مسجلة</small><b>' + ar(res.length) + "</b></div></div>" +
         '<div class="kcards">' + cards + "</div>" +
         '<div class="panel"><h2 class="ptitle">آخر النتائج</h2>' + (last ? '<div class="tbl-wrap"><table class="tbl"><thead><tr><th>الطالب</th><th>الصف</th><th>المادة</th><th>الدرجة</th><th>المستوى</th><th>التاريخ</th></tr></thead><tbody>' + last + "</tbody></table></div>" : '<p class="muted">لا توجد نتائج بعد.</p>') + "</div>" +
-        '<div class="quick"><a class="btn btn-primary" href="#/students">➕ إضافة طلاب</a><a class="btn btn-light" href="#/teachers">➕ إضافة معلم</a><a class="btn btn-light" href="#/exams">⚙️ فتح أو إغلاق اختبار</a><a class="btn btn-light" href="#/reports">📊 التقارير</a></div>';
+        '<div class="quick"><a class="btn btn-primary" href="#/students">➕ إضافة طلاب</a><a class="btn btn-light" href="#/teachers">➕ إضافة حساب</a><a class="btn btn-light" href="#/exams">⚙️ فتح أو إغلاق اختبار</a><a class="btn btn-light" href="#/reports">📊 التقارير</a></div>';
     }).catch(function (e) { el.innerHTML = '<div class="panel form-error">' + esc(e.message) + "</div>"; });
   }
 
@@ -1487,11 +1522,12 @@ if (document.body.classList.contains("admin")) {
     var el = loading("students");
     getStudents().then(function (st) {
       var gs = myGrades();
+      if (SF.grade && gs.indexOf(SF.grade) < 0) { SF.grade = ""; SF.cls = ""; }
       var list = st.filter(function (s) { return (!SF.grade || s.grade === SF.grade) && (!SF.cls || s.cls === SF.cls) && (!SF.q || (s.name + " " + s.id).indexOf(SF.q) >= 0); });
       var classes = {}; st.forEach(function (s) { if ((!SF.grade || s.grade === SF.grade) && s.cls) classes[s.cls] = 1; });
       var counts = gs.map(function (g) { return '<span class="pill">' + U.GRADE_SHORT[g] + ": <b>" + ar(st.filter(function (s) { return s.grade === g; }).length) + "</b></span>"; }).join("");
       el.innerHTML = '<h1 class="dtitle">الطلاب</h1>' +
-        (isAdmin() ? '<div class="add-ways"><button class="way" id="addOne"><span>➕</span><b>إضافة طالب</b><small>من خلال المنصة</small></button><button class="way" id="addFile"><span>📄</span><b>رفع ملف إكسل</b><small>xlsx أو csv</small></button><button class="way" id="addPaste"><span>📋</span><b>نسخ ولصق</b><small>من إكسل أو جوجل شيت</small></button><button class="way" id="addSheet"><span>🟩</span><b>داخل جدول جوجل</b><small>الكتابة في ورقة «الطلاب»</small></button></div>' : "") +
+        (isAdmin() ? '<div class="add-ways"><button class="way" id="addOne"><span>➕</span><b>إضافة طالب</b><small>من خلال المنصة</small></button><button class="way" id="addFile"><span>📄</span><b>رفع ملف إكسل</b><small>xlsx أو csv</small></button><button class="way" id="addPaste"><span>📋</span><b>نسخ ولصق</b><small>من إكسل أو جوجل شيت</small></button>' + (isSuper() ? '<button class="way" id="addSheet"><span>🟩</span><b>داخل جدول جوجل</b><small>الكتابة في ورقة «الطلاب»</small></button>' : "") + "</div>" : "") +
         '<div class="panel"><div class="ptitle-row"><div class="chips">' + counts + '</div><span>' + (isAdmin() ? '<button class="btn btn-primary btn-sm" id="genpins">🔑 توليد أرقام سرية للمعروضين</button> ' : "") + '<button class="btn btn-light btn-sm" id="srefresh">⟳ تحديث</button> <button class="btn btn-light btn-sm" id="sexport">⬇ تصدير</button></span></div>' +
         (isAdmin() ? '<p class="muted small">الرقم السري (٤ أرقام) اختياري: من يُفعَّل له لا يدخل الاختبار إلا برقمه ورقمه السري. صفِّ بالصف/الفصل أولًا ثم ولّد الأرقام، واطبع القائمة أو صدّرها فور ظهورها لأنها لا تظهر مرة أخرى.</p>' : "") +
         '<div class="filters"><div class="field"><label>الصف</label><select id="sg">' + opt("", "جميع الصفوف", SF.grade) + gs.map(function (g) { return opt(g, U.GRADES[g], SF.grade); }).join("") + "</select></div>" +
@@ -1513,7 +1549,7 @@ if (document.body.classList.contains("admin")) {
       $("#addOne").onclick = function () { studentForm(null); };
       $("#addFile").onclick = importFile;
       $("#addPaste").onclick = importPaste;
-      $("#addSheet").onclick = function () {
+      if ($("#addSheet")) $("#addSheet").onclick = function () {
         U.modal("إضافة الطلاب داخل جدول Google مباشرة", "<p>افتح جدول بيانات المنصة في Google Drive، ثم ورقة <b>«الطلاب»</b>، واكتب أو الصق البيانات بدءًا من الصف الثاني بهذا الترتيب:</p>" +
           '<table class="tbl mini"><tr><th>A</th><th>B</th><th>C</th><th>D</th><th>E</th></tr><tr><td>رقم الطالب</td><td>اسم الطالب</td><td>الصف</td><td>الفصل</td><td>جوال ولي الأمر</td></tr></table>' +
           "<p>في عمود الصف يكفي أن تكتب: ثالث ابتدائي أو سادس أو ثالث متوسط (أو ٣ / ٦ / ٩) للبنين، وأضف كلمة «بنات» للبنات (مثال: ثالث ابتدائي بنات). وللقسم العالمي اكتب: ثالث عالمي أو ثالث عالمي بنات (أو Grade 3 International Girls / ig3f، وهكذا).</p><p>بعد اللصق يُستحسن اختيار <b>منصة نافس ← تنسيق ورقة الطلاب بعد اللصق</b> من قائمة الجدول، ثم اضغط «تحديث» هنا.</p>");
@@ -1568,11 +1604,11 @@ if (document.body.classList.contains("admin")) {
   }
 
   function studentForm(s) {
-    var isNew = !s; s = s || { grade: SF.grade || "g3" };
+    var isNew = !s; s = s || { grade: (SF.grade && myGrades().indexOf(SF.grade) >= 0) ? SF.grade : myGrades()[0] };
     U.modal(isNew ? "إضافة طالب" : "تعديل بيانات الطالب",
       '<div class="form-grid"><div class="field"><label>رقم الطالب (الهوية أو رقم المدرسة)</label><input id="f_id" inputmode="numeric" value="' + esc(s.id || "") + '"' + (isNew ? "" : " readonly") + "></div>" +
       '<div class="field"><label>اسم الطالب</label><input id="f_name" value="' + esc(s.name || "") + '"></div>' +
-      '<div class="field"><label>الصف</label><select id="f_grade">' + Object.keys(U.GRADES).map(function (g) { return opt(g, U.GRADES[g], s.grade); }).join("") + "</select></div>" +
+      '<div class="field"><label>الصف</label><select id="f_grade">' + myGrades().map(function (g) { return opt(g, U.GRADES[g], s.grade); }).join("") + "</select></div>" +
       '<div class="field"><label>الفصل</label><input id="f_cls" value="' + esc(s.cls || "") + '" placeholder="مثال: ١ أو أ"></div>' +
       '<div class="field"><label>جوال ولي الأمر (اختياري)</label><input id="f_phone" inputmode="tel" dir="ltr" value="' + esc(s.phone || "") + '" placeholder="05xxxxxxxx"></div></div>' +
       (isNew ? '<label class="check"><input type="checkbox" id="f_more" checked> إضافة طالب آخر بعد الحفظ</label>' : ""),
@@ -1631,14 +1667,14 @@ if (document.body.classList.contains("admin")) {
     return (intl ? "ig" : "g") + n + (girls ? "f" : "");
   }
   function previewImport(students, title) {
-    var ok = students.filter(function (s) { return s.id && s.name && s.grade; });
+    var ok = students.filter(function (s) { return s.id && s.name && s.grade && myGrades().indexOf(s.grade) >= 0; });
     var bad = students.length - ok.length;
     var existing = {}; (cache.students || []).forEach(function (s) { existing[s.id] = 1; });
     var upd = ok.filter(function (s) { return existing[s.id]; }).length;
     U.modal(title || "مراجعة البيانات قبل الحفظ",
-      '<p>جاهز للحفظ: <b>' + ar(ok.length) + "</b> طالبًا (" + ar(ok.length - upd) + " جديد، " + ar(upd) + " تحديث لبيانات موجودة)" + (bad ? '<br><span class="form-error">سيتم تجاهل ' + ar(bad) + " صفًا لنقص الرقم أو الاسم أو الصف.</span>" : "") + "</p>" +
+      '<p>جاهز للحفظ: <b>' + ar(ok.length) + "</b> طالبًا (" + ar(ok.length - upd) + " جديد، " + ar(upd) + " تحديث لبيانات موجودة)" + (bad ? '<br><span class="form-error">سيتم تجاهل ' + ar(bad) + " صفًا لنقص الرقم أو الاسم أو الصف" + (isSupervisor() ? " أو لأنه خارج أقسامك" : "") + ".</span>" : "") + "</p>" +
       '<div class="tbl-wrap" style="max-height:300px"><table class="tbl mini"><thead><tr><th>الرقم</th><th>الاسم</th><th>الصف</th><th>الفصل</th><th>الجوال</th></tr></thead><tbody>' +
-      students.slice(0, 50).map(function (s) { var b = !(s.id && s.name && s.grade); return '<tr class="' + (b ? "bad" : "") + '"><td>' + ar(esc(s.id)) + "</td><td>" + esc(s.name) + "</td><td>" + (U.GRADE_SHORT[s.grade] || '<span class="form-error">؟</span>') + "</td><td>" + ar(esc(s.cls)) + "</td><td>" + ar(esc(s.phone)) + "</td></tr>"; }).join("") +
+      students.slice(0, 50).map(function (s) { var b = !(s.id && s.name && s.grade && myGrades().indexOf(s.grade) >= 0); return '<tr class="' + (b ? "bad" : "") + '"><td>' + ar(esc(s.id)) + "</td><td>" + esc(s.name) + "</td><td>" + (U.GRADE_SHORT[s.grade] || '<span class="form-error">؟</span>') + "</td><td>" + ar(esc(s.cls)) + "</td><td>" + ar(esc(s.phone)) + "</td></tr>"; }).join("") +
       "</tbody></table></div>" + (students.length > 50 ? '<p class="muted small">يُعرض أول ٥٠ صفًا.</p>' : ""),
       [{ t: "إلغاء" }, { t: "حفظ " + ar(ok.length) + " طالبًا", cls: "btn-primary", fn: function (back) {
         if (!ok.length) return false;
@@ -1655,7 +1691,7 @@ if (document.body.classList.contains("admin")) {
         return false;
       } }], { wide: true });
   }
-  function gradeSelect(id) { return '<div class="field"><label>الصف (إن لم يكن في الملف)</label><select id="' + id + '">' + opt("", "— من الملف —", "") + Object.keys(U.GRADES).map(function (g) { return opt(g, U.GRADES[g], SF.grade); }).join("") + "</select></div>"; }
+  function gradeSelect(id) { return '<div class="field"><label>الصف (إن لم يكن في الملف)</label><select id="' + id + '">' + opt("", "— من الملف —", "") + myGrades().map(function (g) { return opt(g, U.GRADES[g], SF.grade); }).join("") + "</select></div>"; }
   function importFile() {
     U.modal("رفع ملف إكسل للطلاب",
       "<p>يقبل ملف Excel (‎.xlsx‎) أو CSV. الصف الأول عناوين الأعمدة: <b>رقم الطالب، اسم الطالب، الصف، الفصل، جوال ولي الأمر</b>.</p>" +
@@ -1697,14 +1733,19 @@ if (document.body.classList.contains("admin")) {
     var el = loading("teachers");
     api("listUsers").then(function (users) {
       cache.users = users;
-      el.innerHTML = '<h1 class="dtitle">المعلمون والحسابات</h1><div class="ptitle-row"><p class="muted">يضيف المشرف المعلم ويحدد صفوفه ومواده، فتُنشأ كلمة مرور تلقائيًّا وتُرسل إليه عبر واتساب.</p><button class="btn btn-primary" id="addT">➕ إضافة معلم</button></div>' +
+      el.innerHTML = '<h1 class="dtitle">المعلمون والحسابات</h1><div class="ptitle-row"><p class="muted">' + (isSupervisor()
+          ? "تظهر لك حسابات معلمي أقسامك فقط (" + esc(sectionText(ME.scope)) + ")، ويمكنك إضافة معلمين أو مشرفي أقسام داخل نطاقك."
+          : "يضيف المشرف العام المعلمين ومشرفي الأقسام ويحدد صلاحياتهم، فتُنشأ كلمة مرور تلقائيًّا وتُرسل عبر واتساب.") +
+        '</p><button class="btn btn-primary" id="addT">➕ إضافة حساب</button></div>' +
         '<div class="tcards">' + users.map(function (u) {
-          return '<div class="tcard' + (u.active ? "" : " off") + '"><div class="who"><span class="avatar">' + esc((u.name || u.username).charAt(0)) + "</span><div><b>" + esc(u.name || u.username) + '</b><small dir="ltr">' + esc(u.username) + "</small></div>" + (u.role === "admin" ? '<span class="pill">مشرف</span>' : "") + (u.active ? "" : '<span class="pill">موقوف</span>') + "</div>" +
-            '<div class="kline"><span>الصلاحيات</span><b>' + esc(permText(u.perms)) + "</b></div>" +
+          var mine = u.username === ME.username;
+          var canManage = !mine && (isSuper() || u.role === "teacher" || u.role === "supervisor");
+          return '<div class="tcard' + (u.active ? "" : " off") + '"><div class="who"><span class="avatar">' + esc((u.name || u.username).charAt(0)) + "</span><div><b>" + esc(u.name || u.username) + '</b><small dir="ltr">' + esc(u.username) + "</small></div>" + '<span class="pill">' + esc(roleText(u)) + "</span>" + (u.active ? "" : '<span class="pill">موقوف</span>') + "</div>" +
+            '<div class="kline"><span>الصلاحيات</span><b>' + esc(userPermText(u)) + "</b></div>" +
             '<div class="kline"><span>الجوال</span><b dir="ltr">' + (u.phone ? ar(esc(u.phone)) : "—") + "</b></div>" +
             '<div class="kline"><span>آخر دخول</span><b>' + (u.lastLogin ? ar(esc(u.lastLogin)) : "لم يدخل بعد") + "</b></div>" +
-            '<div class="tact"><button class="btn btn-light btn-xs" data-e="' + esc(u.username) + '">تعديل</button><button class="btn btn-light btn-xs" data-r="' + esc(u.username) + '">🔑 كلمة مرور جديدة وإرسالها</button>' +
-            (u.username !== "admin" && u.username !== ME.username ? '<button class="btn btn-light btn-xs danger" data-d="' + esc(u.username) + '">حذف</button>' : "") + "</div></div>";
+            (canManage ? '<div class="tact"><button class="btn btn-light btn-xs" data-e="' + esc(u.username) + '">تعديل</button><button class="btn btn-light btn-xs" data-r="' + esc(u.username) + '">🔑 كلمة مرور جديدة وإرسالها</button>' +
+            (u.username !== "admin" ? '<button class="btn btn-light btn-xs danger" data-d="' + esc(u.username) + '">حذف</button>' : "") + "</div>" : "") + "</div>";
         }).join("") + "</div>";
       $("#addT").onclick = function () { teacherForm(null); };
       $all("[data-e]").forEach(function (b) { b.onclick = function () { teacherForm(users.find(function (u) { return u.username === b.dataset.e; })); }; });
@@ -1729,26 +1770,36 @@ if (document.body.classList.contains("admin")) {
   function permMatrix(selected) {
     var sel = String(selected || "").split(",");
     return '<div class="pmatrix"><table class="tbl mini"><thead><tr><th>الصف</th>' + Object.keys(U.SUBJECTS).map(function (s) { return "<th>" + U.SUBJECTS[s] + "</th>"; }).join("") + "</tr></thead><tbody>" +
-      Object.keys(U.GRADES).map(function (g) {
+      myGrades().map(function (g) {
         return "<tr><td>" + U.GRADE_SHORT[g] + "</td>" + Object.keys(U.SUBJECTS).map(function (s) {
           return U.GRADE_SUBJECTS[g].indexOf(s) >= 0 ? '<td><input type="checkbox" class="pchk" value="' + g + ":" + s + '"' + (sel.indexOf(g + ":" + s) >= 0 ? " checked" : "") + ' aria-label="' + U.GRADE_SHORT[g] + " " + U.SUBJECTS[s] + '"></td>' : '<td class="muted">—</td>';
         }).join("") + "</tr>";
       }).join("") + "</tbody></table></div>";
   }
   function teacherForm(u) {
-    var isNew = !u; u = u || { role: "teacher", perms: "", active: true };
-    var back = U.modal(isNew ? "إضافة معلم" : "تعديل الحساب",
-      '<div class="form-grid"><div class="field"><label>اسم المعلم</label><input id="t_name" value="' + esc(u.name || "") + '" placeholder="مثال: أ. خالد العتيبي"></div>' +
+    var isNew = !u; u = u || { role: "teacher", perms: "", scope: [], active: true };
+    var roleOpts = opt("teacher", "معلم", u.role) + opt("supervisor", "مشرف قسم", u.role) +
+      (isSuper() ? opt("admin", "مشرف عام (جميع الأقسام)", u.role) : "");
+    var scopeChecks = mySections().map(function (sec) {
+      var on = (Array.isArray(u.scope) ? u.scope : []).indexOf(sec) >= 0;
+      return '<label class="check scope-check"><input type="checkbox" class="schk-sec" value="' + sec + '"' + (on ? " checked" : "") + "> " + U.SECTIONS[sec] + "</label>";
+    }).join("");
+    var back = U.modal(isNew ? "إضافة حساب" : "تعديل الحساب",
+      '<div class="form-grid"><div class="field"><label>الاسم</label><input id="t_name" value="' + esc(u.name || "") + '" placeholder="مثال: أ. خالد العتيبي"></div>' +
       '<div class="field"><label>اسم المستخدم (بالإنجليزية)</label><input id="t_user" dir="ltr" value="' + esc(u.username || "") + '"' + (isNew ? "" : " readonly") + ' placeholder="k.otaibi"></div>' +
       '<div class="field"><label>رقم الجوال (واتساب)</label><input id="t_phone" dir="ltr" inputmode="tel" value="' + esc(u.phone || "") + '" placeholder="05xxxxxxxx"></div>' +
-      '<div class="field"><label>نوع الحساب</label><select id="t_role">' + opt("teacher", "معلم", u.role) + opt("admin", "مشرف (جميع الصلاحيات)", u.role) + "</select></div></div>" +
-      '<div id="t_perm"><label class="xlabel">الصفوف والمواد التي يطّلع عليها</label>' + permMatrix(u.perms) + "</div>" +
+      '<div class="field"><label>نوع الحساب</label><select id="t_role">' + roleOpts + "</select></div></div>" +
+      '<div id="t_scope" hidden><label class="xlabel">أقسام مشرف القسم (يرى بياناتها فقط)</label><div class="scope-grid">' + scopeChecks + "</div></div>" +
+      '<div id="t_perm"><label class="xlabel">الصفوف والمواد التي يطّلع عليها المعلم</label>' + permMatrix(u.perms) + "</div>" +
       (isNew ? "" : '<label class="check"><input type="checkbox" id="t_active"' + (u.active ? " checked" : "") + "> الحساب فعّال</label>"),
       [{ t: "إلغاء" }, { t: isNew ? "إضافة وإنشاء كلمة مرور" : "حفظ", cls: "btn-primary", fn: function (b) {
         var d = { isNew: isNew, name: $("#t_name", b).value.trim(), username: U.latin($("#t_user", b).value.trim()).toLowerCase(), phone: $("#t_phone", b).value, role: $("#t_role", b).value,
-          perms: $all(".pchk:checked", b).map(function (c) { return c.value; }), active: isNew ? true : $("#t_active", b).checked };
-        if (!d.name) { U.toast("اكتب اسم المعلم", true); return false; }
+          perms: $all(".pchk:checked", b).map(function (c) { return c.value; }),
+          scope: $all(".schk-sec:checked", b).map(function (c) { return c.value; }),
+          active: isNew ? true : $("#t_active", b).checked };
+        if (!d.name) { U.toast("اكتب الاسم", true); return false; }
         if (d.role === "teacher" && !d.perms.length) { U.toast("حدد صفًا ومادة واحدة على الأقل", true); return false; }
+        if (d.role === "supervisor" && !d.scope.length) { U.toast("حدد قسمًا واحدًا على الأقل لمشرف القسم", true); return false; }
         var btn = $(".actions .btn-primary", b); busy(btn, true);
         api("saveUser", d).then(function (r) {
           b.remove(); renderTeachers();
@@ -1756,8 +1807,11 @@ if (document.body.classList.contains("admin")) {
         }).catch(function (e) { busy(btn, false); fail(e); });
         return false;
       } }], { wide: true });
-    var role = $("#t_role", back), perm = $("#t_perm", back);
-    role.onchange = function () { perm.hidden = role.value === "admin"; }; role.onchange();
+    var role = $("#t_role", back), perm = $("#t_perm", back), scopeBox = $("#t_scope", back);
+    role.onchange = function () {
+      perm.hidden = role.value !== "teacher";
+      scopeBox.hidden = role.value !== "supervisor";
+    }; role.onchange();
     if (isNew) {
       var nm = $("#t_name", back), us = $("#t_user", back), touched = false;
       us.oninput = function () { touched = true; };
@@ -1767,7 +1821,7 @@ if (document.body.classList.contains("admin")) {
   function credMessage(user, pass, isNew) {
     var lines = ["السلام عليكم ورحمة الله", (isNew ? "تمت إضافتك في" : "تم تحديث بيانات دخولك إلى") + " منصة نافس – مدارس أجيال الحديثة الأهلية.", "",
       "رابط الدخول: " + U.siteBase() + "admin.html", "اسم المستخدم: " + user.username, "كلمة المرور: " + pass];
-    if (user.role !== "admin") lines.push("صلاحياتك: " + permText(user.perms));
+    lines.push("صلاحياتك: " + userPermText(user));
     lines.push("", "يُرجى تغيير كلمة المرور من «حسابي» بعد أول دخول.", "إعداد: السعيد البيلي – مشرف القدرات والتحصيل الدراسي");
     return lines.join("\n");
   }
@@ -1787,7 +1841,7 @@ if (document.body.classList.contains("admin")) {
     var el = loading("exams");
     api("getExamConfigs").then(function (cfg) {
       el.innerHTML = '<h1 class="dtitle">إعداد الاختبارات</h1><p class="muted">حدد لكل صف النموذج الذي يظهر للطلاب في صفحة «الاختبار»، وافتحه أو أغلقه. صفحة التدريب تبقى مفتوحة دائمًا لجميع النماذج.</p>' +
-        '<div class="kcards">' + Object.keys(U.GRADES).map(function (g) {
+        '<div class="kcards">' + myGrades().map(function (g) {
           var c = cfg[g] || { sections: "all", attempts: 1 }, gm = grade(g);
           var m = gm.models.find(function (x) { return x.id === c.model; });
           return '<form class="kcard exam-form" data-g="' + g + '"><h3>' + U.GRADES[g] + "</h3>" +
@@ -1827,8 +1881,9 @@ if (document.body.classList.contains("admin")) {
     api("listBank").then(function (bank) {
       cache.bank = bank;
       var gs = myGrades();
+      if (BF.grade && gs.indexOf(BF.grade) < 0) { BF.grade = ""; BF.subject = ""; }
       var list = bank.filter(function (q) { return (!BF.grade || q.grade === BF.grade) && (!BF.subject || q.subject === BF.subject) && (!BF.mine || q.author === ME.username) && (!BF.q || (q.t + " " + q.skill).indexOf(BF.q) >= 0); });
-      var subs = BF.grade ? mySubjects(BF.grade) : Object.keys(U.SUBJECTS);
+      var subs = BF.grade ? mySubjects(BF.grade) : ["reading", "math", "science"].filter(function (x) { return myGrades().some(function (g) { return mySubjects(g).indexOf(x) >= 0; }); });
       el.innerHTML = '<h1 class="dtitle">بنك الأسئلة</h1><div class="ptitle-row"><p class="muted">الأسئلة المنشورة تظهر للطلاب في صفحة التدريب لصفها تحت «بنك أسئلة المعلمين».</p><span><button class="btn btn-light" id="qimp">📄 استيراد من إكسل</button> <button class="btn btn-primary" id="qadd">➕ إضافة سؤال</button></span></div>' +
         '<div class="panel"><div class="filters"><div class="field"><label>الصف</label><select id="bg">' + opt("", "الكل", BF.grade) + gs.map(function (g) { return opt(g, U.GRADES[g], BF.grade); }).join("") + "</select></div>" +
         '<div class="field"><label>المادة</label><select id="bs">' + opt("", "الكل", BF.subject) + subs.map(function (s) { return opt(s, U.SUBJECTS[s], BF.subject); }).join("") + "</select></div>" +
@@ -1956,7 +2011,7 @@ if (document.body.classList.contains("admin")) {
   /* ---------- حسابي ---------- */
   function renderAccount() {
     var el = shell("account", "");
-    el.innerHTML = '<h1 class="dtitle">حسابي</h1><div class="panel narrow"><div class="kline"><span>الاسم</span><b>' + esc(ME.name) + '</b></div><div class="kline"><span>اسم المستخدم</span><b dir="ltr">' + esc(ME.username) + '</b></div><div class="kline"><span>الصلاحيات</span><b>' + esc(permText(ME.perms)) + "</b></div></div>" +
+    el.innerHTML = '<h1 class="dtitle">حسابي</h1><div class="panel narrow"><div class="kline"><span>الاسم</span><b>' + esc(ME.name) + '</b></div><div class="kline"><span>اسم المستخدم</span><b dir="ltr">' + esc(ME.username) + '</b></div><div class="kline"><span>الصلاحيات</span><b>' + esc(userPermText(ME)) + "</b></div></div>" +
       '<form class="panel narrow" id="pf"><h2 class="ptitle">تغيير كلمة المرور</h2><div class="field"><label>كلمة المرور الحالية</label><input type="password" id="p0" dir="ltr" autocomplete="current-password" required></div>' +
       '<div class="field"><label>كلمة المرور الجديدة (٦ أحرف على الأقل)</label><input type="password" id="p1" dir="ltr" autocomplete="new-password" required minlength="6"></div>' +
       '<div class="field"><label>تأكيد كلمة المرور الجديدة</label><input type="password" id="p2" dir="ltr" autocomplete="new-password" required></div><button class="btn btn-primary">حفظ</button></form>';
