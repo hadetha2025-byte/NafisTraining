@@ -14,15 +14,33 @@ window.NAFS_CONFIG = {
   var U = {};
   U.LETTERS = ["أ", "ب", "ج", "د", "هـ"];
   U.LETTERS_EN = ["A", "B", "C", "D", "E"];
-  /* الصفوف: g* = القسم الأهلي (عربي)، ig* = القسم العالمي (English) */
-  U.GRADES = { g3: "الصف الثالث الابتدائي", g6: "الصف السادس الابتدائي", g9: "الصف الثالث المتوسط",
-    ig3: "ثالث ابتدائي – عالمي (Grade 3 Intl)", ig6: "سادس ابتدائي – عالمي (Grade 6 Intl)", ig9: "ثالث متوسط – عالمي (Grade 9 Intl)" };
-  U.GRADE_SHORT = { g3: "ثالث ابتدائي", g6: "سادس ابتدائي", g9: "ثالث متوسط",
-    ig3: "ثالث عالمي", ig6: "سادس عالمي", ig9: "ثالث متوسط عالمي" };
+  /* الصفوف: g* = أهلي بنين، g*f = أهلي بنات، ig* = عالمي بنين، ig*f = عالمي بنات.
+     رموز البنين القديمة كما هي دون تغيير؛ البنات رموز جديدة منفصلة تمامًا في
+     الطلاب والنتائج والإعدادات والصلاحيات، وتشارك البنينَ نماذجَ الأسئلة نفسها حاليًا. */
+  U.GRADES = { g3: "الصف الثالث الابتدائي – بنين", g6: "الصف السادس الابتدائي – بنين", g9: "الصف الثالث المتوسط – بنين",
+    g3f: "الصف الثالث الابتدائي – بنات", g6f: "الصف السادس الابتدائي – بنات", g9f: "الصف الثالث المتوسط – بنات",
+    ig3: "ثالث ابتدائي – عالمي بنين (Grade 3 Intl Boys)", ig6: "سادس ابتدائي – عالمي بنين (Grade 6 Intl Boys)", ig9: "ثالث متوسط – عالمي بنين (Grade 9 Intl Boys)",
+    ig3f: "ثالث ابتدائي – عالمي بنات (Grade 3 Intl Girls)", ig6f: "سادس ابتدائي – عالمي بنات (Grade 6 Intl Girls)", ig9f: "ثالث متوسط – عالمي بنات (Grade 9 Intl Girls)" };
+  U.GRADE_SHORT = { g3: "ثالث ابتدائي بنين", g6: "سادس ابتدائي بنين", g9: "ثالث متوسط بنين",
+    g3f: "ثالث ابتدائي بنات", g6f: "سادس ابتدائي بنات", g9f: "ثالث متوسط بنات",
+    ig3: "ثالث عالمي بنين", ig6: "سادس عالمي بنين", ig9: "ثالث متوسط عالمي بنين",
+    ig3f: "ثالث عالمي بنات", ig6f: "سادس عالمي بنات", ig9f: "ثالث متوسط عالمي بنات" };
+  /* بيانات الأسئلة: البنات تستعمل نماذج البنين نفسها (لا ملفات data جديدة).
+     لو وصلت اختبارات بنات مختلفة لاحقًا: سجّل بياناتها برمز البنات (NAFS.register id:"g3f")
+     وستُستخدم تلقائيًا بدل الاسم المستعار، مع مفاتيح "g3f:..." في Code.gs. */
+  U.DATA_GRADE = { g3f: "g3", g6f: "g6", g9f: "g9", ig3f: "ig3", ig6f: "ig6", ig9f: "ig9" };
+  U.dataGrade = function (g) { return U.DATA_GRADE[g] || g; };
+  U.isGirls = function (g) { return /f$/.test(g || ""); };
+  U.sectionHome = function (g) {
+    return U.isIntl(g) ? (U.isGirls(g) ? "intl-girls.html" : "intl.html")
+                       : (U.isGirls(g) ? "national-girls.html" : "national.html");
+  };
   U.SUBJECTS = { reading: "القراءة", math: "الرياضيات", science: "العلوم", english: "اللغة الإنجليزية (English)" };
   U.SUBJECTS_EN = { reading: "Reading", math: "Mathematics", science: "Science", english: "English" };
   U.GRADE_SUBJECTS = { g3: ["reading", "math"], g6: ["reading", "math", "science"], g9: ["reading", "math", "science"],
-    ig3: ["reading", "math"], ig6: ["reading", "math", "science"], ig9: ["reading", "math", "science"] };
+    g3f: ["reading", "math"], g6f: ["reading", "math", "science"], g9f: ["reading", "math", "science"],
+    ig3: ["reading", "math"], ig6: ["reading", "math", "science"], ig9: ["reading", "math", "science"],
+    ig3f: ["reading", "math"], ig6f: ["reading", "math", "science"], ig9f: ["reading", "math", "science"] };
   U.lang = function () { return document.documentElement.lang === "en" ? "en" : "ar"; };
   U.isIntl = function (g) { return /^ig/.test(g || ""); };
   U.ar = function (n) { return String(n == null ? "" : n).replace(/\d/g, function (d) { return "٠١٢٣٤٥٦٧٨٩"[d]; }); };
@@ -148,13 +166,18 @@ if (document.body.getAttribute("data-grade")) {
   var U = window.NU, ar = U.ar, esc = U.esc, $ = U.$, $all = U.$all, load = U.load, save = U.save, LETTERS = U.LETTERS;
   var app = document.getElementById("app");
   var GID = document.body.getAttribute("data-grade");
-  var G = NAFS.grades.find(function (g) { return g.id === GID; });
+  var Graw = NAFS.grades.find(function (g) { return g.id === GID; }) ||
+             NAFS.grades.find(function (g) { return g.id === U.dataGrade(GID); });
+  /* نسخة بعنوان القسم الصحيح (بنات) دون المساس ببيانات النماذج المشتركة */
+  var G = Graw && U.isGirls(GID)
+    ? Object.assign({}, Graw, { title: Graw.title + (U.isIntl(GID) ? " – Girls" : " – بنات") })
+    : Graw;
 
   /* ---------- اللغة: ar = القسم الأهلي، en = International Section ---------- */
   var LANG = document.body.getAttribute("data-lang") || (U.isIntl(GID) ? "en" : "ar");
   var EN = LANG === "en";
   var LET = EN ? U.LETTERS_EN : LETTERS;
-  var HOME = EN ? "intl.html" : "national.html";
+  var HOME = U.sectionHome(GID);
   function num(n) { return EN ? String(n == null ? "" : n) : ar(n); }
   var STR = {
     ar: {
@@ -1109,7 +1132,7 @@ if (document.body.classList.contains("admin")) {
     String(p || "").split(",").filter(Boolean).forEach(function (x) { var a = x.split(":"); (byG[a[0]] = byG[a[0]] || []).push(U.SUBJECTS[a[1]] || a[1]); });
     return Object.keys(byG).map(function (g) { return U.GRADE_SHORT[g] + ": " + byG[g].join("، "); }).join(" | ") || "—";
   }
-  function grade(id) { return NAFS.grades.find(function (g) { return g.id === id; }); }
+  function grade(id) { return NAFS.grades.find(function (g) { return g.id === id; }) || NAFS.grades.find(function (g) { return g.id === U.dataGrade(id); }); }
   function getStudents(force) {
     if (cache.students && !force && Date.now() - cache.studentsAt < 60000) return Promise.resolve(cache.students);
     return api("listStudents").then(function (d) { cache.students = d; cache.studentsAt = Date.now(); return d; });
@@ -1290,7 +1313,7 @@ if (document.body.classList.contains("admin")) {
 
       var dist = '<div class="panel"><h2 class="ptitle">توزيع الطلاب على المستويات</h2><div class="stack" role="img" aria-label="توزيع المستويات">' +
         [["متقدم", "l1"], ["متمكن", "l2"], ["بحاجة إلى دعم", "l3"]].map(function (p) {
-          var n = lv[p[0]]; if (!n) return "";
+          var n = lv[p[0]];
           var w = n / list.length * 100;
           return '<span class="seg ' + p[1] + '" style="flex:' + n + '" title="' + p[0] + ": " + ar(n) + " طالب (" + ar(Math.round(w)) + '٪)">' + (w >= 12 ? ar(n) : "") + "</span>";
         }).join("") + '</div><div class="legend">' +
@@ -1493,7 +1516,7 @@ if (document.body.classList.contains("admin")) {
       $("#addSheet").onclick = function () {
         U.modal("إضافة الطلاب داخل جدول Google مباشرة", "<p>افتح جدول بيانات المنصة في Google Drive، ثم ورقة <b>«الطلاب»</b>، واكتب أو الصق البيانات بدءًا من الصف الثاني بهذا الترتيب:</p>" +
           '<table class="tbl mini"><tr><th>A</th><th>B</th><th>C</th><th>D</th><th>E</th></tr><tr><td>رقم الطالب</td><td>اسم الطالب</td><td>الصف</td><td>الفصل</td><td>جوال ولي الأمر</td></tr></table>' +
-          "<p>في عمود الصف يكفي أن تكتب: ثالث ابتدائي أو سادس أو ثالث متوسط (أو ٣ / ٦ / ٩). وللقسم العالمي اكتب: ثالث عالمي أو سادس عالمي أو ثالث متوسط عالمي (أو Grade 3 International / ig3، وهكذا).</p><p>بعد اللصق يُستحسن اختيار <b>منصة نافس ← تنسيق ورقة الطلاب بعد اللصق</b> من قائمة الجدول، ثم اضغط «تحديث» هنا.</p>");
+          "<p>في عمود الصف يكفي أن تكتب: ثالث ابتدائي أو سادس أو ثالث متوسط (أو ٣ / ٦ / ٩) للبنين، وأضف كلمة «بنات» للبنات (مثال: ثالث ابتدائي بنات). وللقسم العالمي اكتب: ثالث عالمي أو ثالث عالمي بنات (أو Grade 3 International Girls / ig3f، وهكذا).</p><p>بعد اللصق يُستحسن اختيار <b>منصة نافس ← تنسيق ورقة الطلاب بعد اللصق</b> من قائمة الجدول، ثم اضغط «تحديث» هنا.</p>");
       };
       function selIds() { return $all(".schk:checked").map(function (c) { return c.value; }); }
       $all(".schk").concat($("#sall") ? [$("#sall")] : []).forEach(function (c) { c.onchange = function () { if (c.id === "sall") $all(".schk").forEach(function (x) { x.checked = c.checked; }); $("#sdel").disabled = !selIds().length; }; });
@@ -1599,17 +1622,13 @@ if (document.body.classList.contains("admin")) {
     if (!s) return "";
     if (U.GRADES[s]) return s;
     var low = s.toLowerCase();
-    var intl = /عالمي|intl|international/.test(low);
-    if (intl) {
-      if (/متوسط|grade\s*9|^9$|ig9/.test(low)) return "ig9";
-      if (/سادس|grade\s*6|^6$|ig6/.test(low)) return "ig6";
-      if (/ثالث|grade\s*3|^3$|ig3/.test(low)) return "ig3";
-      return "";
-    }
-    if (/متوسط|^9$/.test(s)) return "g9";
-    if (/سادس|^6$/.test(s)) return "g6";
-    if (/ثالث|^3$/.test(s)) return "g3";
-    return "";
+    var girls = /بنات|girls?|female/.test(low);
+    /* الصياغة الإنجليزية (Grade 3 Girls) تعني القسم العالمي، والعربية تعني الأهلي ما لم تذكر «عالمي» */
+    var intl = /عالمي|intl|international/.test(low) || /grade\s*[369]/.test(low);
+    var n = /متوسط|grade\s*9|ig9|^9$/.test(low) ? "9" : /سادس|grade\s*6|ig6|^6$/.test(low) ? "6" : /ثالث|grade\s*3|ig3|^3$/.test(low) ? "3" : "";
+    if (!n && /(^|\D)[369](\D|$)/.test(low)) n = low.match(/(^|\D)([369])(\D|$)/)[2];
+    if (!n) return "";
+    return (intl ? "ig" : "g") + n + (girls ? "f" : "");
   }
   function previewImport(students, title) {
     var ok = students.filter(function (s) { return s.id && s.name && s.grade; });
