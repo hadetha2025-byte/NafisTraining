@@ -107,6 +107,8 @@ window.NAFS_CONFIG = {
       "الرقم السري غير صحيح. تأكد منه ثم حاول مرة أخرى، أو راجع معلمك.": "Incorrect PIN. Check it and try again, or ask your teacher.",
       "استنفدت عدد المحاولات المسموح بها": "You have used all your allowed attempts.",
       "هذا النموذج هو اختبار مفتوح حاليًا، والتدريب عليه مغلق حتى ينتهي الاختبار": "This model is the currently open exam; practice on it is locked until the exam ends.",
+      "تدريب بنك الأسئلة لهذه المادة مغلق حتى ينتهي الاختبار المفتوح حاليًا": "Question-bank practice for this subject is locked until the currently open exam ends.",
+      "إنشاء الاختبارات وتعديلها للمشرف العام فقط": "Creating and editing exams is restricted to the general supervisor.",
       "حدث خطأ": "Something went wrong. Please try again."
     };
     if (map[m]) return map[m];
@@ -249,6 +251,8 @@ if (document.body.getAttribute("data-grade")) {
       loadingQ: "جارٍ تحميل الأسئلة…", gradeMissing: "الصف غير موجود.",
       checkingAnswer: "⏳ جارٍ التحقق من إجابتك…", checkFailed: "تعذر التحقق من الإجابة. تحقق من الإنترنت ثم اختر مرة أخرى.",
       lockedModel: "🔒 هذا النموذج هو الاختبار المفتوح حاليًا، والتدريب عليه مغلق حتى ينتهي الاختبار.",
+      lockedBank: "🔒 تدريب بنك الأسئلة لهذه المواد مغلق حتى ينتهي الاختبار المفتوح حاليًا: ",
+      bankExamTitle: "اختبار مولّد من بنك الأسئلة", generating: "جارٍ توليد أسئلتك…",
       resultPending: "ستظهر نتيجتك بعد إرسال إجاباتك",
       resultPendingBody: "إجاباتك محفوظة في جهازك، وسيتم تصحيحها في خادم المدرسة عند عودة الاتصال. لا تحذف بيانات المتصفح.",
       gradingNow: "⏳ جارٍ تصحيح إجاباتك في خادم المدرسة…",
@@ -314,6 +318,8 @@ if (document.body.getAttribute("data-grade")) {
       loadingQ: "Loading questions…", gradeMissing: "Grade not found.",
       checkingAnswer: "⏳ Checking your answer…", checkFailed: "Could not check your answer. Check your connection and choose again.",
       lockedModel: "🔒 This model is the currently open exam; practice on it is locked until the exam ends.",
+      lockedBank: "🔒 Question-bank practice for these subjects is locked until the currently open exam ends: ",
+      bankExamTitle: "Exam generated from the question bank", generating: "Generating your questions…",
       resultPending: "Your result will appear after your answers are sent",
       resultPendingBody: "Your answers are saved on this device and will be graded on the school server when the connection returns. Do not clear your browser data.",
       gradingNow: "⏳ Grading your answers on the school server…",
@@ -378,7 +384,7 @@ if (document.body.getAttribute("data-grade")) {
     if (infoCache) return Promise.resolve(infoCache);
     if (!U.hasApi()) return Promise.resolve(null);
     var c = load("nafs:info:" + GID, null, sessionStorage);
-    if (c && Date.now() - c.at < 5 * 60 * 1000) { infoCache = c.data; bankCache = c.data.bank; return Promise.resolve(infoCache); }
+    if (c && Date.now() - c.at < 60 * 1000) { infoCache = c.data; bankCache = c.data.bank; return Promise.resolve(infoCache); }
     return U.api("gradeInfo", { grade: GID }).then(function (d) {
       infoCache = d; bankCache = d.bank || []; infoTried = true;
       save("nafs:info:" + GID, { at: Date.now(), data: d }, sessionStorage);
@@ -388,7 +394,23 @@ if (document.body.getAttribute("data-grade")) {
 
   /* النموذج المفتوح كاختبار حاليًا يُقفل في التدريب حتى لا تُجمع إجاباته أثناء الاختبار */
   function lockedModelId() {
-    return infoCache && infoCache.exam && infoCache.exam.open ? infoCache.exam.model : null;
+    return infoCache && infoCache.exam && infoCache.exam.open && infoCache.exam.source !== "bank" ? infoCache.exam.model : null;
+  }
+  function bankLockedSubjects() {
+    return (infoCache && infoCache.bankLockedSubjects) || [];
+  }
+  function cfgModelId(cfg) {
+    if (!cfg) return "";
+    return cfg.source === "bank" ? (cfg.bankId ? "bank-" + cfg.bankId : "bank") : (cfg.model || "");
+  }
+  /* نموذج اختبار البنك المولّد لهذا الطالب: الأسئلة وصلت من الخادم دون إجابات */
+  function bankExamModel(sections, title, modelId) {
+    return { id: modelId || "bank", title: title || t("bankExamTitle"), note: "", sections: (sections || []).map(function (sec) {
+      return { id: sec.id, title: EN ? (U.SUBJECTS_EN[sec.id] || sec.title || sec.id) : (U.SUBJECTS[sec.id] || sec.title || sec.id), minutes: 0,
+        questions: (sec.questions || []).map(function (q) {
+          return { t: esc(q.t), o: (q.o || []).map(esc), bid: q.id, skill: q.skill, img: q.img || undefined };
+        }) };
+    }) };
   }
   /* خلط حتمي ببذرة المحاولة: نفس الترتيب عند الاستئناف، ومختلف بين الطلاب */
   function seedRand(seed) {
@@ -512,6 +534,7 @@ if (document.body.getAttribute("data-grade")) {
         '<button data-mode="practice" aria-pressed="' + (st.mode !== "exam") + '">' + t("showAnswerNow") + '</button>' +
         '<button data-mode="exam" aria-pressed="' + (st.mode === "exam") + '">' + t("timedSim") + '</button></div></div></div></div>' +
         '<h2 class="section-title">' + G.title + t("chooseModel") + "</h2>" +
+        (bankLockedSubjects().length ? '<div class="notice">' + t("lockedBank") + bankLockedSubjects().map(function (x) { return EN ? (U.SUBJECTS_EN[x] || x) : (U.SUBJECTS[x] || x); }).join(EN ? ", " : "، ") + "</div>" : "") +
         '<div class="models">' + (bm ? sectionButtons(bm) : "") + G.models.map(sectionButtons).join("") + "</div>";
       $("#sname").addEventListener("input", function (e) { st = settings(); st.name = e.target.value.trim(); setSettings(st); });
       $all(".mode-switch button").forEach(function (b) {
@@ -566,24 +589,31 @@ if (document.body.getAttribute("data-grade")) {
     };
   }
 
-  function examKey(s) { return "nafs:exam:" + GID + ":" + s.student.id + ":" + s.exam.model + ":" + s.exam.sections; }
+  function examKey(s) { return "nafs:exam:" + GID + ":" + s.student.id + ":" + cfgModelId(s.exam) + ":" + s.exam.sections; }
 
   function renderExamHome(s) {
     var cfg = s.exam, st = s.student;
-    var m = cfg.model && modelById(cfg.model);
+    var isBank = cfg.source === "bank";
+    var m = isBank ? null : (cfg.model && modelById(cfg.model));
     var T = m && buildTest(m, cfg.sections === "all" ? "all" : cfg.sections);
+    var bankSecs = isBank && cfg.bank ? (cfg.bank.subjects || []) : [];
+    var bankTotal = bankSecs.reduce(function (a, x) { return a + (x.count || 0); }, 0);
     var left = cfg.attempts ? cfg.attempts - s.attempts : Infinity;
     var saved = load(examKey(s), null);
-    var prevBtn = saved && saved.done ? '<button class="btn btn-primary btn-block" id="prevres" style="margin-top:10px">' + t("viewMyResult") + '</button>' : "";
+    var hasPrev = (saved && saved.done) || (isBank && s.attempts > 0);
+    var prevBtn = hasPrev ? '<button class="btn btn-primary btn-block" id="prevres" style="margin-top:10px">' + t("viewMyResult") + '</button>' : "";
+    var examTitle = cfg.title || (isBank ? t("bankExamTitle") : (m ? m.title : ""));
     var body;
-    if (!m || !T.items.length) body = '<div class="notice">' + t("noExamSet") + '</div>' + prevBtn + '<a class="btn btn-light" href="#/train">' + t("goTraining") + '</a>';
+    if ((!isBank && (!m || !T.items.length)) || (isBank && !bankTotal)) body = '<div class="notice">' + t("noExamSet") + '</div>' + prevBtn + '<a class="btn btn-light" href="#/train">' + t("goTraining") + '</a>';
     else if (!cfg.open) body = '<div class="notice">' + t("examClosed") + '</div>' + prevBtn + '<a class="btn btn-light" href="#/train">' + t("goTraining") + '</a>';
     else if (saved && saved.done && left > 0) body = '<div class="notice ok">' + t("examDone") + '</div>' + prevBtn +
       '<button class="btn btn-light btn-block" id="newattempt" style="margin-top:10px">' + t("startNewAttempt") + " (" + t("attemptsLeft") + ": " + num(left) + ")</button>";
     else if (left <= 0 && !(saved && saved.started && !saved.done)) body = '<div class="notice ok">' + t("examDone") + '</div>' + prevBtn + '<a class="btn btn-light" href="#/train">' + t("goTraining") + '</a>';
     else {
-      body = '<div class="exam-meta"><div><small>' + t("exam") + '</small><b>' + esc(cfg.title || m.title) + '</b></div><div><small>' + t("sections") + '</small><b>' + T.sections.map(function (x) { return x.title; }).join(EN ? ", " : "، ") + '</b></div>' +
-        '<div><small>' + t("numQuestions") + '</small><b>' + num(T.items.length) + '</b></div><div><small>' + t("time") + '</small><b>' + num(T.minutes) + t("minutes") + '</b></div>' +
+      var secTitles = isBank ? bankSecs.map(function (x) { return EN ? (U.SUBJECTS_EN[x.id] || x.id) : (U.SUBJECTS[x.id] || x.id); })
+                             : T.sections.map(function (x) { return x.title; });
+      body = '<div class="exam-meta"><div><small>' + t("exam") + '</small><b>' + esc(examTitle) + '</b></div><div><small>' + t("sections") + '</small><b>' + secTitles.join(EN ? ", " : "، ") + '</b></div>' +
+        '<div><small>' + t("numQuestions") + '</small><b>' + num(isBank ? bankTotal : T.items.length) + '</b></div><div><small>' + t("time") + '</small><b>' + num(isBank ? cfg.bank.minutes : T.minutes) + t("minutes") + '</b></div>' +
         (cfg.attempts ? '<div><small>' + t("attemptsLeft") + '</small><b>' + num(left) + '</b></div>' : "") + "</div>" +
         '<button class="btn btn-primary btn-block" id="start">' + (saved && saved.started && !saved.done ? t("resumeExam") : t("startExam")) + "</button>";
     }
@@ -591,20 +621,76 @@ if (document.body.getAttribute("data-grade")) {
       '<div class="login-box panel wide"><div class="who"><span class="avatar">' + esc(st.name.charAt(0)) + "</span><div><b>" + esc(st.name) + "</b><small>" + G.title + (st.cls ? t("classLabel") + esc(num(st.cls)) : "") + t("idLabel") + num(st.id) + '</small></div><button class="btn btn-light btn-sm" id="out">' + t("notMe") + '</button></div>' +
       body + "</div>";
     $("#out").onclick = function () { setStudent(null); renderExamLogin(); };
-    if ($("#start")) $("#start").onclick = function () { location.hash = "#/exam/q"; };
-    if ($("#prevres")) $("#prevres").onclick = function () { location.hash = "#/exam/r"; };
-    if ($("#newattempt")) $("#newattempt").onclick = function () { localStorage.removeItem(examKey(s)); location.hash = "#/exam/q"; };
+    function startExam() {
+      if (!isBank) { location.hash = "#/exam/q"; return; }
+      var cur = load(examKey(s), null);
+      if (cur && cur.bankSections && !cur.done) { location.hash = "#/exam/q"; return; }
+      var btn = $("#start") || $("#newattempt");
+      if (btn) { btn.disabled = true; btn.textContent = t("generating"); }
+      U.api("bankExamStart", { id: st.id, grade: GID, studentToken: s.studentToken || "",
+        attemptId: cur && cur.attemptId ? cur.attemptId : U.uid() }).then(function (r) {
+        var total = r.sections.reduce(function (a, x) { return a + x.questions.length; }, 0);
+        save(examKey(s), { answers: (cur && cur.answers) || {}, checks: {}, flags: (cur && cur.flags) || [],
+          cur: (cur && cur.cur) || 0, elapsed: (cur && cur.elapsed) || 0, mode: "exam", name: st.name,
+          total: total, started: !!(cur && cur.started), startedAt: cur && cur.startedAt,
+          attemptId: r.attemptId, bankSections: r.sections, bankModel: r.model, v2: true });
+        location.hash = "#/exam/q";
+      }).catch(function (e) {
+        if (btn) { btn.disabled = false; btn.textContent = t("startExam"); }
+        U.toast(e.message, true);
+      });
+    }
+    if ($("#start")) $("#start").onclick = startExam;
+    if ($("#prevres")) $("#prevres").onclick = function () {
+      var cur = load(examKey(s), null);
+      if (cur && cur.done) { location.hash = "#/exam/r"; return; }
+      /* اختبار بنك من جهاز آخر: إعادة بناء النتيجة والمراجعة من الخادم بعد القفل */
+      var btn = $("#prevres"); btn.disabled = true; btn.textContent = t("checking");
+      U.api("studentReview", { id: st.id, studentToken: s.studentToken || "", model: cfgModelId(cfg),
+        sections: bankSecs.map(function (x) { return x.id; }) }).then(function (r) {
+        if (!r || r.locked) { btn.disabled = false; btn.textContent = t("viewMyResult"); U.toast(t("reviewLockedOpen"), true); return; }
+        var answers = {}, gradedSecs = [], total = 0, score = 0;
+        r.sections.forEach(function (sec) {
+          gradedSecs.push({ id: sec.id, score: sec.score, total: sec.total, pct: sec.pct, keys: sec.keys, answers: sec.answers });
+          total += sec.total; score += sec.score;
+          (sec.questions || []).forEach(function (q, i) {
+            var a = "ABCDE".indexOf((sec.answers || "").charAt(i));
+            if (a >= 0) answers[sec.id + ":" + i] = a;
+          });
+        });
+        save(examKey(s), { answers: answers, checks: {}, flags: [], cur: 0, elapsed: 0, mode: "exam",
+          name: st.name, total: total, started: true, done: true, sent: true, finishedAt: Date.now(),
+          attemptId: U.uid(), bankSections: r.sections, bankModel: cfgModelId(cfg), v2: true,
+          score: score, graded: { sections: gradedSecs, score: score, total: total,
+            pct: total ? Math.round(score / total * 100) : 0 } });
+        location.hash = "#/exam/r";
+      }).catch(function (e) { btn.disabled = false; btn.textContent = t("viewMyResult"); U.toast(e.message, true); });
+    };
+    if ($("#newattempt")) $("#newattempt").onclick = function () { localStorage.removeItem(examKey(s)); startExam(); };
   }
 
   function examCtx() {
     var s = student();
     if (!s || s.student.grade !== GID) return null;
-    var m = s.exam.model && modelById(s.exam.model);
+    var cfg = s.exam;
+    if (cfg.source === "bank") {
+      var saved = load(examKey(s), null);
+      if (!saved || !saved.bankSections) return null;
+      var bm = bankExamModel(saved.bankSections, cfg.title || t("bankExamTitle"), saved.bankModel || cfgModelId(cfg));
+      var BT = buildTest(bm, "all");
+      BT.minutes = cfg.bank ? cfg.bank.minutes : BT.minutes;
+      return {
+        s: s, T: BT, key: examKey(s), mode: "exam", name: s.student.name, lockName: true, kind: "exam",
+        titleText: cfg.title || t("bankExamTitle"),
+        resultHash: "#/exam/r"
+      };
+    }
+    var m = cfg.model && modelById(cfg.model);
     if (!m) return null;
-    var T = buildTest(m, s.exam.sections === "all" ? "all" : s.exam.sections);
+    var T = buildTest(m, cfg.sections === "all" ? "all" : cfg.sections);
     return {
       s: s, T: T, key: examKey(s), mode: "exam", name: s.student.name, lockName: true, kind: "exam",
-      titleText: s.exam.title || m.title,
+      titleText: cfg.title || m.title,
       resultHash: "#/exam/r"
     };
   }
@@ -1268,10 +1354,11 @@ if (document.body.classList.contains("admin")) {
       var cards = myGrades().map(function (g) {
         var n = st.filter(function (s) { return s.grade === g; }).length;
         var c = cfg[g] || {}, gm = grade(g), m = c.model && gm.models.find(function (x) { return x.id === c.model; });
-        var tested = {}; res.forEach(function (x) { if (x.grade === g && x.model === c.model && x.type === "اختبار") tested[x.id] = 1; });
+        var effModel = c.source === "bank" ? (c.bankId ? "bank-" + c.bankId : "bank") : c.model;
+        var tested = {}; res.forEach(function (x) { if (x.grade === g && x.model === effModel && x.type === "اختبار") tested[x.id] = 1; });
         var nt = Object.keys(tested).length;
         return '<div class="kcard"><h3>' + U.GRADES[g] + "</h3><div class=\"kline\"><span>الطلاب</span><b>" + ar(n) + "</b></div>" +
-          '<div class="kline"><span>الاختبار</span><b>' + (m ? esc(c.title || m.title) : "لم يُحدَّد") + "</b></div>" +
+          '<div class="kline"><span>الاختبار</span><b>' + (c.source === "bank" ? esc(c.title || "اختبار مولّد من بنك الأسئلة") : m ? esc(c.title || m.title) : "لم يُحدَّد") + "</b></div>" +
           '<div class="kline"><span>الحالة</span><b class="' + (c.open ? "st-open" : "st-closed") + '">' + (c.open ? "● مفتوح" : "○ مغلق") + "</b></div>" +
           '<div class="kline"><span>أدّوا الاختبار</span><b>' + ar(nt) + " من " + ar(n) + "</b></div>" +
           '<div class="bar"><span style="width:' + (n ? Math.round(nt / n * 100) : 0) + '%"></span></div></div>';
@@ -1366,13 +1453,15 @@ if (document.body.classList.contains("admin")) {
       }).join("");
       var clsHTML = Object.keys(byCls).length > 1 || RF.cls === "" ? '<div class="panel"><h2 class="ptitle">مقارنة الفصول</h2><div class="tbl-wrap"><table class="tbl"><thead><tr><th>الفصل</th><th>عدد الطلاب</th><th>متوسط النسبة</th><th>متقدم</th><th>متمكن</th><th>بحاجة إلى دعم</th></tr></thead><tbody>' + clsRows + "</tbody></table></div></div>" : "";
 
-      var drawReport = function (keysStr) {
-        el.innerHTML = title + reportTools + filters + kpis + dist + clsHTML + itemAnalysis(list, keysStr) + studentsTable(list) + missingHTML(missing);
+      var drawReport = function (keysStr, bankQs) {
+        el.innerHTML = title + reportTools + filters + kpis + dist + clsHTML + itemAnalysis(list, keysStr, bankQs) + studentsTable(list) + missingHTML(missing);
         bindFilters();
         bindReportTools();
         bindStudentsTable(list);
       };
-      getKeys(RF.grade, RF.model, RF.subject).then(drawReport, function () { drawReport(null); });
+      if (RF.model === "bank" || String(RF.model).indexOf("bank-") === 0)
+        api("listBank").then(function (bank) { drawReport(null, bank); }, function () { drawReport(null, []); });
+      else getKeys(RF.grade, RF.model, RF.subject).then(drawReport, function () { drawReport(null); });
     }).catch(function (e) { el.innerHTML = '<div class="panel form-error">' + esc(e.message) + "</div>"; });
 
 
@@ -1448,7 +1537,52 @@ if (document.body.classList.contains("admin")) {
   }
 
   /* تحليل الأسئلة: نسبة الإجابة الصحيحة لكل سؤال، والمهارات */
-  function itemAnalysis(list, keysStr) {
+  function itemAnalysis(list, keysStr, bankQs) {
+    if (RF.model === "bank" || String(RF.model).indexOf("bank-") === 0) {
+      var byId = {};
+      (bankQs || []).forEach(function (q) { byId[q.id] = q; });
+      var agg = {};
+      list.forEach(function (x) {
+        var ids = String(x.qids || "").split(",").filter(Boolean);
+        ids.forEach(function (qid, i) {
+          var q = byId[qid]; if (!q) return;
+          var st = agg[qid] || (agg[qid] = { q: q, n: 0, ok: 0, wrong: {} });
+          var c = (x.answers || "").charAt(i); if (!c) return;
+          st.n++;
+          var a = "ABCDE".indexOf(c);
+          if (a === q.a) st.ok++; else if (a >= 0) st.wrong[a] = (st.wrong[a] || 0) + 1;
+        });
+      });
+      var bstats = Object.keys(agg).map(function (qid) {
+        var st = agg[qid];
+        var w = Object.keys(st.wrong).sort(function (a, b) { return st.wrong[b] - st.wrong[a]; })[0];
+        return { q: st.q, n: st.n, ok: st.ok, p: st.n ? Math.round(st.ok / st.n * 100) : 0,
+          wrong: w !== undefined ? +w : null, wn: w !== undefined ? st.wrong[w] : 0 };
+      }).filter(function (x) { return x.n; });
+      if (!bstats.length) return '<div class="panel"><h2 class="ptitle">تحليل الأسئلة</h2><p class="muted">لا توجد بيانات أسئلة بنك مرتبطة بهذه النتائج بعد.</p></div>';
+      var bskills = {};
+      bstats.forEach(function (x) {
+        if (!x.q.skill) return;
+        var k = x.q.skill; bskills[k] = bskills[k] || { ok: 0, n: 0 };
+        bskills[k].ok += x.ok; bskills[k].n += x.n;
+      });
+      var bskillHTML = Object.keys(bskills).length ? '<h3 class="subt">إتقان المهارات</h3><div class="skills">' + Object.keys(bskills).map(function (k) {
+        var pp = bskills[k].n ? Math.round(bskills[k].ok / bskills[k].n * 100) : 0;
+        return '<div class="skill"><span>' + esc(k) + '</span><div class="hbar ' + U.levelOf(pp).cls + '"><span style="width:' + pp + '%"></span><b>' + ar(pp) + "٪</b></div></div>";
+      }).join("") + "</div>" : "";
+      var bstrip = function (h) { return String(h).replace(/<[^>]+>/g, " ").replace(/\[\[([^\]\/]+)\/([^\]]+)\]\]/g, "$1/$2").replace(/\s+/g, " ").trim(); };
+      var brows = bstats.slice().sort(function (a, b) { return a.p - b.p; }).map(function (x, i) {
+        return '<tr><td>' + ar(i + 1) + '</td><td class="qtxt">' + esc(bstrip(x.q.t).slice(0, 110)) +
+          (x.q.skill ? '<small class="muted"> · ' + esc(x.q.skill) + "</small>" : "") +
+          '<small class="muted"> · أجاب عنه ' + ar(x.n) + " طالبًا</small>" +
+          '</td><td><div class="hbar ' + U.levelOf(x.p).cls + '"><span style="width:' + x.p + '%"></span><b>' + ar(x.p) + "٪</b></div></td><td>" +
+          (x.wrong !== null ? "(" + U.LETTERS[x.wrong] + ") " + ar(x.wn) + " طالب" : "—") + "</td></tr>";
+      });
+      return '<div class="panel"><h2 class="ptitle">تحليل أسئلة بنك الأسئلة</h2>' + bskillHTML +
+        '<h3 class="subt">الأسئلة مرتبة من الأصعب إلى الأسهل</h3><div class="tbl-wrap"><table class="tbl"><thead><tr><th>رقم</th><th>السؤال</th><th>أجاب إجابة صحيحة</th><th>أكثر خيار خاطئ</th></tr></thead><tbody>' +
+        brows.slice(0, 10).join("") + '</tbody><tbody class="more" hidden>' + brows.slice(10).join("") + "</tbody></table></div>" +
+        (brows.length > 10 ? '<button class="btn btn-light btn-sm" onclick="var t=this.previousElementSibling.querySelector(\'.more\');t.hidden=!t.hidden;this.textContent=t.hidden?\'عرض جميع الأسئلة\':\'عرض أقل\'">عرض جميع الأسئلة</button>' : "") + "</div>";
+    }
     var gm = grade(RF.grade), m = gm && gm.models.find(function (x) { return x.id === RF.model; });
     var sec = m && m.sections.find(function (s) { return s.id === RF.subject; });
     if (!sec) return "";
@@ -1839,34 +1973,142 @@ if (document.body.classList.contains("admin")) {
   /* ---------- إعداد الاختبارات ---------- */
   function renderExams() {
     var el = loading("exams");
-    api("getExamConfigs").then(function (cfg) {
-      el.innerHTML = '<h1 class="dtitle">إعداد الاختبارات</h1><p class="muted">حدد لكل صف النموذج الذي يظهر للطلاب في صفحة «الاختبار»، وافتحه أو أغلقه. صفحة التدريب تبقى مفتوحة دائمًا لجميع النماذج.</p>' +
+    Promise.all([api("getExamConfigs"), isSuper() ? api("listBank") : Promise.resolve([])]).then(function (r) {
+      var cfg = r[0], bank = r[1] || [];
+      function bankAvail(g, sub, skill) {
+        return bank.filter(function (q) {
+          return q.grade === g && q.subject === sub && !q.hidden && (!skill || String(q.skill || "").trim() === skill);
+        }).length;
+      }
+      function bankSkills(g, sub) {
+        var out = [];
+        bank.forEach(function (q) {
+          var sk = String(q.skill || "").trim();
+          if (q.grade === g && q.subject === sub && !q.hidden && sk && out.indexOf(sk) < 0) out.push(sk);
+        });
+        return out.sort();
+      }
+      function cfgSummary(c, gm) {
+        if (c.source === "bank") {
+          var subs = (c.bank && c.bank.subjects || []).map(function (x) {
+            return (U.SUBJECTS[x.id] || x.id) + ": " + ar(x.count) + " سؤالًا" + (x.skill ? " (" + esc(x.skill) + ")" : "");
+          }).join("، ");
+          return { title: c.title || "اختبار مولّد من بنك الأسئلة", detail: subs + " · الزمن " + ar(c.bank ? c.bank.minutes : 60) + " دقيقة" };
+        }
+        var m = gm.models.find(function (x) { return x.id === c.model; });
+        return { title: m ? (c.title || m.title) : "لم يُحدَّد", detail: m ? (c.sections === "all" ? "الاختبار كاملًا" : (U.SUBJECTS[c.sections] || c.sections) + " فقط") : "" };
+      }
+      var intro = isSuper()
+        ? '<p class="muted">حدد لكل صف مصدر الاختبار: نموذج جاهز أو اختبار مولّد من بنك أسئلة المعلمين، ثم افتحه أو أغلقه. إنشاء الاختبارات وتعديلها للمشرف العام فقط.</p>'
+        : '<p class="muted">حالة اختبارات أقسامك للاطّلاع فقط. إنشاء الاختبارات وتعديلها وفتحها وقفلها للمشرف العام فقط، وتدير أنت الطلاب والمعلمين والتقارير وبنك الأسئلة داخل أقسامك.</p>';
+      el.innerHTML = '<h1 class="dtitle">إعداد الاختبارات</h1>' + intro +
         '<div class="kcards">' + myGrades().map(function (g) {
-          var c = cfg[g] || { sections: "all", attempts: 1 }, gm = grade(g);
+          var c = cfg[g] || { source: "model", sections: "all", attempts: 1, bank: { subjects: [], minutes: 60 } }, gm = grade(g);
+          var sum = cfgSummary(c, gm);
+          var link = '<div class="linkrow"><input class="inp" readonly value="' + esc(U.siteBase() + g + ".html#/exam") + '"><button type="button" class="btn btn-light btn-xs" data-copy="' + esc(U.siteBase() + g + ".html#/exam") + '">نسخ</button></div>';
+          if (!isSuper()) {
+            /* مشرف القسم: حالة فقط، بلا أي أدوات إنشاء/تعديل/فتح/قفل */
+            return '<div class="kcard"><h3>' + U.GRADES[g] + "</h3>" +
+              '<div class="kline"><span>الاختبار</span><b>' + esc(sum.title) + "</b></div>" +
+              (sum.detail ? '<div class="kline"><span>التفاصيل</span><b>' + sum.detail + "</b></div>" : "") +
+              '<div class="kline"><span>الحالة</span><b class="' + (c.open ? "st-open" : "st-closed") + '">' + (c.open ? "● مفتوح" : "○ مغلق") + "</b></div>" +
+              '<div class="kline"><span>المحاولات</span><b>' + (c.attempts ? ar(c.attempts) : "غير محدود") + "</b></div>" +
+              '<div class="kline"><span>مراجعة الإجابات</span><b>' + (c.review ? (c.reviewImmediate ? "فورًا" : "بعد إغلاق الاختبار") : "مغلقة") + "</b></div>" +
+              link + "</div>";
+          }
           var m = gm.models.find(function (x) { return x.id === c.model; });
+          var bankRows = U.GRADE_SUBJECTS[g].map(function (sub) {
+            var cur = (c.bank && c.bank.subjects || []).filter(function (x) { return x.id === sub; })[0];
+            var skills = bankSkills(g, sub);
+            return '<div class="bank-sub" data-sub="' + sub + '">' +
+              '<label class="check"><input type="checkbox" name="bank_inc_' + sub + '"' + (cur ? " checked" : "") + "> " + (U.SUBJECTS[sub] || sub) + "</label>" +
+              '<div class="form-grid"><div class="field"><label>عدد الأسئلة</label><input name="bank_count_' + sub + '" type="number" min="1" max="100" value="' + (cur ? cur.count : 15) + '"></div>' +
+              '<div class="field"><label>المهارة</label><select name="bank_skill_' + sub + '">' + opt("", "كل المهارات", cur ? cur.skill : "") +
+              skills.map(function (sk) { return opt(sk, sk, cur ? cur.skill : ""); }).join("") + "</select></div></div>" +
+              '<p class="muted small" data-avail="' + sub + '"></p></div>';
+          }).join("");
           return '<form class="kcard exam-form" data-g="' + g + '"><h3>' + U.GRADES[g] + "</h3>" +
+            '<div class="field"><label>مصدر الاختبار</label><select name="source">' +
+              opt("model", "نموذج جاهز", c.source || "model") + opt("bank", "اختبار مولّد من بنك الأسئلة", c.source || "model") + "</select></div>" +
+            '<div data-model-fields>' +
             '<div class="field"><label>النموذج</label><select name="model">' + opt("", "— اختر —", c.model) + gm.models.map(function (x) { return opt(x.id, x.title, c.model); }).join("") + "</select></div>" +
-            '<div class="field"><label>الأقسام</label><select name="sections">' + opt("all", "الاختبار كاملًا", c.sections) + (m ? m.sections : gm.models[0].sections).map(function (s) { return opt(s.id, s.title + " فقط", c.sections); }).join("") + "</select></div>" +
+            '<div class="field"><label>الأقسام</label><select name="sections">' + opt("all", "الاختبار كاملًا", c.sections) + (m ? m.sections : gm.models[0].sections).map(function (x) { return opt(x.id, x.title + " فقط", c.sections); }).join("") + "</select></div>" +
+            "</div>" +
+            '<div data-bank-fields hidden>' + bankRows +
+            '<div class="field"><label>زمن الاختبار (دقيقة)</label><input name="bank_minutes" type="number" min="5" max="300" value="' + (c.bank ? c.bank.minutes : 60) + '"></div>' +
+            '<p class="muted small">كل طالب يحصل على مجموعة أسئلة مختلفة مختارة عشوائيًا دون تكرار من الأسئلة المنشورة في البنك، وتصحيحها في الخادم. أثناء فتح الاختبار يُقفل تدريب بنك الأسئلة لمواده.</p>' +
+            '<label class="check"><input type="checkbox" name="bank_reset"> بدء نسخة جديدة من اختبار البنك (تصفير عدد المحاولات)</label>' +
+            "</div>" +
             '<div class="field"><label>عنوان يظهر للطلاب (اختياري)</label><input name="title" value="' + esc(c.title || "") + '" placeholder="مثال: الاختبار التجريبي الأول"></div>' +
             '<div class="field"><label>عدد المحاولات (٠ = غير محدود)</label><input name="attempts" type="number" min="0" max="20" value="' + (c.attempts == null ? 1 : c.attempts) + '"></div>' +
             '<label class="check"><input type="checkbox" name="review"' + (c.review ? " checked" : "") + "> عرض مراجعة الإجابات الصحيحة بعد إغلاق الاختبار</label>" +
             '<label class="check"><input type="checkbox" name="reviewImmediate"' + (c.reviewImmediate ? " checked" : "") + "> عرض المراجعة فورًا حتى أثناء فتح الاختبار (غير مستحسن: قد تتسرب الإجابات)</label>" +
             '<label class="switch"><input type="checkbox" name="open"' + (c.open ? " checked" : "") + '><span></span> <b>الاختبار مفتوح للطلاب</b></label>' +
-            '<button class="btn btn-primary btn-block">حفظ</button>' +
-            '<div class="linkrow"><input class="inp" readonly value="' + esc(U.siteBase() + g + ".html#/exam") + '"><button type="button" class="btn btn-light btn-xs" data-copy="' + esc(U.siteBase() + g + ".html#/exam") + '">نسخ</button></div></form>';
+            '<button class="btn btn-primary btn-block">حفظ</button>' + link + "</form>";
         }).join("") + "</div>";
       $all(".exam-form").forEach(function (f) {
+        var g = f.dataset.g;
+        function toggleSource() {
+          var isBank = f.source.value === "bank";
+          $("[data-model-fields]", f).hidden = isBank;
+          $("[data-bank-fields]", f).hidden = !isBank;
+          updateAvail();
+        }
+        function updateAvail() {
+          U.GRADE_SUBJECTS[g].forEach(function (sub) {
+            var el2 = $('[data-avail="' + sub + '"]', f);
+            if (!el2) return;
+            var skill = f["bank_skill_" + sub].value;
+            var avail = bankAvail(g, sub, skill);
+            var want = parseInt(U.latin(f["bank_count_" + sub].value), 10) || 0;
+            var inc = f["bank_inc_" + sub].checked;
+            el2.textContent = "المتاح في البنك: " + ar(avail) + " سؤالًا" +
+              (inc && want > avail ? " — ⚠ المطلوب أكبر من المتاح، أضف أسئلة أو قلّل العدد قبل الفتح" : "");
+            el2.classList.toggle("form-error", inc && want > avail);
+          });
+        }
+        f.source.onchange = toggleSource;
+        U.GRADE_SUBJECTS[g].forEach(function (sub) {
+          f["bank_inc_" + sub].onchange = updateAvail;
+          f["bank_count_" + sub].oninput = updateAvail;
+          f["bank_skill_" + sub].onchange = updateAvail;
+        });
+        toggleSource();
         f.model.onchange = function () {
-          var gm = grade(f.dataset.g), m = gm.models.find(function (x) { return x.id === f.model.value; }) || gm.models[0];
+          var gm = grade(g), m = gm.models.find(function (x) { return x.id === f.model.value; }) || gm.models[0];
           var cur = f.sections.value;
-          f.sections.innerHTML = opt("all", "الاختبار كاملًا", cur) + m.sections.map(function (s) { return opt(s.id, s.title + " فقط", cur); }).join("");
+          f.sections.innerHTML = opt("all", "الاختبار كاملًا", cur) + m.sections.map(function (x) { return opt(x.id, x.title + " فقط", cur); }).join("");
         };
         f.onsubmit = function (e) {
           e.preventDefault();
-          if (f.open.checked && !f.model.value) { U.toast("اختر النموذج أولًا", true); return; }
+          var isBank = f.source.value === "bank";
+          var bankCfg = null;
+          if (isBank) {
+            var subjects = U.GRADE_SUBJECTS[g].filter(function (sub) { return f["bank_inc_" + sub].checked; })
+              .map(function (sub) {
+                return { id: sub, count: parseInt(U.latin(f["bank_count_" + sub].value), 10) || 0, skill: f["bank_skill_" + sub].value };
+              });
+            if (!subjects.length) { U.toast("اختر مادة واحدة على الأقل لاختبار بنك الأسئلة", true); return; }
+            if (subjects.some(function (x) { return !(x.count >= 1); })) { U.toast("اكتب عدد أسئلة صحيحًا لكل مادة مختارة", true); return; }
+            var short = subjects.filter(function (x) { return bankAvail(g, x.id, x.skill) < x.count; });
+            if (f.open.checked && short.length) {
+              U.toast("أسئلة البنك غير كافية للفتح في: " + short.map(function (x) { return U.SUBJECTS[x.id]; }).join("، "), true);
+              return;
+            }
+            bankCfg = { subjects: subjects, minutes: parseInt(U.latin(f.bank_minutes.value), 10) || 60 };
+          } else if (f.open.checked && !f.model.value) { U.toast("اختر النموذج أولًا", true); return; }
           var btn = $("button.btn-primary", f); busy(btn, true);
-          api("saveExamConfig", { grade: f.dataset.g, model: f.model.value, sections: f.sections.value, title: f.title.value, attempts: U.latin(f.attempts.value), review: f.review.checked, reviewImmediate: f.reviewImmediate.checked, open: f.open.checked })
-            .then(function () { busy(btn, false); U.toast("تم حفظ إعدادات " + U.GRADES[f.dataset.g]); }).catch(function (er) { busy(btn, false); fail(er); });
+          api("saveExamConfig", { grade: g, source: f.source.value, model: f.model.value, sections: f.sections.value,
+            bank: bankCfg, resetBankId: isBank && f.bank_reset.checked,
+            title: f.title.value, attempts: U.latin(f.attempts.value), review: f.review.checked,
+            reviewImmediate: f.reviewImmediate.checked, open: f.open.checked })
+            .then(function () {
+              busy(btn, false);
+              U.toast("تم حفظ إعدادات " + U.GRADES[g] +
+                (isBank && !f.open.checked && subjects.some(function (x) { return bankAvail(g, x.id, x.skill) < x.count; })
+                  ? " — تنبيه: أسئلة البنك غير كافية بعد لفتح الاختبار" : ""));
+              renderExams();
+            }).catch(function (er) { busy(btn, false); fail(er); });
         };
       });
       bindCopy();

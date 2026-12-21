@@ -541,3 +541,28 @@ body.exam-lock input,body.exam-lock textarea{user-select:text;-webkit-user-selec
 .staff-top:hover{transform:translateY(-1px);filter:brightness(1.07)}
 @media(max-width:760px){.staff-top{font-size:.9rem;padding:10px 16px}}
 @media print{.staff-top{display:none!important}}
+
+/* إعداد اختبار مولّد من بنك الأسئلة */
+.bank-sub{border:1px solid var(--line);border-radius:14px;padding:10px 12px;margin:0 0 10px;background:var(--cream)}
+.bank-sub .check{font-weight:800}
+.bank-sub .form-error{color:#b3261e;font-weight:700}
+
+/* تميمة صقر نافس بجانب شعار المدرسة في واجهة البوابة والأقسام */
+.hero-media{display:flex;align-items:flex-end;justify-content:center;gap:14px;flex-wrap:wrap;justify-self:center}
+.hero-media .logo{width:min(300px,62vw)}
+.hero .mascot{margin:0;text-align:center;flex:0 0 auto}
+.hero .mascot img{width:auto;height:250px;max-width:42vw;object-fit:contain;filter:drop-shadow(0 10px 16px rgba(75,42,23,.25))}
+.hero .mascot figcaption{font-weight:800;color:var(--brown);margin-top:2px}
+@media(max-width:760px){
+  .hero-media{gap:8px}
+  .hero-media .logo{width:min(240px,58vw)}
+  .hero .mascot img{height:180px}
+}
+
+/* حركة تميمة صقر نافس */
+@keyframes mascotFloat{0%,100%{transform:translateY(0) rotate(-1.2deg)}50%{transform:translateY(-14px) rotate(1.2deg)}}
+@keyframes mascotShadow{0%,100%{filter:drop-shadow(0 10px 16px rgba(75,42,23,.28))}50%{filter:drop-shadow(0 20px 22px rgba(75,42,23,.18))}}
+.hero .mascot img{animation:mascotFloat 3.2s ease-in-out infinite,mascotShadow 3.2s ease-in-out infinite;transform-origin:50% 85%;cursor:pointer}
+.hero .mascot:hover img{animation-duration:1.1s}
+.hero .mascot:active img{transform:scale(.96)}
+@media (prefers-reduced-motion:reduce){.hero .mascot img{animation:none}}
