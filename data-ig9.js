@@ -1,5 +1,5 @@
 /* بيانات ig9 — القسم العالمي (International) — نموذج ٢ الحقيقي من ملف PDF المرسل من الأستاذ سامي */
-/* مفاتيح الإجابة حُلّت اجتهادًا (الملف بلا مفتاح) — يُرجى مراجعتها من المعلم قبل الاعتماد النهائي، كما في النماذج العربية.
+/* مفاتيح الإجابة ليست في هذا الملف: هي في خادم Apps Script فقط (KEYS في Code.gs)، وحُلّت اجتهادًا — يُرجى مراجعتها من المعلم قبل الاعتماد النهائي.
    لإضافة نموذج جديد لاحقًا: أضف عنصرًا جديدًا داخل models بنفس البنية (id/title/sections)،
    أو استخدم NAFS.addModel("ig9", {...}) في نهاية الملف. الصور تُضمَّن كـ data URI في NAFS.img بالأسفل — لا ملفات إضافية. */
 NAFS.register({
@@ -26,8 +26,7 @@ NAFS.register({
         "to encourage",
         "to strengthen",
         "to educate"
-       ],
-       "a": 1
+       ]
       },
       {
        "skill": "Vocabulary",
@@ -37,8 +36,7 @@ NAFS.register({
         "attention",
         "reduction",
         "improvement"
-       ],
-       "a": 3
+       ]
       },
       {
        "skill": "Vocabulary",
@@ -48,8 +46,7 @@ NAFS.register({
         "tension",
         "tranquility",
         "chatter"
-       ],
-       "a": 0
+       ]
       },
       {
        "p": "p1",
@@ -60,8 +57,7 @@ NAFS.register({
         "informational",
         "instructional",
         "explanatory"
-       ],
-       "a": 1
+       ]
       },
       {
        "p": "p1",
@@ -72,8 +68,7 @@ NAFS.register({
         "77%",
         "87%",
         "97%"
-       ],
-       "a": 2
+       ]
       },
       {
        "p": "p1",
@@ -84,8 +79,7 @@ NAFS.register({
         "the multiple benefits of reading aloud.",
         "the development of writing throughout history.",
         "the effect of technology on reading."
-       ],
-       "a": 1
+       ]
       },
       {
        "p": "p1",
@@ -96,8 +90,7 @@ NAFS.register({
         "researchers in Australia asked children to read some words aloud and others silently and noticed that reading aloud improved recalling.",
         "MacLeod pointed out that words we hear from others are more firmly rooted in memory than words we generate ourselves.",
         "the writer believes that reading aloud has completely disappeared from our daily lives."
-       ],
-       "a": 1
+       ]
       },
       {
        "p": "p1",
@@ -108,8 +101,7 @@ NAFS.register({
         "asking them to read silently and quickly.",
         "testing them immediately after each reading.",
         "reducing the number of difficult words."
-       ],
-       "a": 0
+       ]
       },
       {
        "p": "p1",
@@ -120,8 +112,7 @@ NAFS.register({
         "reading aloud helps retain information and recall it better.",
         "reading aloud is not different from silent reading in its effect on memory.",
         "reading aloud is useful only for children, not adults."
-       ],
-       "a": 1
+       ]
       },
       {
        "p": "p1",
@@ -132,8 +123,7 @@ NAFS.register({
         "ancient writers benefited from the advantages of both silent and aloud reading.",
         "Humans are generally better at remembering unfamiliar and distinctive events.",
         "Children were able to recall 87% of the words."
-       ],
-       "a": 1
+       ]
       },
       {
        "p": "p1",
@@ -144,8 +134,7 @@ NAFS.register({
         "I find the information convincing because recent studies support it with clear figures such as 87%.",
         "I believe the results need further verification because the mentioned study was conducted only on children and is not sufficient.",
         "I completely reject the idea because silent reading is the most common today."
-       ],
-       "a": 2
+       ]
       },
       {
        "p": "p1",
@@ -156,8 +145,7 @@ NAFS.register({
         "Reading aloud enhances participation, strengthens individual's memory and builds bridges of communication within the family and society.",
         "Silent reading is better because it is faster, and there is no need to return to reading aloud today.",
         "Reading aloud is merely an old habit with no connection to modern values."
-       ],
-       "a": 1
+       ]
       },
       {
        "p": "p1",
@@ -168,8 +156,7 @@ NAFS.register({
         "Reading aloud helps memorization, as children recalled 87% of the words, which proves the credibility of the writer's opinion.",
         "Reading aloud enhances memory and comprehension, supported by studies. Also, cognitive psychology confirms that active participation (such as pronunciation) strengthens information retention. This makes the writer's opinion convincing.",
         "Silent reading is better because it is more common today, which weakens the writer's call for reading aloud."
-       ],
-       "a": 2
+       ]
       },
       {
        "p": "p1",
@@ -180,8 +167,7 @@ NAFS.register({
         "listen to an audio recording of it.",
         "write the meanings of its vocabulary.",
         "read it aloud in a clear voice."
-       ],
-       "a": 3
+       ]
       },
       {
        "p": "p1",
@@ -192,8 +178,7 @@ NAFS.register({
         "reading aloud was common in the past and modern studies have proven its benefits in strengthening memory and comprehension.",
         "the text only describes an experiment in Australia where children read words aloud and remembered them better.",
         "the text focuses on cuneiform writing in Mesopotamia and explains how writers read clay tablets."
-       ],
-       "a": 1
+       ]
       }
      ],
      "passages": {
@@ -216,8 +201,7 @@ NAFS.register({
         "22",
         "23",
         "24"
-       ],
-       "a": 0
+       ]
       },
       {
        "skill": "Mathematics",
@@ -227,8 +211,7 @@ NAFS.register({
         "An = -7n + 1",
         "An = 3n - 10",
         "An = -7n + 4"
-       ],
-       "a": 2
+       ]
       },
       {
        "skill": "Mathematics",
@@ -238,8 +221,7 @@ NAFS.register({
         "25",
         "5/2",
         "-3"
-       ],
-       "a": 2
+       ]
       },
       {
        "skill": "Mathematics",
@@ -249,8 +231,7 @@ NAFS.register({
         "(0, -6)",
         "(6, 0)",
         "(-6, 0)"
-       ],
-       "a": 3
+       ]
       },
       {
        "skill": "Mathematics",
@@ -260,8 +241,7 @@ NAFS.register({
         "4",
         "-4",
         "-44"
-       ],
-       "a": 1
+       ]
       },
       {
        "skill": "Mathematics",
@@ -271,8 +251,7 @@ NAFS.register({
         "89 ≤ D ≤ 99",
         "89 < D < 99",
         "D > 99 or D < 89"
-       ],
-       "a": 1
+       ]
       },
       {
        "skill": "Mathematics",
@@ -283,7 +262,6 @@ NAFS.register({
         "85°",
         "90°"
        ],
-       "a": 2,
        "img": "ig9_m2_22"
       },
       {
@@ -294,8 +272,7 @@ NAFS.register({
         "y = 6 + 2x , y = x - 3",
         "2x = y - 3 , x = y + 6",
         "x = y + 6 , x = 2(y - 3)"
-       ],
-       "a": 3
+       ]
       },
       {
        "skill": "Mathematics",
@@ -305,8 +282,7 @@ NAFS.register({
         "3/4",
         "√25",
         "√7"
-       ],
-       "a": 3
+       ]
       },
       {
        "skill": "Mathematics",
@@ -316,8 +292,7 @@ NAFS.register({
         "2 hours",
         "6 hours 32 minutes",
         "8 hours"
-       ],
-       "a": 0
+       ]
       },
       {
        "skill": "Mathematics",
@@ -327,8 +302,7 @@ NAFS.register({
         "0.12 m",
         "1.2 m",
         "0.3 m"
-       ],
-       "a": 1
+       ]
       },
       {
        "skill": "Mathematics",
@@ -338,8 +312,7 @@ NAFS.register({
         "1550000",
         "0.00000155",
         "0.0000155"
-       ],
-       "a": 1
+       ]
       },
       {
        "skill": "Mathematics",
@@ -349,8 +322,7 @@ NAFS.register({
         "423",
         "143",
         "1611"
-       ],
-       "a": 2
+       ]
       },
       {
        "skill": "Mathematics",
@@ -360,8 +332,7 @@ NAFS.register({
         "79",
         "81",
         "83"
-       ],
-       "a": 1
+       ]
       },
       {
        "skill": "Mathematics",
@@ -371,8 +342,7 @@ NAFS.register({
         "7.5%",
         "6.6%",
         "5.4%"
-       ],
-       "a": 0
+       ]
       }
      ]
     },
@@ -390,7 +360,6 @@ NAFS.register({
         "K",
         "Cs"
        ],
-       "a": 3,
        "img": "ig9_m2_31"
       },
       {
@@ -402,7 +371,6 @@ NAFS.register({
         "The speed of the atoms increases.",
         "The speed of the atoms is not affected."
        ],
-       "a": 1,
        "img": "ig9_m2_32"
       },
       {
@@ -414,7 +382,6 @@ NAFS.register({
         "4",
         "8"
        ],
-       "a": 0,
        "img": "ig9_m2_33"
       },
       {
@@ -426,7 +393,6 @@ NAFS.register({
         "It has four dots.",
         "It has seven dots."
        ],
-       "a": 0,
        "img": "ig9_m2_34"
       },
       {
@@ -438,7 +404,6 @@ NAFS.register({
         "C-D",
         "D-E"
        ],
-       "a": 1,
        "img": "ig9_m2_35"
       },
       {
@@ -450,7 +415,6 @@ NAFS.register({
         "Gravity",
         "Acceleration"
        ],
-       "a": 2,
        "img": "ig9_m2_36"
       },
       {
@@ -461,8 +425,7 @@ NAFS.register({
         "cool down faster",
         "heat up more slowly",
         "freeze faster"
-       ],
-       "a": 2
+       ]
       },
       {
        "skill": "Science",
@@ -473,7 +436,6 @@ NAFS.register({
         "90°",
         "140°"
        ],
-       "a": 1,
        "img": "ig9_m2_38"
       },
       {
@@ -484,8 +446,7 @@ NAFS.register({
         "from kinetic to electrical energy.",
         "from electrical to thermal energy.",
         "from radiant to electrical energy."
-       ],
-       "a": 1
+       ]
       },
       {
        "skill": "Science",
@@ -496,7 +457,6 @@ NAFS.register({
         "The daughter",
         "The son"
        ],
-       "a": 1,
        "img": "ig9_m2_40"
       },
       {
@@ -507,8 +467,7 @@ NAFS.register({
         "Passive transport",
         "Osmotic property",
         "Diffusion"
-       ],
-       "a": 0
+       ]
       },
       {
        "skill": "Science",
@@ -519,7 +478,6 @@ NAFS.register({
         "breaking down food and absorbing it.",
         "releasing stored energy from sugars within cells."
        ],
-       "a": 2,
        "img": "ig9_m2_42"
       },
       {
@@ -531,7 +489,6 @@ NAFS.register({
         "3",
         "4"
        ],
-       "a": 2,
        "img": "ig9_m2_43"
       },
       {
@@ -542,8 +499,7 @@ NAFS.register({
         "metamorphic rocks",
         "sedimentary rocks",
         "volcanic rocks"
-       ],
-       "a": 1
+       ]
       },
       {
        "skill": "Science",
@@ -554,7 +510,6 @@ NAFS.register({
         "It decreases then increases",
         "It increases then decreases"
        ],
-       "a": 1,
        "img": "ig9_m2_45"
       }
      ]

@@ -1,5 +1,5 @@
 /* بيانات ig3 — القسم العالمي (International) — نموذج ٢ الحقيقي من ملف PDF المرسل من الأستاذ سامي */
-/* مفاتيح الإجابة حُلّت اجتهادًا (الملف بلا مفتاح) — يُرجى مراجعتها من المعلم قبل الاعتماد النهائي، كما في النماذج العربية.
+/* مفاتيح الإجابة ليست في هذا الملف: هي في خادم Apps Script فقط (KEYS في Code.gs)، وحُلّت اجتهادًا — يُرجى مراجعتها من المعلم قبل الاعتماد النهائي.
    لإضافة نموذج جديد لاحقًا: أضف عنصرًا جديدًا داخل models بنفس البنية (id/title/sections)،
    أو استخدم NAFS.addModel("ig3", {...}) في نهاية الملف. الصور تُضمَّن كـ data URI في NAFS.img بالأسفل — لا ملفات إضافية. */
 NAFS.register({
@@ -26,8 +26,7 @@ NAFS.register({
         "comfortable",
         "acceptable",
         "beautiful"
-       ],
-       "a": 3
+       ]
       },
       {
        "skill": "Vocabulary",
@@ -37,8 +36,7 @@ NAFS.register({
         "Amal",
         "truthfulness",
         "promises"
-       ],
-       "a": 1
+       ]
       },
       {
        "skill": "Vocabulary",
@@ -48,8 +46,7 @@ NAFS.register({
         "A verb",
         "An adjective",
         "An adverb"
-       ],
-       "a": 0
+       ]
       },
       {
        "skill": "Vocabulary",
@@ -59,8 +56,7 @@ NAFS.register({
         "streams",
         "forest",
         "trees"
-       ],
-       "a": 2
+       ]
       },
       {
        "skill": "Vocabulary",
@@ -70,8 +66,7 @@ NAFS.register({
         "cooperation",
         "loyalty",
         "friendship"
-       ],
-       "a": 0
+       ]
       },
       {
        "p": "p1",
@@ -82,8 +77,7 @@ NAFS.register({
         "the necessity of having teachers to supervise activities.",
         "individual initiatives can bring positive change to the community.",
         "indicating that the school yard will be clean at the beginning of the second semester."
-       ],
-       "a": 2
+       ]
       },
       {
        "p": "p1",
@@ -94,8 +88,7 @@ NAFS.register({
         "encouraging the implementation of the idea.",
         "cleaning the yard herself.",
         "urging students to keep clean."
-       ],
-       "a": 1
+       ]
       },
       {
        "p": "p1",
@@ -106,8 +99,7 @@ NAFS.register({
         "1. Layan and her team were honored with a certificate of appreciation. 2. The team began designing posters and distributing bins. 3. Layan presented her idea to the supervising teacher. 4. Layan noticed the waste in the schoolyard.",
         "1. Layan noticed the waste in the schoolyard. 2. Layan and her team were honored with a certificate of appreciation. 3. The team began designing posters and distributing bins. 4. Layan presented her idea to the supervising teacher.",
         "1. Layan noticed the waste in the schoolyard. 2. Layan presented her idea to the supervising teacher. 3. The team began designing posters and distributing bins. 4. Layan and her team were honored with a certificate of appreciation."
-       ],
-       "a": 3
+       ]
       },
       {
        "p": "p1",
@@ -118,8 +110,7 @@ NAFS.register({
         "detail",
         "cause",
         "explanation"
-       ],
-       "a": 3
+       ]
       },
       {
        "p": "p1",
@@ -130,8 +121,7 @@ NAFS.register({
         "Lack of interest in cleanliness.",
         "Feeling sad.",
         "Trying to change mothers' thinking."
-       ],
-       "a": 0
+       ]
       },
       {
        "p": "p1",
@@ -142,8 +132,7 @@ NAFS.register({
         "Cleanliness",
         "Discipline",
         "Perseverance"
-       ],
-       "a": 3
+       ]
       },
       {
        "p": "p1",
@@ -154,8 +143,7 @@ NAFS.register({
         "Good, to increase attractiveness and make it easier to sort the trash.",
         "Not economically useful, because it increases the cost.",
         "Not important, because it is not related to increasing interest in cleanliness."
-       ],
-       "a": 1
+       ]
       },
       {
        "p": "p1",
@@ -166,8 +154,7 @@ NAFS.register({
         "clear",
         "numerous",
         "unfamiliar"
-       ],
-       "a": 1
+       ]
       },
       {
        "p": "p1",
@@ -178,8 +165,7 @@ NAFS.register({
         "the vice principal",
         "the teacher",
         "the mother"
-       ],
-       "a": 3
+       ]
       },
       {
        "p": "p1",
@@ -190,8 +176,7 @@ NAFS.register({
         "opposition",
         "support",
         "motivation"
-       ],
-       "a": 1
+       ]
       }
      ],
      "passages": {
@@ -214,8 +199,7 @@ NAFS.register({
         "887 < 985",
         "638 > 538",
         "386 > 638"
-       ],
-       "a": 3
+       ]
       },
       {
        "skill": "Mathematics",
@@ -226,7 +210,6 @@ NAFS.register({
         "2/5",
         "6/2"
        ],
-       "a": 0,
        "img": "ig3_m2_17"
       },
       {
@@ -237,8 +220,7 @@ NAFS.register({
         "298",
         "359",
         "459"
-       ],
-       "a": 3
+       ]
       },
       {
        "skill": "Mathematics",
@@ -248,8 +230,7 @@ NAFS.register({
         "50 riyals",
         "75 riyals",
         "100 riyals"
-       ],
-       "a": 1
+       ]
       },
       {
        "skill": "Mathematics",
@@ -259,8 +240,7 @@ NAFS.register({
         "20 pictures",
         "25 pictures",
         "30 pictures"
-       ],
-       "a": 1
+       ]
       },
       {
        "skill": "Mathematics",
@@ -270,8 +250,7 @@ NAFS.register({
         "8, 2",
         "9, 3",
         "8, 3"
-       ],
-       "a": 2
+       ]
       },
       {
        "skill": "Mathematics",
@@ -282,7 +261,6 @@ NAFS.register({
         "3",
         "4"
        ],
-       "a": 0,
        "img": "ig3_m2_22"
       },
       {
@@ -294,7 +272,6 @@ NAFS.register({
         "4582",
         "8425"
        ],
-       "a": 1,
        "img": "ig3_m2_23"
       },
       {
@@ -305,8 +282,7 @@ NAFS.register({
         "Identity Property",
         "Commutative",
         "Regrouping"
-       ],
-       "a": 2
+       ]
       },
       {
        "skill": "Mathematics",
@@ -317,7 +293,6 @@ NAFS.register({
         "",
         ""
        ],
-       "a": 2,
        "oi": [
         "ig3_m2_25a",
         "ig3_m2_25b",
@@ -334,7 +309,6 @@ NAFS.register({
         "",
         ""
        ],
-       "a": 1,
        "oi": [
         "ig3_m2_26a",
         "ig3_m2_26b",
@@ -350,8 +324,7 @@ NAFS.register({
         "15",
         "30",
         "45"
-       ],
-       "a": 3
+       ]
       },
       {
        "skill": "Mathematics",
@@ -361,8 +334,7 @@ NAFS.register({
         "6",
         "25",
         "50"
-       ],
-       "a": 2
+       ]
       },
       {
        "skill": "Mathematics",
@@ -372,8 +344,7 @@ NAFS.register({
         "30 g",
         "40 g",
         "60 g"
-       ],
-       "a": 1
+       ]
       },
       {
        "skill": "Mathematics",
@@ -384,7 +355,6 @@ NAFS.register({
         "6",
         "8"
        ],
-       "a": 2,
        "img": "ig3_m2_30"
       }
      ]

@@ -1,5 +1,5 @@
 /* بيانات ig6 — القسم العالمي (International) — نموذج ٢ الحقيقي من ملف PDF المرسل من الأستاذ سامي */
-/* مفاتيح الإجابة حُلّت اجتهادًا (الملف بلا مفتاح) — يُرجى مراجعتها من المعلم قبل الاعتماد النهائي، كما في النماذج العربية.
+/* مفاتيح الإجابة ليست في هذا الملف: هي في خادم Apps Script فقط (KEYS في Code.gs)، وحُلّت اجتهادًا — يُرجى مراجعتها من المعلم قبل الاعتماد النهائي.
    لإضافة نموذج جديد لاحقًا: أضف عنصرًا جديدًا داخل models بنفس البنية (id/title/sections)،
    أو استخدم NAFS.addModel("ig6", {...}) في نهاية الملف. الصور تُضمَّن كـ data URI في NAFS.img بالأسفل — لا ملفات إضافية. */
 NAFS.register({
@@ -26,8 +26,7 @@ NAFS.register({
         "speed",
         "continuity",
         "perseverance"
-       ],
-       "a": 2
+       ]
       },
       {
        "skill": "Vocabulary",
@@ -37,8 +36,7 @@ NAFS.register({
         "An alarm bell",
         "A turning point",
         "A moment of contemplation"
-       ],
-       "a": 0
+       ]
       },
       {
        "skill": "Vocabulary",
@@ -48,8 +46,7 @@ NAFS.register({
         "negligence",
         "dedication",
         "excess"
-       ],
-       "a": 1
+       ]
       },
       {
        "skill": "Vocabulary",
@@ -59,8 +56,7 @@ NAFS.register({
         "Digital Awareness",
         "Mathematical Awareness",
         "Critical Awareness"
-       ],
-       "a": 3
+       ]
       },
       {
        "p": "p1",
@@ -71,8 +67,7 @@ NAFS.register({
         "not mentioned",
         "according to the national occasions",
         "twice a year"
-       ],
-       "a": 0
+       ]
       },
       {
        "p": "p1",
@@ -83,8 +78,7 @@ NAFS.register({
         "Both indicate that the festival is held in Riyadh.",
         "Authenticity represents visual arts, while modernity represents theater.",
         "Authenticity represents heritage, while modernity represents the spirit of the age."
-       ],
-       "a": 3
+       ]
       },
       {
        "p": "p1",
@@ -95,8 +89,7 @@ NAFS.register({
         "Riyadh is considered the capital of creativity and culture.",
         "The festival also offers visitors the opportunity for direct interaction with arts and culture.",
         "The festival is held continually as a national platform."
-       ],
-       "a": 2
+       ]
       },
       {
        "p": "p1",
@@ -107,8 +100,7 @@ NAFS.register({
         "providing full support for the economic aspect",
         "support for inclusive artistic expression",
         "an approach that targets a specific age group"
-       ],
-       "a": 2
+       ]
       },
       {
        "p": "p1",
@@ -119,8 +111,7 @@ NAFS.register({
         "integrative",
         "disparate",
         "competitive"
-       ],
-       "a": 1
+       ]
       },
       {
        "p": "p1",
@@ -131,8 +122,7 @@ NAFS.register({
         "To enhance civilizational communication",
         "The festival hosts a variety of events",
         "A vibrant artistic masterpiece"
-       ],
-       "a": 3
+       ]
       },
       {
        "p": "p1",
@@ -143,8 +133,7 @@ NAFS.register({
         "are limited to an audience specialized in traditional arts",
         "do not represent the interests of younger generations who prefer digital entertainment",
         "lack effective community participation and are confined to observation"
-       ],
-       "a": 0
+       ]
       },
       {
        "p": "p1",
@@ -155,8 +144,7 @@ NAFS.register({
         "the concept of authenticity and modernity and cultural balance",
         "enhancing culture as a driver of development, supporting talented individuals, and building a society that takes pride in its heritage",
         "attracting cultural tourism and strengthening Riyadh's regional standing"
-       ],
-       "a": 2
+       ]
       },
       {
        "p": "p1",
@@ -167,8 +155,7 @@ NAFS.register({
         "Riyadh Festival for Culture and Arts",
         "Riyadh's Urban Civilization",
         "Foreign Cultures Festival"
-       ],
-       "a": 1
+       ]
       },
       {
        "p": "p1",
@@ -179,8 +166,7 @@ NAFS.register({
         "dedicating its events to visual art exhibitions",
         "distributing books without giving opportunities for creators",
         "increasing the quantity and quality of poetry evenings and literary seminars"
-       ],
-       "a": 3
+       ]
       },
       {
        "p": "p1",
@@ -191,8 +177,7 @@ NAFS.register({
         "disagree",
         "neutral",
         "reserved"
-       ],
-       "a": 0
+       ]
       }
      ],
      "passages": {
@@ -215,8 +200,7 @@ NAFS.register({
         "Mode",
         "Range",
         "Median"
-       ],
-       "a": 1
+       ]
       },
       {
        "skill": "Mathematics",
@@ -226,8 +210,7 @@ NAFS.register({
         "3",
         "6",
         "8"
-       ],
-       "a": 2
+       ]
       },
       {
        "skill": "Mathematics",
@@ -237,8 +220,7 @@ NAFS.register({
         "1/2 , 3/4 , 1/5 , 1/3",
         "1/5 , 1/3 , 1/2 , 3/4",
         "1/3 , 1/5 , 1/2 , 3/4"
-       ],
-       "a": 2
+       ]
       },
       {
        "skill": "Mathematics",
@@ -248,8 +230,7 @@ NAFS.register({
         "3.5 riyals",
         "2.5 riyals",
         "1.5 riyals"
-       ],
-       "a": 0
+       ]
       },
       {
        "skill": "Mathematics",
@@ -259,8 +240,7 @@ NAFS.register({
         "3",
         "4",
         "2"
-       ],
-       "a": 2
+       ]
       },
       {
        "skill": "Mathematics",
@@ -270,8 +250,7 @@ NAFS.register({
         "5/22",
         "2/11",
         "3/22"
-       ],
-       "a": 3
+       ]
       },
       {
        "skill": "Mathematics",
@@ -281,8 +260,7 @@ NAFS.register({
         "3",
         "4",
         "5"
-       ],
-       "a": 1
+       ]
       },
       {
        "skill": "Mathematics",
@@ -292,8 +270,7 @@ NAFS.register({
         "15/20",
         "17/20",
         "23/20"
-       ],
-       "a": 0
+       ]
       },
       {
        "skill": "Mathematics",
@@ -303,8 +280,7 @@ NAFS.register({
         "12.4",
         "12.5",
         "13"
-       ],
-       "a": 2
+       ]
       },
       {
        "skill": "Mathematics",
@@ -314,8 +290,7 @@ NAFS.register({
         "1/4",
         "1/5",
         "1/6"
-       ],
-       "a": 3
+       ]
       },
       {
        "skill": "Mathematics",
@@ -325,8 +300,7 @@ NAFS.register({
         "51",
         "61",
         "71"
-       ],
-       "a": 1
+       ]
       },
       {
        "skill": "Mathematics",
@@ -336,8 +310,7 @@ NAFS.register({
         "10/25",
         "4/20",
         "22/55"
-       ],
-       "a": 2
+       ]
       },
       {
        "skill": "Mathematics",
@@ -347,8 +320,7 @@ NAFS.register({
         "(5, 3)",
         "(3, 5)",
         "(0, 3)"
-       ],
-       "a": 1
+       ]
       },
       {
        "skill": "Mathematics",
@@ -358,8 +330,7 @@ NAFS.register({
         "8M",
         "16M",
         "32M"
-       ],
-       "a": 0
+       ]
       },
       {
        "skill": "Mathematics",
@@ -369,8 +340,7 @@ NAFS.register({
         "420",
         "560",
         "650"
-       ],
-       "a": 1
+       ]
       }
      ]
     },
@@ -387,8 +357,7 @@ NAFS.register({
         "Cells are the smallest part of a living organism",
         "Cells do not come from pre-existing cells",
         "Cells are the structural unit of all living organisms"
-       ],
-       "a": 2
+       ]
       },
       {
        "skill": "Science",
@@ -399,7 +368,6 @@ NAFS.register({
         "Oxygen",
         "Light energy"
        ],
-       "a": 1,
        "img": "ig6_m2_32"
       },
       {
@@ -410,8 +378,7 @@ NAFS.register({
         "instinct",
         "genes",
         "cell membrane"
-       ],
-       "a": 2
+       ]
       },
       {
        "skill": "Science",
@@ -422,7 +389,6 @@ NAFS.register({
         "3",
         "4"
        ],
-       "a": 1,
        "img": "ig6_m2_34"
       },
       {
@@ -433,8 +399,7 @@ NAFS.register({
         "Photosynthesis",
         "Osmosis",
         "Active transport"
-       ],
-       "a": 2
+       ]
       },
       {
        "skill": "Science",
@@ -444,8 +409,7 @@ NAFS.register({
         "Pollination",
         "Diffusion",
         "Transpiration"
-       ],
-       "a": 3
+       ]
       },
       {
        "skill": "Science",
@@ -455,8 +419,7 @@ NAFS.register({
         "instinctive",
         "acquired",
         "genetic"
-       ],
-       "a": 2
+       ]
       },
       {
        "skill": "Science",
@@ -467,7 +430,6 @@ NAFS.register({
         "Plant → Mouse → Rabbit → Falcon",
         "Plant → Mouse → Snake → Falcon"
        ],
-       "a": 3,
        "img": "ig6_m2_38"
       },
       {
@@ -478,8 +440,7 @@ NAFS.register({
         "veins",
         "scales",
         "swim bladder"
-       ],
-       "a": 0
+       ]
       },
       {
        "skill": "Science",
@@ -489,8 +450,7 @@ NAFS.register({
         "decomposers",
         "predators",
         "producers"
-       ],
-       "a": 0
+       ]
       },
       {
        "skill": "Science",
@@ -500,8 +460,7 @@ NAFS.register({
         "river",
         "swamp",
         "salt flat"
-       ],
-       "a": 0
+       ]
       },
       {
        "skill": "Science",
@@ -511,8 +470,7 @@ NAFS.register({
         "They absorb nutrients from the environment they live in.",
         "They carry out photosynthesis.",
         "They reproduce by seeds."
-       ],
-       "a": 1
+       ]
       },
       {
        "skill": "Science",
@@ -522,8 +480,7 @@ NAFS.register({
         "excretion",
         "respiration",
         "circulation"
-       ],
-       "a": 3
+       ]
       },
       {
        "skill": "Science",
@@ -534,7 +491,6 @@ NAFS.register({
         "vacuole",
         "nucleus"
        ],
-       "a": 3,
        "img": "ig6_m2_44"
       },
       {
@@ -545,8 +501,7 @@ NAFS.register({
         "support a huge number of plant and animal species.",
         "their leaves fall when winter approaches.",
         "they receive little rainfall."
-       ],
-       "a": 1
+       ]
       }
      ]
     }

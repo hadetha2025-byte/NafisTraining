@@ -77,6 +77,7 @@ window.NAFS_CONFIG = {
       "رقم الطالب غير مسجل": "This student ID is not registered.",
       "الاختبار مغلق حاليًا": "The exam is currently closed.",
       "استنفدت عدد المحاولات المسموح بها": "You have used all your allowed attempts.",
+      "هذا النموذج هو اختبار مفتوح حاليًا، والتدريب عليه مغلق حتى ينتهي الاختبار": "This model is the currently open exam; practice on it is locked until the exam ends.",
       "حدث خطأ": "Something went wrong. Please try again."
     };
     if (map[m]) return map[m];
@@ -208,6 +209,11 @@ if (document.body.getAttribute("data-grade")) {
       backHome: "🏠 العودة إلى الصفحة الرئيسية", printReport: "🖨 طباعة التقرير", reviewAnswers: "مراجعة الإجابات",
       fAll: "الكل", fOk: "الصحيحة", fNo: "الخاطئة وغير المجاب عنها",
       loadingQ: "جارٍ تحميل الأسئلة…", gradeMissing: "الصف غير موجود.",
+      checkingAnswer: "⏳ جارٍ التحقق من إجابتك…", checkFailed: "تعذر التحقق من الإجابة. تحقق من الإنترنت ثم اختر مرة أخرى.",
+      lockedModel: "🔒 هذا النموذج هو الاختبار المفتوح حاليًا، والتدريب عليه مغلق حتى ينتهي الاختبار.",
+      resultPending: "ستظهر نتيجتك بعد إرسال إجاباتك",
+      resultPendingBody: "إجاباتك محفوظة في جهازك، وسيتم تصحيحها في خادم المدرسة عند عودة الاتصال. لا تحذف بيانات المتصفح.",
+      gradingNow: "⏳ جارٍ تصحيح إجاباتك في خادم المدرسة…",
       titleSuffix: " – منصة نافس – مدارس أجيال الحديثة الأهلية"
     },
     en: {
@@ -264,6 +270,11 @@ if (document.body.getAttribute("data-grade")) {
       backHome: "🏠 Back to the home page", printReport: "🖨 Print report", reviewAnswers: "Review answers",
       fAll: "All", fOk: "Correct", fNo: "Incorrect & unanswered",
       loadingQ: "Loading questions…", gradeMissing: "Grade not found.",
+      checkingAnswer: "⏳ Checking your answer…", checkFailed: "Could not check your answer. Check your connection and choose again.",
+      lockedModel: "🔒 This model is the currently open exam; practice on it is locked until the exam ends.",
+      resultPending: "Your result will appear after your answers are sent",
+      resultPendingBody: "Your answers are saved on this device and will be graded on the school server when the connection returns. Do not clear your browser data.",
+      gradingNow: "⏳ Grading your answers on the school server…",
       titleSuffix: " – NAFS Platform – Ajyal Alhaditha Schools"
     }
   };
@@ -275,7 +286,7 @@ if (document.body.getAttribute("data-grade")) {
 
   var IMG = "assets/img/q/";
   var timerId = null, keyHandler = null;
-  var bankCache = null, infoCache = null;
+  var bankCache = null, infoCache = null, infoTried = false;
 
   /* ---------- أدوات ---------- */
   function settings() { return load("nafs:settings", { name: "", mode: "practice" }); }
@@ -316,7 +327,7 @@ if (document.body.getAttribute("data-grade")) {
     U.GRADE_SUBJECTS[GID].forEach(function (sub) {
       var qs = bankCache.filter(function (q) { return q.subject === sub; });
       if (qs.length) secs.push({ id: sub, title: EN ? (U.SUBJECTS_EN[sub] || sub) : U.SUBJECTS[sub], minutes: Math.max(10, Math.ceil(qs.length * 1.5)), questions: qs.map(function (q) {
-        return { t: esc(q.t), o: q.o.map(esc), a: q.a, skill: q.skill, img: q.img || undefined };
+        return { t: esc(q.t), o: q.o.map(esc), bid: q.id, skill: q.skill, img: q.img || undefined };
       }) });
     });
     return { id: "bank", title: t("bankTitle"), note: t("bankNote"), sections: secs };
@@ -327,10 +338,31 @@ if (document.body.getAttribute("data-grade")) {
     var c = load("nafs:info:" + GID, null, sessionStorage);
     if (c && Date.now() - c.at < 5 * 60 * 1000) { infoCache = c.data; bankCache = c.data.bank; return Promise.resolve(infoCache); }
     return U.api("gradeInfo", { grade: GID }).then(function (d) {
-      infoCache = d; bankCache = d.bank || [];
+      infoCache = d; bankCache = d.bank || []; infoTried = true;
       save("nafs:info:" + GID, { at: Date.now(), data: d }, sessionStorage);
       return d;
-    }).catch(function () { return null; });
+    }).catch(function () { infoTried = true; return null; });
+  }
+
+  /* النموذج المفتوح كاختبار حاليًا يُقفل في التدريب حتى لا تُجمع إجاباته أثناء الاختبار */
+  function lockedModelId() {
+    return infoCache && infoCache.exam && infoCache.exam.open ? infoCache.exam.model : null;
+  }
+  /* أقسام الإجابات للإرسال/التصحيح: حروف الإجابات فقط، دون أي درجة من المتصفح */
+  function answerSections(T, S) {
+    return T.sections.map(function (sec) {
+      var ans = "", ids = [];
+      T.items.forEach(function (x, i) {
+        if (x.sec === sec) {
+          var a = S.answers[i];
+          ans += a === undefined ? "-" : "ABCDE".charAt(a);
+          if (x.q.bid) ids.push(x.q.bid);
+        }
+      });
+      var out = { id: sec.id, title: sec.title, answers: ans };
+      if (ids.length) out.ids = ids;
+      return out;
+    });
   }
 
   /* ---------- إرسال النتائج (مع حفظ احتياطي عند انقطاع الإنترنت) ---------- */
@@ -380,14 +412,15 @@ if (document.body.getAttribute("data-grade")) {
   function renderTrain() {
     var st = settings();
     function sectionButtons(m) {
+      var locked = m.id !== "bank" && m.id === lockedModelId();
       var secs = m.sections.map(function (s) {
         var r = load("nafs:" + GID + ":" + m.id + ":" + s.id, null);
-        var badge = r && r.done ? '<span class="last-score">' + t("lastScore") + num(r.score) + "/" + num(s.questions.length) + "</span>" : r && Object.keys(r.answers || {}).length ? '<span class="last-score" style="background:#fff4dc;color:#8a5a00">' + t("incomplete") + '</span>' : "";
-        return '<button class="sec-btn" data-m="' + m.id + '" data-s="' + s.id + '"><span><b>' + s.title + '</b><br><span class="meta">' + num(s.questions.length) + t("questions") + num(s.minutes || 45) + t("minutes") + "</span></span>" + badge + "</button>";
+        var badge = r && r.done && r.score != null ? '<span class="last-score">' + t("lastScore") + num(r.score) + "/" + num(s.questions.length) + "</span>" : r && r.done ? '<span class="last-score" style="background:#fff4dc;color:#8a5a00">' + t("resultPending") + "</span>" : r && Object.keys(r.answers || {}).length ? '<span class="last-score" style="background:#fff4dc;color:#8a5a00">' + t("incomplete") + '</span>' : "";
+        return '<button class="sec-btn" data-m="' + m.id + '" data-s="' + s.id + '"' + (locked ? " disabled" : "") + '><span><b>' + s.title + '</b><br><span class="meta">' + num(s.questions.length) + t("questions") + num(s.minutes || 45) + t("minutes") + "</span></span>" + badge + "</button>";
       }).join("");
       var total = 0, mins = 0; m.sections.forEach(function (s) { total += s.questions.length; mins += s.minutes || 45; });
-      var full = m.sections.length > 1 ? '<button class="sec-btn full" data-m="' + m.id + '" data-s="all"><span><b>' + (m.id === "bank" ? t("allBank") : t("fullTest")) + '</b><br><span class="meta">' + num(total) + t("questions") + num(mins) + t("minutes") + '</span></span><span>' + (EN ? "▶" : "◀") + '</span></button>' : "";
-      return '<article class="model-card' + (m.id === "bank" ? " bank-card" : "") + '"><h3>' + m.title + "</h3>" + (m.note ? '<p class="note">' + m.note + "</p>" : "") + '<div class="sec-list">' + secs + full + "</div></article>";
+      var full = m.sections.length > 1 ? '<button class="sec-btn full" data-m="' + m.id + '" data-s="all"' + (locked ? " disabled" : "") + '><span><b>' + (m.id === "bank" ? t("allBank") : t("fullTest")) + '</b><br><span class="meta">' + num(total) + t("questions") + num(mins) + t("minutes") + '</span></span><span>' + (EN ? "▶" : "◀") + '</span></button>' : "";
+      return '<article class="model-card' + (m.id === "bank" ? " bank-card" : "") + '"><h3>' + m.title + "</h3>" + (m.note ? '<p class="note">' + m.note + "</p>" : "") + (locked ? '<p class="note locked-note">' + t("lockedModel") + "</p>" : "") + '<div class="sec-list">' + secs + full + "</div></article>";
     }
     function draw() {
       var bm = bankModel();
@@ -409,7 +442,7 @@ if (document.body.getAttribute("data-grade")) {
           var r = load(key, null);
           var go = function () { location.hash = "#/train/q/" + b.dataset.m + "/" + b.dataset.s; };
           if (r && r.done) {
-            U.modal(t("prevResultTitle"), t("prevScore", { score: num(r.score), total: num(r.total) }), [
+            U.modal(t("prevResultTitle"), r.score != null ? t("prevScore", { score: num(r.score), total: num(r.total) }) : t("resultPendingBody"), [
               { t: t("viewResult"), fn: function () { location.hash = "#/train/r/" + b.dataset.m + "/" + b.dataset.s; } },
               { t: t("newTraining"), cls: "btn-primary", fn: function () { localStorage.removeItem(key); go(); } }]);
           } else if (r && Object.keys(r.answers || {}).length) {
@@ -421,7 +454,7 @@ if (document.body.getAttribute("data-grade")) {
       });
     }
     draw();
-    if (!bankCache) loadInfo().then(function () { if (/^#\/train\/?$/.test(location.hash) && bankModel()) draw(); });
+    loadInfo().then(function () { if (/^#\/train\/?$/.test(location.hash)) draw(); });
   }
 
   /* ---------- الاختبار: دخول الطالب ---------- */
@@ -496,18 +529,43 @@ if (document.body.getAttribute("data-grade")) {
       resultHash: "#/train/r/" + mid + "/" + sid, switchHash: function (x) { return "#/train/q/" + mid + "/" + x; } };
   }
 
+  /* رادعات أثناء الاختبار والتدريب: منع القائمة اليمنى والنسخ والتحديد واختصارات أدوات المطور.
+     الحماية الحقيقية هي غياب المفاتيح عن المتصفح أصلًا؛ هذه مجرد طبقة إضافية. */
+  var guardHandlers = null;
+  function examGuard(on) {
+    if (on && !guardHandlers) {
+      var block = function (e) { e.preventDefault(); };
+      var keys = function (e) {
+        var k = String(e.key || "").toLowerCase();
+        if (k === "f12" || ((e.ctrlKey || e.metaKey) && e.shiftKey && (k === "i" || k === "j" || k === "c")) ||
+            ((e.ctrlKey || e.metaKey) && k === "u")) { e.preventDefault(); e.stopPropagation(); }
+      };
+      guardHandlers = { block: block, keys: keys };
+      ["contextmenu", "copy", "cut", "selectstart"].forEach(function (ev) { document.addEventListener(ev, block, true); });
+      document.addEventListener("keydown", keys, true);
+      document.body.classList.add("exam-lock");
+    } else if (!on && guardHandlers) {
+      ["contextmenu", "copy", "cut", "selectstart"].forEach(function (ev) { document.removeEventListener(ev, guardHandlers.block, true); });
+      document.removeEventListener("keydown", guardHandlers.keys, true);
+      guardHandlers = null;
+      document.body.classList.remove("exam-lock");
+    }
+  }
+
   /* ---------- شاشة الأسئلة (مطابقة لواجهة التدريب على نافس) ---------- */
   function renderQuiz(C) {
     var T = C.T, m = T.model;
     var st = settings();
     var S = load(C.key, null);
-    if (!S || S.done) S = { answers: {}, flags: [], cur: 0, elapsed: 0, mode: C.mode || st.mode, name: C.name || st.name, total: T.items.length, started: false, attemptId: U.uid() };
+    if (!S || S.done) S = { answers: {}, checks: {}, flags: [], cur: 0, elapsed: 0, mode: C.mode || st.mode, name: C.name || st.name, total: T.items.length, started: false, attemptId: U.uid() };
+    S.checks = S.checks || {};
     if (C.mode) S.mode = C.mode;
     var practice = S.mode === "practice";
     var view = S.started ? "q" : "intro";
-    var passageOpen = false, lastTick = Date.now();
+    var passageOpen = false, lastTick = Date.now(), checking = false;
 
     document.body.classList.add("exam-mode");
+    examGuard(true); /* الكليك يمين مقفول في الاختبار والتدريب معًا */
     function persist() { save(C.key, S); }
     function isAns(i) { return S.answers[i] !== undefined; }
     function isFlag(i) { return S.flags.indexOf(i) >= 0; }
@@ -562,20 +620,22 @@ if (document.body.getAttribute("data-grade")) {
       var it = T.items[S.cur], q = it.q, sec = it.sec;
       var passage = q.p && sec.passages ? sec.passages[q.p] : null;
       var chosen = S.answers[S.cur];
-      var locked = practice && chosen !== undefined;
+      var check = S.checks[S.cur];
+      var locked = practice && chosen !== undefined && !!check;
       var opts = q.o.map(function (o, i) {
         var cls = "xopt";
         if (chosen === i) cls += " sel";
-        if (locked) { if (i === q.a) cls += " ok"; else if (i === chosen) cls += " no"; }
+        if (locked) { if (i === check.a) cls += " ok"; else if (i === chosen) cls += " no"; }
         var content = q.oi && q.oi[i] ? img(q.oi[i], "", t("option") + LET[i]) + (o ? "<span>" + o + "</span>" : "") : "<span>" + fx(o) + "</span>";
-        return '<button class="' + cls + '" data-i="' + i + '"' + (locked ? " disabled" : "") + ' role="radio" aria-checked="' + (chosen === i) + '"><span class="lt">' + LET[i] + "</span>" + content + "</button>";
+        return '<button class="' + cls + '" data-i="' + i + '"' + (locked || checking ? " disabled" : "") + ' role="radio" aria-checked="' + (chosen === i) + '"><span class="lt">' + LET[i] + "</span>" + content + "</button>";
       }).join("");
       var fb = "";
-      if (locked) fb = chosen === q.a ? '<div class="feedback ok">' + t("correctFb") + '</div>' : '<div class="feedback bad">' + t("wrongFb") + LET[q.a] + ")</div>";
+      if (checking) fb = '<div class="feedback">' + t("checkingAnswer") + "</div>";
+      else if (locked) fb = check.correct ? '<div class="feedback ok">' + t("correctFb") + '</div>' : '<div class="feedback bad">' + t("wrongFb") + LET[check.a] + ")</div>";
       var flagged = isFlag(S.cur);
       var cells = T.items.map(function (x, i) {
         var c = "nb";
-        if (isAns(i)) c += practice ? (S.answers[i] === x.q.a ? " a" : " w") : " a";
+        if (isAns(i)) c += practice && S.checks[i] ? (S.checks[i].correct ? " a" : " w") : " a";
         if (isFlag(i)) c += " f";
         if (i === S.cur) c += " cur";
         return '<button class="' + c + '" data-go="' + i + '" title="' + x.sec.title + '" aria-label="' + t("question") + num(i + 1) + '">' + num(i + 1) + "</button>";
@@ -600,7 +660,29 @@ if (document.body.getAttribute("data-grade")) {
         '<button class="xbtn-main" id="end">' + t("finishExam") + '</button></aside>' +
         "</div></div>";
 
-      $all(".xopt", app).forEach(function (b) { b.onclick = function () { S.answers[S.cur] = +b.dataset.i; persist(); draw(); }; });
+      $all(".xopt", app).forEach(function (b) {
+        b.onclick = function () {
+          if (checking) return;
+          var idx = S.cur, chosenIdx = +b.dataset.i, item = T.items[idx];
+          S.answers[idx] = chosenIdx;
+          if (!practice) { persist(); draw(); return; }
+          /* التدريب الفوري: فحص الإجابة في الخادم (المفتاح لا يوجد في المتصفح) */
+          checking = true; persist(); draw();
+          var req = item.q.bid
+            ? U.api("checkAnswer", { grade: GID, bankId: item.q.bid, chosen: chosenIdx })
+            : U.api("checkAnswer", { grade: GID, model: m.id, section: item.sec.id, index: item.local - 1, chosen: chosenIdx });
+          req.then(function (r) {
+            checking = false;
+            S.checks[idx] = { a: r.a, correct: !!r.correct };
+            persist(); draw();
+          }).catch(function (e) {
+            checking = false;
+            delete S.answers[idx]; persist(); draw();
+            U.toast(/مغلق حتى ينتهي|locked until/.test(e.message) ? e.message : t("checkFailed"), true);
+            if (/مغلق حتى ينتهي|locked until/.test(e.message)) location.hash = "#/train";
+          });
+        };
+      });
       $all("[data-go]", app).forEach(function (b) { b.onclick = function () { S.cur = +b.dataset.go; persist(); draw(); window.scrollTo(0, 0); }; });
       $("#prev").onclick = function () { if (S.cur > 0) { S.cur--; persist(); draw(); window.scrollTo(0, 0); } };
       if ($("#next")) $("#next").onclick = function () { S.cur++; persist(); draw(); window.scrollTo(0, 0); };
@@ -624,22 +706,20 @@ if (document.body.getAttribute("data-grade")) {
     function finish() {
       stopTimer(); setKeys(null);
       document.body.classList.remove("exam-mode");
-      var score = 0; T.items.forEach(function (x, i) { if (S.answers[i] === x.q.a) score++; });
-      S.done = true; S.score = score; S.total = T.items.length; S.finishedAt = Date.now();
-      persist();
+      /* لا تصحيح في المتصفح: الدرجة تأتي من الخادم بعد الإرسال/التصحيح */
+      S.done = true; S.score = null; S.graded = null; S.total = T.items.length; S.finishedAt = Date.now();
       if (C.kind === "exam") {
         var st2 = C.s.student;
         S.payload = {
           attemptId: S.attemptId || U.uid(), studentId: st2.id, name: st2.name, grade: GID, type: "اختبار",
           model: m.id, modelTitle: C.titleText, minutes: Math.round(S.elapsed / 6) / 10,
-          sections: T.sections.map(function (sec) {
-            var c = 0, n = 0, ans = "";
-            T.items.forEach(function (x, i) { if (x.sec === sec) { n++; var a = S.answers[i]; if (a === x.q.a) c++; ans += a === undefined ? "-" : "ABCDE".charAt(a); } });
-            return { id: sec.id, title: sec.title, score: c, total: n, answers: ans };
-          })
+          sections: answerSections(T, S)
         };
-        S.sent = false; persist();
+        S.sent = false;
+      } else {
+        S.gradePayload = { grade: GID, model: m.id, sections: answerSections(T, S) };
       }
+      persist();
       location.hash = C.resultHash;
     }
 
@@ -678,24 +758,41 @@ if (document.body.getAttribute("data-grade")) {
     draw();
   }
 
-  /* ---------- النتيجة ---------- */
+  /* ---------- النتيجة: الدرجة والمراجعة من تصحيح الخادم فقط ---------- */
   function renderResult(C) {
     var T = C.T, m = T.model;
     var S = load(C.key, null);
     if (!S || !S.done) { location.hash = C.kind === "exam" ? "#/exam" : "#/train"; return; }
-    var total = T.items.length, score = 0;
-    T.items.forEach(function (x, i) { if (S.answers[i] === x.q.a) score++; });
-    var pct = Math.round(score / total * 100), lv = U.levelOf(pct, LANG);
-    var secScores = T.sections.map(function (s) {
-      var c = 0, n = 0; T.items.forEach(function (x, i) { if (x.sec === s) { n++; if (S.answers[i] === x.q.a) c++; } });
-      var p = Math.round(c / n * 100), l = U.levelOf(p, LANG);
-      return '<div class="sec-score"><b>' + s.title + "</b> — " + num(c) + t("of") + num(n) + ' <span class="level ' + l.cls + '" style="font-size:.8rem;padding:0 10px">' + l.t + '</span><div class="bar"><span style="width:' + p + '%"></span></div></div>';
-    }).join("");
+    S.checks = S.checks || {};
+    var total = T.items.length;
     var date = EN ? new Date(S.finishedAt || Date.now()).toLocaleDateString("en-GB", { year: "numeric", month: "long", day: "numeric" }) : num(new Date(S.finishedAt || Date.now()).toLocaleDateString("ar-SA-u-ca-islamic-umalqura", { year: "numeric", month: "long", day: "numeric" }));
     var mins = Math.round((S.elapsed || 0) / 60);
     var filter = "all";
     var isExam = C.kind === "exam";
-    var showReview = !isExam || C.s.exam.review;
+    var grading = false, gradeError = "";
+
+    function gradedSec(id) {
+      if (!S.graded || !S.graded.sections) return null;
+      return S.graded.sections.filter(function (g) { return g.id === id; })[0] || null;
+    }
+    /* حرف الإجابة الصحيحة لسؤال: من رد الخادم بعد التسليم، أو من فحص التدريب الفوري */
+    function correctIdx(x, i) {
+      var g = gradedSec(x.sec.id);
+      if (g && g.keys) { var a = "ABCDE".indexOf(g.keys.charAt(x.local - 1)); if (a >= 0) return a; }
+      return S.checks[i] ? S.checks[i].a : null;
+    }
+    function hasKeys() {
+      return !!(S.graded && S.graded.sections && S.graded.sections.some(function (g) { return g.keys; }));
+    }
+    function scoreInfo() {
+      if (S.graded) return { score: S.graded.score, total: S.graded.total, pct: S.graded.pct };
+      if (S.score != null) return { score: S.score, total: total, pct: Math.round(S.score / total * 100) };
+      return null;
+    }
+    function applyGraded(r) {
+      S.graded = r; S.score = r.score; S.total = r.total;
+      save(C.key, S);
+    }
 
     function sendBox() {
       if (!isExam) return "";
@@ -703,31 +800,54 @@ if (document.body.getAttribute("data-grade")) {
       return '<div class="send-box no-print" id="sendbox"><span id="sendmsg">' + t("sending") + '</span> <button class="btn btn-light btn-sm" id="resend" hidden>' + t("retry") + '</button></div>';
     }
     function trySend() {
-      if (!isExam || S.sent) return;
+      if (!isExam || S.sent || grading) return;
+      grading = true;
       var msg = $("#sendmsg"), btn = $("#resend");
       if (msg) msg.textContent = t("sending"); if (btn) btn.hidden = true;
-      submit(S.payload).then(function () {
-        S.sent = true; save(C.key, S);
-        var s = student(); if (s) { s.attempts = (s.attempts || 0) + 1; setStudent(s); }
-        var box = $("#sendbox"); if (box) { box.className = "send-box ok no-print"; box.innerHTML = t("sentOk"); }
+      submit(S.payload).then(function (r) {
+        grading = false;
+        S.sent = true;
+        if (r && r.sections) applyGraded(r); else save(C.key, S);
+        var s = student(); if (s && !(r && r.duplicate)) { s.attempts = (s.attempts || 0) + 1; setStudent(s); }
+        draw();
       }).catch(function (e) {
+        grading = false;
         var offline = /تعذر الاتصال|Could not connect/.test(e.message);
-        if (msg) msg.textContent = offline ? t("sendOffline") : "⚠ " + e.message;
-        if (btn) btn.hidden = !offline;
+        gradeError = offline ? "" : e.message;
+        draw();
+        var msg2 = $("#sendmsg"), btn2 = $("#resend");
+        if (msg2) msg2.textContent = offline ? t("sendOffline") : "⚠ " + e.message;
+        if (btn2) btn2.hidden = !offline;
+      });
+    }
+    function tryGrade() {
+      if (isExam || S.graded || grading) return;
+      if (!S.gradePayload) S.gradePayload = { grade: GID, model: m.id, sections: answerSections(T, S) };
+      grading = true; gradeError = ""; draw();
+      U.api("gradeAnswers", S.gradePayload).then(function (r) {
+        grading = false; applyGraded(r); draw();
+      }).catch(function (e) {
+        grading = false;
+        gradeError = /تعذر الاتصال|Could not connect/.test(e.message) ? "" : e.message;
+        draw();
       });
     }
 
     function reviewHTML() {
-      if (!showReview) return '<p class="panel">' + t("reviewLater") + '</p>';
+      if (isExam && S.graded && !hasKeys()) return '<p class="panel">' + t("reviewLater") + '</p>';
+      if (!hasKeys() && !Object.keys(S.checks).length) {
+        return '<p class="panel">' + (gradeError ? "⚠ " + esc(gradeError) : t("resultPendingBody")) +
+          ' <button class="btn btn-light btn-sm no-print" id="regrade">' + t("retry") + "</button></p>";
+      }
       var lastSec = null;
       return T.items.map(function (x, i) {
-        var a = S.answers[i], q = x.q;
-        var state = a === undefined ? "skip" : a === q.a ? "ok" : "no";
+        var a = S.answers[i], q = x.q, ca = correctIdx(x, i);
+        var state = a === undefined ? "skip" : ca === null ? "skip" : a === ca ? "ok" : "no";
         if (filter !== "all" && filter !== state && !(filter === "no" && state === "skip")) return "";
         var head = "";
         if (T.sections.length > 1 && x.sec !== lastSec) { head = '<h3 class="section-title">' + x.sec.title + "</h3>"; lastSec = x.sec; }
         var opts = q.o.map(function (o, j) {
-          var c = "opt"; if (j === q.a) c += " correct"; else if (j === a) c += " wrong";
+          var c = "opt"; if (j === ca) c += " correct"; else if (j === a) c += " wrong";
           var content = q.oi && q.oi[j] ? img(q.oi[j], "", t("option") + LET[j]) : "<span>" + fx(o) + "</span>";
           return '<div class="' + c + '"><span class="letter">' + LET[j] + "</span>" + content + "</div>";
         }).join("");
@@ -737,35 +857,53 @@ if (document.body.getAttribute("data-grade")) {
     }
 
     function draw() {
+      var info = scoreInfo();
+      var pct = info ? info.pct : 0, lv = U.levelOf(pct, LANG);
+      var secScores = T.sections.map(function (s) {
+        var g = gradedSec(s.id);
+        if (!g) return "";
+        var l = U.levelOf(g.pct, LANG);
+        return '<div class="sec-score"><b>' + s.title + "</b> — " + num(g.score) + t("of") + num(g.total) + ' <span class="level ' + l.cls + '" style="font-size:.8rem;padding:0 10px">' + l.t + '</span><div class="bar"><span style="width:' + g.pct + '%"></span></div></div>';
+      }).join("");
+      var hero = info
+        ? '<section class="result-hero"><div class="ring" style="--p:' + pct + '"><div><span><b>' + num(pct) + t("pctSign") + "</b><br><small>" + num(info.score) + t("of") + num(info.total) + "</small></span></div></div>" +
+          "<div><h2>" + (S.name ? esc(S.name) : t("studentResult")) + "</h2><div>" + G.title + " · " + esc(C.titleText) + " · " + T.title + '</div><span class="level ' + lv.cls + '">' + t("level") + lv.t + "</span>" +
+          '<div style="color:var(--muted);font-size:.9rem">' + date + t("timeTaken") + num(mins) + t("minutes") + " · " + (isExam ? t("modeExam") : S.mode === "practice" ? t("modePractice") : t("modeTimed")) + "</div></div>" +
+          '<img class="seal" src="emblem.jpg" alt=""></section>'
+        : '<section class="result-hero"><div class="ring" style="--p:0"><div><span><b>⏳</b></span></div></div>' +
+          "<div><h2>" + t("resultPending") + "</h2><div>" + G.title + " · " + esc(C.titleText) + " · " + T.title + "</div>" +
+          '<p style="color:var(--muted)">' + (grading ? t("gradingNow") : gradeError ? "⚠ " + esc(gradeError) : t("resultPendingBody")) + "</p></div>" +
+          '<img class="seal" src="emblem.jpg" alt=""></section>';
       var retry = isExam ? "" : '<button class="btn btn-primary" id="retry">' + t("retryTraining") + '</button>';
       app.innerHTML =
         '<div class="print-head"><img src="emblem.jpg" alt=""><div style="text-align:center"><b>' + t("schoolName") + '</b><br>' + t("reportTitle") + '</div><div style="text-align:' + (EN ? "right" : "left") + '">' + t("preparedBy2") + '<br><small>' + t("role") + '</small></div></div>' +
         '<nav class="crumbs no-print"><a href="' + HOME + '">' + t("home") + '</a> ' + (EN ? "›" : "◂") + ' <a href="#/">' + G.title + "</a> " + (EN ? "›" : "◂") + " " + t("result") + "</nav>" + sendBox() +
-        '<section class="result-hero"><div class="ring" style="--p:' + pct + '"><div><span><b>' + num(pct) + t("pctSign") + "</b><br><small>" + num(score) + t("of") + num(total) + "</small></span></div></div>" +
-        "<div><h2>" + (S.name ? esc(S.name) : t("studentResult")) + "</h2><div>" + G.title + " · " + esc(C.titleText) + " · " + T.title + '</div><span class="level ' + lv.cls + '">' + t("level") + '' + lv.t + "</span>" +
-        '<div style="color:var(--muted);font-size:.9rem">' + date + t("timeTaken") + num(mins) + t("minutes") + " · " + (isExam ? t("modeExam") : S.mode === "practice" ? t("modePractice") : t("modeTimed")) + "</div></div>" +
-        '<img class="seal" src="emblem.jpg" alt=""></section>' +
-        '<div class="sec-scores">' + secScores + "</div>" +
+        hero +
+        (secScores ? '<div class="sec-scores">' + secScores + "</div>" : "") +
         '<div class="nav-row no-print"><span style="display:flex;gap:8px;flex-wrap:wrap"><a class="btn btn-primary" href="' + HOME + '">' + t("backHome") + '</a><a class="btn btn-light" href="#/train">' + t("training") + '</a></span><span style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn btn-light" id="print">' + t("printReport") + '</button>' + retry + "</span></div>" +
-        '<h2 class="section-title">' + t("reviewAnswers") + '</h2>' + (showReview ? '<div class="filter-row">' +
+        '<h2 class="section-title">' + t("reviewAnswers") + '</h2>' + (hasKeys() || Object.keys(S.checks).length ? '<div class="filter-row">' +
         [["all", t("fAll")], ["ok", t("fOk")], ["no", t("fNo")]].map(function (p) { return '<button class="chip" data-f="' + p[0] + '" aria-pressed="' + (filter === p[0]) + '">' + p[1] + "</button>"; }).join("") +
         "</div>" : "") + reviewHTML() +
         '<div class="nav-row no-print" style="justify-content:center;margin-top:24px"><a class="btn btn-primary" href="' + HOME + '">' + t("backHome") + '</a></div>';
       $("#print").onclick = function () { window.print(); };
       if ($("#retry")) $("#retry").onclick = function () { localStorage.removeItem(C.key); location.hash = C.resultHash.replace("/r/", "/q/"); };
       if ($("#resend")) $("#resend").onclick = trySend;
+      if ($("#regrade")) $("#regrade").onclick = function () { if (isExam) trySend(); else tryGrade(); };
       $all(".chip").forEach(function (c) { c.onclick = function () { filter = c.dataset.f; draw(); }; });
     }
     draw();
-    trySend();
+    if (isExam) trySend(); else tryGrade();
+    window.addEventListener("online", function () { if (isExam) trySend(); else tryGrade(); });
   }
 
   /* ---------- التوجيه ---------- */
   function route() {
-    stopTimer(); setKeys(null); document.body.classList.remove("exam-mode");
+    stopTimer(); setKeys(null); document.body.classList.remove("exam-mode"); examGuard(false);
     var h = location.hash.replace(/^#\/?/, "").split("/");
     var C;
     if (h[0] === "train" && (h[1] === "q" || h[1] === "r") && h[3]) {
+      if (!infoCache && !infoTried && U.hasApi()) { app.innerHTML = '<p class="panel">' + t("loadingQ") + '</p>'; loadInfo().then(function () { route(); }); return; }
+      if (h[2] !== "bank" && h[2] === lockedModelId()) { U.toast(t("lockedModel"), true); location.hash = "#/train"; return; }
       if (h[2] === "bank" && !bankCache) { app.innerHTML = '<p class="panel">' + t("loadingQ") + '</p>'; loadInfo().then(function () { if (bankModel()) route(); else location.hash = "#/train"; }); return; }
       C = trainCtx(h[2], h[3]);
       if (!C) { location.hash = "#/train"; return; }
@@ -858,6 +996,16 @@ if (document.body.classList.contains("admin")) {
   function getResults(force) {
     if (cache.results && !force && Date.now() - cache.resultsAt < 30000) return Promise.resolve(cache.results);
     return api("results").then(function (d) { cache.results = d; cache.resultsAt = Date.now(); return d; });
+  }
+  /* مفاتيح قسم لتحليل الأسئلة: من الخادم بجلسة المعلم فقط، وتُحفظ في ذاكرة الجلسة */
+  function getKeys(gradeId, modelId, subjectId) {
+    cache.keys = cache.keys || {};
+    var k = gradeId + ":" + modelId + ":" + subjectId;
+    if (cache.keys[k]) return Promise.resolve(cache.keys[k]);
+    return api("getKeys", { grade: gradeId, model: modelId, section: subjectId }).then(function (d) {
+      cache.keys[k] = d.keys;
+      return d.keys;
+    });
   }
   function loadXLSX() {
     if (window.XLSX) return Promise.resolve(window.XLSX);
@@ -1039,10 +1187,13 @@ if (document.body.classList.contains("admin")) {
       }).join("");
       var clsHTML = Object.keys(byCls).length > 1 || RF.cls === "" ? '<div class="panel"><h2 class="ptitle">مقارنة الفصول</h2><div class="tbl-wrap"><table class="tbl"><thead><tr><th>الفصل</th><th>عدد الطلاب</th><th>متوسط النسبة</th><th>متقدم</th><th>متمكن</th><th>بحاجة إلى دعم</th></tr></thead><tbody>' + clsRows + "</tbody></table></div></div>" : "";
 
-      el.innerHTML = title + reportTools + filters + kpis + dist + clsHTML + itemAnalysis(list) + studentsTable(list) + missingHTML(missing);
-      bindFilters();
-      bindReportTools();
-      bindStudentsTable(list);
+      var drawReport = function (keysStr) {
+        el.innerHTML = title + reportTools + filters + kpis + dist + clsHTML + itemAnalysis(list, keysStr) + studentsTable(list) + missingHTML(missing);
+        bindFilters();
+        bindReportTools();
+        bindStudentsTable(list);
+      };
+      getKeys(RF.grade, RF.model, RF.subject).then(drawReport, function () { drawReport(null); });
     }).catch(function (e) { el.innerHTML = '<div class="panel form-error">' + esc(e.message) + "</div>"; });
 
 
@@ -1118,17 +1269,18 @@ if (document.body.classList.contains("admin")) {
   }
 
   /* تحليل الأسئلة: نسبة الإجابة الصحيحة لكل سؤال، والمهارات */
-  function itemAnalysis(list) {
+  function itemAnalysis(list, keysStr) {
     var gm = grade(RF.grade), m = gm && gm.models.find(function (x) { return x.id === RF.model; });
     var sec = m && m.sections.find(function (s) { return s.id === RF.subject; });
     if (!sec) return "";
+    if (!keysStr) return '<div class="panel"><h2 class="ptitle">تحليل الأسئلة</h2><p class="muted">تعذّر جلب مفتاح الإجابة من الخادم لتحليل الأسئلة. حدّث الصفحة أو راجع مشرف المنصة.</p></div>';
     var qs = sec.questions;
     var stats = qs.map(function (q, i) {
       var ok = 0, n = 0, wrong = {};
       list.forEach(function (x) {
         var c = (x.answers || "").charAt(i); if (!c) return;
         n++; var a = "ABCDE".indexOf(c);
-        if (a === q.a) ok++; else if (a >= 0) wrong[a] = (wrong[a] || 0) + 1;
+        if (a === "ABCDE".indexOf(keysStr.charAt(i))) ok++; else if (a >= 0) wrong[a] = (wrong[a] || 0) + 1;
       });
       var w = Object.keys(wrong).sort(function (a, b) { return wrong[b] - wrong[a]; })[0];
       return { i: i, q: q, n: n, p: n ? Math.round(ok / n * 100) : 0, wrong: w !== undefined ? +w : null, wn: w !== undefined ? wrong[w] : 0 };

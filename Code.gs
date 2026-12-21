@@ -21,6 +21,60 @@ var SUBJECTS = { reading: "القراءة", math: "الرياضيات", science:
 var GRADE_SUBJECTS = { g3: ["reading", "math"], g6: ["reading", "math", "science"], g9: ["reading", "math", "science"],
   ig3: ["reading", "math"], ig6: ["reading", "math", "science"], ig9: ["reading", "math", "science"] };
 var LETTERS = ["أ", "ب", "ج", "د"];
+
+/* ====================== مفاتيح الإجابة (سرية – في الخادم فقط) ======================
+   مفاتيح كل النماذج موجودة هنا فقط داخل Apps Script الخاص بالمدرسة، ولا توجد في
+   ملفات الموقع المنشورة على GitHub Pages (data-*.js تحتوي الأسئلة والخيارات فقط)،
+   فلا يستطيع الطالب الوصول إليها من «عرض مصدر الصفحة» أو أدوات المتصفح.
+   الصيغة: "الصف:النموذج:المادة": "حروف الإجابات الصحيحة بالترتيب" (A=الخيار الأول...).
+   عند إضافة نموذج جديد: أضف أسئلته في ملف data الخاص بالصف دون حقل a،
+   وأضف سطرًا هنا بمفتاحه، ثم أعد نشر Apps Script (Deploy ← New version). */
+var KEYS = {
+  "g3:m1:reading": "ACCBDCDCACBCBDC",
+  "g3:m1:math": "BDCCADCABDBBCBA",
+  "g3:m02:reading": "CAACBDAADCBABCADAADC",
+  "g3:m02:math": "CCCBCCCCBABCBABBBDBC",
+  "g3:m03:reading": "ACBACBCAABCBCACABC",
+  "g3:m03:math": "ABCDABCDABDACBBCCBAB",
+  "g3:m04:reading": "DABACBCDAA",
+  "g3:m04:math": "CABCDBDDBCBBBAABBCBBABBAC",
+  "g6:m01:reading": "BAABBCADACCBBCBDDBCBDAADD",
+  "g6:m01:math": "DCCDDDDCBBDABCBCABDDCCACA",
+  "g6:m01:science": "CCCDCCACAADCDBCCDCDBDABAACCCAA",
+  "g6:m02:reading": "ADCAAACBCACCCDADCBBBCDBAB",
+  "g6:m02:math": "CBCACCABDBADACDACBADDBBDD",
+  "g6:m02:science": "ADACCAAADCCCAAACCBADACCBCABADB",
+  "g6:m03:reading": "BACDDABCABABADACDBACBDBCD",
+  "g6:m03:math": "CAADDBBDBCCCDCCDBCACCADDB",
+  "g6:m03:science": "DADDABABABBADAABBCCAABDCCCABCA",
+  "g6:m04:reading": "BABBDAACBDDABADACABABDCDC",
+  "g6:m04:math": "ACDDACDCACBBDCBACBDBBCDAD",
+  "g6:m04:science": "BDDABCACCCACDACAABACCABAACCBAA",
+  "g6:m05:reading": "ADCAAACBCACCCDADCBBBCDBAB",
+  "g6:m05:math": "ABDBDCBBDADCDCCDCACAACDDC",
+  "g6:m05:science": "DCCAAABDADBCAABDACABBBCABBBACB",
+  "g9:m01:reading": "CABDBBCADDABCDCDDDADAACCDBCA",
+  "g9:m01:math": "DAACDCBBBCDCBCBBBBBBCDDBCACBBD",
+  "g9:m01:science": "BADDDCBBDADDDABBACACCBAACACCCC",
+  "g9:m02:reading": "BBDADCBAACACACBDBADCBCCCBDDC",
+  "g9:m02:math": "CDBDABDADCDDDBDADDCDDBCABDBBBD",
+  "g9:m02:science": "AACBACBBDBBAACACACCCDDACCACBAA",
+  "g9:m04:reading": "BDCACADBACBADCBADCCABDCCDDCA",
+  "g9:m04:math": "CCDDBCBDDDCDDADBCDAABBDCBABDAD",
+  "g9:m04:science": "CDABBBBDDCDBBBBBBABCABAABBAAAB",
+  "g9:m05:reading": "BBDADCBAACACACBDBADCBCCCBDDC",
+  "g9:m05:math": "CDBDABDADCDDDBDADDCDDBCABDBBBD",
+  "g9:m05:science": "CDACDAACACBDDBABCAABBABDDDCCBD",
+  "ig3:m2:reading": "DBACACBDDADBBDB",
+  "ig3:m2:math": "DADBBCABCCBDCBC",
+  "ig6:m2:reading": "CABDADCCBDACBDA",
+  "ig6:m2:math": "BCCACDBACDBCBAB",
+  "ig6:m2:science": "CBCBCDCDAAABDDB",
+  "ig9:m2:reading": "BDABCBBABBCBCDB",
+  "ig9:m2:math": "ACCDBBCDDABBCBA",
+  "ig9:m2:science": "DBAABCCBBBACCBB"
+};
+
 var SESSION_HOURS = 8;
 
 /* ====================== القائمة في الجدول ====================== */
@@ -121,32 +175,75 @@ var API = {
     return { exam: examConfig_(d.grade), bank: bankFor_(d.grade, true) };
   },
 
+  /* فحص إجابة واحدة في التدريب الفوري: يعيد صحة الإجابة وحرف الصحيحة لهذا السؤال فقط.
+     يُمنع لنموذج الاختبار المفتوح حاليًا حتى لا تُجمع إجاباته من التدريب أثناء الاختبار. */
+  checkAnswer: function (d) {
+    var chosen = parseInt(d.chosen, 10);
+    if (d.bankId) {
+      var q = bankFor_(d.grade || null, false).filter(function (x) { return x.id === d.bankId; })[0];
+      if (!q) throw new Error("السؤال غير موجود");
+      return { correct: chosen === q.a, a: q.a };
+    }
+    assertPracticeUnlocked_(d.grade, d.model);
+    var key = keyFor_(d.grade, d.model, d.section);
+    var idx = parseInt(d.index, 10);
+    if (!key || !(idx >= 0 && idx < key.length)) throw new Error("السؤال غير موجود");
+    var a = "ABCDE".indexOf(key.charAt(idx));
+    return { correct: chosen === a, a: a };
+  },
+
+  /* تصحيح تدريب منتهٍ (محاكاة بوقت أو تدريب فوري) دون حفظ نتيجة.
+     يُمنع لنموذج الاختبار المفتوح حاليًا. */
+  gradeAnswers: function (d) {
+    if (d.model !== "bank") assertPracticeUnlocked_(d.grade, d.model);
+    var secs = (d.sections || []).map(function (x) { return gradeSection_(d.grade, d.model, x, true); });
+    return gradedSummary_(secs);
+  },
+
+  /* مفاتيح قسم واحد لتحليل الأسئلة في تقارير المعلمين (جلسة معلم/مشرف وصلاحية على المادة) */
+  getKeys: function (d, token) {
+    var u = auth_(token);
+    if (!can_(u, d.grade, d.section)) throw new Error("ليست لديك صلاحية على هذا الصف أو المادة");
+    var key = keyFor_(d.grade, d.model, d.section);
+    if (!key) throw new Error("مفتاح إجابة هذا النموذج غير موجود في الخادم");
+    return { keys: key };
+  },
+
+  /* تسليم الاختبار: التصحيح في الخادم من KEYS، وتُتجاهل أي درجة مرسلة من المتصفح.
+     تُعاد الدرجات، وحروف الإجابات الصحيحة فقط إذا كانت مراجعة الإجابات مفعّلة. */
   submitResult: function (d) {
     var s = findStudent_(d.studentId);
     if (!s && d.type === "اختبار") throw new Error("رقم الطالب غير مسجل");
+    var grade = s ? s.grade : d.grade;
+    var cfg = d.type === "اختبار" ? examConfig_(grade) : null;
+    var includeKeys = d.type !== "اختبار" || !cfg || cfg.review;
     var lock = LockService.getScriptLock(); lock.waitLock(20000);
     try {
       var sh = sheet_("results");
       if (d.attemptId) {
         var ids = sh.getLastRow() > 1 ? sh.getRange(2, 1, sh.getLastRow() - 1, 1).getDisplayValues() : [];
-        for (var i = 0; i < ids.length; i++) if (ids[i][0] === d.attemptId) return { duplicate: true };
+        for (var i = 0; i < ids.length; i++) if (ids[i][0] === d.attemptId) {
+          var dupSecs = (d.sections || []).map(function (x) { return gradeSection_(grade, d.model, x, includeKeys); });
+          var dup = gradedSummary_(dupSecs); dup.duplicate = true; dup.saved = 0;
+          return dup;
+        }
       }
       if (d.type === "اختبار") {
-        var cfg = examConfig_(s.grade);
         if (!cfg.open) throw new Error("الاختبار مغلق حاليًا");
         if (cfg.attempts && attemptsOf_(s.id, s.grade, d.model, "اختبار") >= cfg.attempts) throw new Error("استنفدت عدد المحاولات المسموح بها");
       }
       var name = s ? s.name : String(d.name || "").slice(0, 80);
       var cls = s ? s.cls : "";
-      var grade = s ? s.grade : d.grade;
-      var rows = (d.sections || []).map(function (x) {
-        var pct = x.total ? Math.round(x.score / x.total * 100) : 0;
+      var graded = (d.sections || []).map(function (x) { return gradeSection_(grade, d.model, x, includeKeys); });
+      var rows = graded.map(function (g, i) {
+        var x = d.sections[i];
         return [d.attemptId || Utilities.getUuid(), now_(), s ? s.id : "", name, GRADES[grade] || grade, cls, d.modelTitle || d.model,
-          SUBJECTS[x.id] || x.title || x.id, d.type || "اختبار", x.score, x.total, pct, level_(pct), Math.round((d.minutes || 0) * 10) / 10,
-          String(x.answers || ""), grade, d.model, x.id];
+          SUBJECTS[x.id] || x.title || x.id, d.type || "اختبار", g.score, g.total, g.pct, g.level, Math.round((d.minutes || 0) * 10) / 10,
+          g.answers, grade, d.model, x.id];
       });
       if (rows.length) sh.getRange(sh.getLastRow() + 1, 1, rows.length, rows[0].length).setValues(rows);
-      return { saved: rows.length };
+      var out = gradedSummary_(graded); out.saved = rows.length;
+      return out;
     } finally { lock.releaseLock(); }
   },
 
@@ -491,9 +588,55 @@ function bankFor_(grade, publishedOnly) {
     while (o.length > 2 && !o[o.length - 1]) o.pop();
     return { row: i + 2, id: r[0], grade: r[1], subject: r[2], skill: r[3], t: r[4], o: o, a: Math.max(0, (function (v) { var i = LETTERS.indexOf(v); return i >= 0 ? i : "ABCD".indexOf(v.toUpperCase()); })(String(r[9]).trim())), img: r[10], author: r[11], date: r[12], hidden: r[13] === "مخفي" };
   }).filter(function (q) { return q.id && q.t && (!grade || q.grade === grade) && (!publishedOnly || !q.hidden); }).map(function (q) {
-    if (publishedOnly) { delete q.row; delete q.author; }
+    if (publishedOnly) { delete q.row; delete q.author; delete q.a; }
     return q;
   });
+}
+
+/* ====================== التصحيح في الخادم ====================== */
+function keyFor_(grade, model, section) {
+  return KEYS[grade + ":" + model + ":" + section] || null;
+}
+function assertPracticeUnlocked_(grade, model) {
+  var cfg = examConfig_(grade);
+  if (cfg.open && cfg.model && cfg.model === model) {
+    throw new Error("هذا النموذج هو اختبار مفتوح حاليًا، والتدريب عليه مغلق حتى ينتهي الاختبار");
+  }
+}
+function normAnswers_(answers, total) {
+  var a = String(answers || "").toUpperCase(), out = "";
+  for (var i = 0; i < total; i++) {
+    var c = a.charAt(i);
+    out += "ABCDE".indexOf(c) >= 0 ? c : "-";
+  }
+  return out;
+}
+/* تصحيح قسم واحد: من KEYS للنماذج، أو من ورقة بنك الأسئلة لأسئلة البنك (x.ids) */
+function gradeSection_(grade, model, x, includeKeys) {
+  var key;
+  if (model === "bank") {
+    var byId = {};
+    bankFor_(grade, false).forEach(function (q) { byId[q.id] = q; });
+    key = (x.ids || []).map(function (id) {
+      var q = byId[id];
+      return q ? "ABCDE".charAt(q.a) : "-";
+    }).join("");
+  } else {
+    key = keyFor_(grade, model, x.id);
+    if (!key) throw new Error("مفتاح إجابة هذا النموذج غير موجود في الخادم. راجع مشرف المنصة.");
+  }
+  var answers = normAnswers_(x.answers, key.length), score = 0;
+  for (var i = 0; i < key.length; i++) if (answers.charAt(i) === key.charAt(i)) score++;
+  var pct = key.length ? Math.round(score / key.length * 100) : 0;
+  var out = { id: x.id, score: score, total: key.length, pct: pct, level: level_(pct), answers: answers };
+  if (includeKeys) out.keys = key;
+  return out;
+}
+function gradedSummary_(secs) {
+  var score = 0, total = 0;
+  secs.forEach(function (g) { score += g.score; total += g.total; });
+  var pct = total ? Math.round(score / total * 100) : 0;
+  return { sections: secs, score: score, total: total, pct: pct, level: level_(pct) };
 }
 function imageFolder_() {
   var id = getSetting_("imagesFolder");
