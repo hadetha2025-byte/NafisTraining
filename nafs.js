@@ -259,14 +259,16 @@ window.NAFS_CONFIG = {
       "رقم الطالب غير مسجل في المنصة. راجع معلمك.": "This student ID is not registered on the platform. Please check with your teacher.",
       "رقم الطالب غير مسجل": "This student ID is not registered.",
       "الاختبار مغلق حاليًا": "The exam is currently closed.",
-      "هذا الطالب له رقم سري. اكتب الرقم السري المكوّن من ٤ أرقام الذي أعطاك إياه المعلم.": "This student has a PIN. Enter the 4-digit PIN your teacher gave you.",
+      "اكتب الرقم السري المكوّن من ٤ أرقام الذي أعطاك إياه المعلم.": "Enter the 4-digit PIN your teacher gave you.",
+      "لم يُفعَّل الرقم السري لهذا الطالب بعد، راجع معلمك.": "Your PIN has not been activated yet, see your teacher.",
       "الرقم السري غير صحيح. تأكد منه ثم حاول مرة أخرى، أو راجع معلمك.": "Incorrect PIN. Check it and try again, or ask your teacher.",
       "استنفدت عدد المحاولات المسموح بها": "You have used all your allowed attempts.",
       "هذا النموذج هو اختبار مفتوح حاليًا، والتدريب عليه مغلق حتى ينتهي الاختبار": "This model is the currently open exam; practice on it is locked until the exam ends.",
       "تدريب بنك الأسئلة لهذه المادة مغلق حتى ينتهي الاختبار المفتوح حاليًا": "Question-bank practice for this subject is locked until the currently open exam ends.",
       "إنشاء الاختبارات وتعديلها للمشرف العام فقط": "Creating and editing exams is restricted to the general supervisor.",
-      "التدريب متاح لطلاب مدارس أجيال الحديثة المسجلين فقط. سجّل دخولك برقم الطالب للمتابعة.": "Practice is available to registered Ajyal Alhaditha Schools students only. Sign in with your student ID to continue.",
-      "حدث خطأ": "Something went wrong. Please try again."
+      "التدريب متاح لطلاب مدارس أجيال الحديثة المسجلين فقط. سجّل دخولك برقم الطالب ورقمك السري للمتابعة.": "Practice is available to registered Ajyal Alhaditha Schools students only. Sign in with your student ID and PIN to continue.",
+      "حدث خطأ": "Something went wrong. Please try again.",
+      "بيانات الدخول غير صحيحة. تأكد من اسم المستخدم أو رقم الطالب، ومن كلمة المرور أو الرقم السري.": "Incorrect login details. Check your username or student ID, and your password or PIN."
     };
     if (map[m]) return map[m];
     var g = m.match(/^هذا الرقم مسجل في (.+)، افتح صفحة صفك( وقسمك)?\.$/);
@@ -300,6 +302,164 @@ window.NAFS_CONFIG = {
     return "https://wa.me/" + p + "?text=" + encodeURIComponent(text);
   };
   U.siteBase = function () { return location.href.replace(/[#?].*$/, "").replace(/[^\/]*$/, ""); };
+
+
+  /* ---------- الدخول الموحّد وشريط الحساب أعلى كل الصفحات ----------
+     مكان واحد لدخول المشرف والمعلم والطالب (login.html وزر أعلى الصفحة):
+     الخادم يحدد نوع الحساب ويوجّه كل واحد لمكانه. شريط أعلى الترويسة في
+     كل الصفحات يعرض من المسجل وزر «تسجيل الخروج» الذي يلغي جلستي الموظف
+     والطالب محليًا وفي الخادم معًا، فلا تعود جلسة المشرف تلقائيًا. */
+  U.roleText = function (u, en) {
+    if (!u) return "";
+    if (u.role === "admin") return en ? "General supervisor" : "مشرف عام";
+    if (u.role === "supervisor") {
+      var secs = (Array.isArray(u.scope) ? u.scope : String(u.scope || "").split(","))
+        .filter(function (x) { return U.SECTIONS[x]; })
+        .map(function (x) { return U.SECTIONS[x]; }).join(en ? ", " : "، ");
+      return (en ? "Section supervisor" : "مشرف قسم") + (secs ? ": " + secs : "");
+    }
+    return en ? "Teacher" : "معلم";
+  };
+  U.authInfo = function () {
+    var info = { staff: null, student: null };
+    try {
+      var tok = localStorage.getItem("nafs:token") || "";
+      var me = U.load("nafs:me", null);
+      if (tok && me) info.staff = { token: tok, user: me };
+    } catch (e) { }
+    try {
+      var st = U.load("nafs:student", null, sessionStorage);
+      if (st && st.student && st.studentToken) info.student = st;
+    } catch (e) { }
+    return info;
+  };
+  U.clearAuthLocal = function () {
+    try { localStorage.removeItem("nafs:token"); localStorage.removeItem("nafs:me"); } catch (e) { }
+    try {
+      sessionStorage.removeItem("nafs:student");
+      Object.keys(sessionStorage).filter(function (k) { return k.indexOf("nafs:info:") === 0; })
+        .forEach(function (k) { sessionStorage.removeItem(k); });
+    } catch (e) { }
+  };
+  /* خروج كامل: مسح محلي فوري (حتى لا تُستعاد الجلسة) + إلغاء في الخادم، ثم البوابة */
+  U.logoutAll = function (target) {
+    var info = U.authInfo();
+    U.clearAuthLocal();
+    var done = function () { location.href = target || "index.html"; };
+    if (!U.hasApi() || (!info.staff && !info.student)) { done(); return; }
+    var req = U.api("unifiedLogout",
+      { studentToken: info.student ? info.student.studentToken : "" },
+      info.staff ? info.staff.token : "").catch(function () { });
+    Promise.race([req, new Promise(function (r) { setTimeout(r, 2500); })]).then(done, done);
+  };
+  U.renderAuthBar = function () {
+    var header = document.querySelector(".site-header");
+    if (!header || document.querySelector(".auth-top")) return;
+    /* زر الدخول القديم في الترويسة يُستبدل بشريط الحساب الموحّد */
+    U.$all(".staff-top", header).forEach(function (a) { a.remove(); });
+    var en = U.lang() === "en";
+    var info = U.authInfo();
+    var bar = document.createElement("div");
+    bar.className = "auth-top no-print";
+    if (!info.staff && !info.student) {
+      bar.innerHTML = '<a class="staff-top" href="login.html">🔐 ' +
+        (en ? "Login" : "تسجيل الدخول") + '</a>';
+    } else {
+      var chips = "";
+      if (info.staff) {
+        chips += '<span class="auth-who">👤 <b>' + U.esc(info.staff.user.name || info.staff.user.username) +
+          '</b><small>' + U.esc(U.roleText(info.staff.user, en)) + '</small></span>' +
+          (document.body.classList.contains("admin") ? "" :
+            '<a class="auth-link" href="admin.html">' + (en ? "My panel" : "لوحتي") + '</a>');
+      }
+      if (info.student) {
+        var g = info.student.student.grade;
+        chips += '<span class="auth-who">🎓 <b>' + U.esc(info.student.student.name) + '</b><small>' +
+          U.esc(en && U.isIntl(g) ? (U.GRADES[g] || g) : (U.GRADE_SHORT[g] || U.GRADES[g] || g)) + '</small></span>' +
+          '<a class="auth-link" href="' + U.gradePage(g) + '#/">' + (en ? "My page" : "صفحتي") + '</a>';
+      }
+      bar.innerHTML = chips + '<button type="button" class="auth-out" id="auth-logout">↩ ' +
+        (en ? "Logout" : "تسجيل الخروج") + '</button>';
+    }
+    var credit = header.querySelector(".header-credit");
+    if (credit) header.insertBefore(bar, credit); else header.appendChild(bar);
+    var out = bar.querySelector("#auth-logout");
+    if (out) out.onclick = function () { out.disabled = true; U.logoutAll("index.html"); };
+  };
+  /* نموذج الدخول الموحّد: يُستخدم في login.html وفي لوحة المشرف */
+  U.unifiedLoginForm = function (el, opts) {
+    opts = opts || {};
+    var en = U.lang() === "en";
+    var L = en ? {
+      title: "Login", lead: "One login for supervisors, teachers and students. The platform will take you to your place.",
+      id: "Username / Student ID", idPh: "Staff username, or student ID",
+      secret: "Password / PIN", secretPh: "Staff password, or student PIN",
+      hint: "The PIN is mandatory for every student. If your teacher has not given you a PIN yet, ask your teacher.",
+      go: "Login", checking: "Checking…",
+      notLinked: "The platform is not linked to the school Google Sheet yet."
+    } : {
+      title: "تسجيل الدخول", lead: "دخول واحد للمشرف والمعلم والطالب، والمنصة تدخل كل واحد بحسب حسابه إلى مكانه.",
+      id: "اسم المستخدم / رقم الطالب", idPh: "اسم مستخدم المشرف أو المعلم، أو رقم الطالب",
+      secret: "كلمة المرور / الرقم السري", secretPh: "كلمة مرور المشرف أو المعلم، أو الرقم السري للطالب",
+      hint: "الرقم السري إلزامي لكل طالب. إن لم يعطك المعلم رقمًا سريًا بعد، راجع معلمك.",
+      go: "دخول", checking: "جارٍ التحقق…",
+      notLinked: "لم يتم ربط المنصة بجدول Google بعد. راجع مشرف المنصة."
+    };
+    if (!U.hasApi()) {
+      el.innerHTML = '<div class="login-box panel"><img src="emblem.jpg" class="login-logo" alt=""><h2>' +
+        L.title + '</h2><p>' + L.notLinked + '</p></div>';
+      return;
+    }
+    el.innerHTML = '<div class="login-box panel"><img src="emblem.jpg" class="login-logo" alt=""><h2>🔐 ' +
+      L.title + '</h2><p class="muted">' + L.lead + '</p>' +
+      '<form id="uf"><div class="field"><label for="uid">' + L.id + '</label>' +
+      '<input id="uid" autocomplete="username" dir="ltr" required placeholder="' + L.idPh + '"></div>' +
+      '<div class="field"><label for="usecret">' + L.secret + '</label>' +
+      '<input id="usecret" type="password" autocomplete="current-password" dir="ltr" required placeholder="' + L.secretPh + '">' +
+      '<small class="muted">' + L.hint + '</small></div>' +
+      '<p class="form-error" id="uerr" hidden></p>' +
+      '<button class="btn btn-primary btn-block" id="ugo">' + L.go + '</button></form></div>';
+    el.querySelector("#uf").onsubmit = function (e) {
+      e.preventDefault();
+      var btn = el.querySelector("#ugo");
+      btn.disabled = true; btn.textContent = L.checking;
+      U.api("unifiedLogin", {
+        id: U.latin(el.querySelector("#uid").value.trim()),
+        secret: el.querySelector("#usecret").value
+      }).then(function (d) {
+        /* جلسة واحدة فقط في كل مرة: دخول جديد يلغي أي جلسة سابقة من النوع الآخر */
+        U.clearAuthLocal();
+        if (d.type === "staff") {
+          try {
+            localStorage.setItem("nafs:token", d.token);
+            U.save("nafs:me", d.user);
+          } catch (err) { }
+          if (opts.onStaff) opts.onStaff(d);
+          else location.href = "admin.html#/" + (d.user.role === "teacher" ? "reports" : "home");
+        } else {
+          try { U.save("nafs:student", d, sessionStorage); } catch (err) { }
+          if (opts.onStudent) opts.onStudent(d);
+          else location.href = U.gradePage(d.student.grade) + "#/";
+        }
+      }).catch(function (er) {
+        btn.disabled = false; btn.textContent = L.go;
+        var box = el.querySelector("#uerr");
+        box.hidden = false; box.textContent = er.message;
+      });
+    };
+  };
+  U.initAuth = function () {
+    U.renderAuthBar();
+    if (document.body.classList.contains("login-page")) {
+      var info = U.authInfo();
+      var app = document.getElementById("app");
+      if (info.staff) { location.replace("admin.html#/" + (info.staff.user.role === "teacher" ? "reports" : "home")); return; }
+      if (info.student) { location.replace(U.gradePage(info.student.student.grade) + "#/"); return; }
+      if (app) U.unifiedLoginForm(app);
+    }
+  };
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", U.initAuth);
+  else U.initAuth();
 
   window.NU = U;
 })();
@@ -387,9 +547,9 @@ if (document.body.getAttribute("data-grade")) {
       viewResult: "عرض النتيجة", newTraining: "تدريب جديد", incompleteTitle: "تدريب غير مكتمل",
       incompleteBody: "لديك إجابات محفوظة. هل تريد المتابعة من حيث توقفت؟", startOver: "البدء من جديد", resume: "متابعة",
       examUnavailable: "الاختبار غير متاح حاليًا", notLinked: "لم يتم ربط المنصة بجدول بيانات المدرسة بعد. راجع معلمك.", goTraining: "الذهاب إلى التدريب",
-      studentLogin: "دخول الطالب إلى الاختبار", trainLogin: "دخول الطالب إلى التدريب", trainOnly: "🔒 التدريب متاح لطلاب مدارس أجيال الحديثة المسجلين فقط. سجّل دخولك برقم الطالب (والرقم السري إن أعطاك المعلم رقمًا سريًا) لبدء التدريب.", sessionExpired: "انتهت جلستك، سجّل دخولك مرة أخرى للمتابعة.", logout: "تسجيل الخروج", loginHint: "اكتب رقمك كما سجّلته المدرسة (رقم الهوية أو رقم الطالب).",
+      studentLogin: "دخول الطالب إلى الاختبار", trainLogin: "دخول الطالب إلى التدريب", trainOnly: "🔒 التدريب متاح لطلاب مدارس أجيال الحديثة المسجلين فقط. سجّل دخولك برقم الطالب ورقمك السري لبدء التدريب.", sessionExpired: "انتهت جلستك، سجّل دخولك مرة أخرى للمتابعة.", logout: "تسجيل الخروج", loginHint: "اكتب رقمك كما سجّلته المدرسة (رقم الهوية أو رقم الطالب).",
       studentId: "رقم الطالب", idPh: "مثال: ١١٢٣٤٥٦٧٨٩", login: "دخول", checking: "جارٍ التحقق…",
-      studentPin: "الرقم السري (إن أعطاك المعلم رقمًا سريًا)", pinPh: "٤ أرقام", pinHint: "اتركه فارغًا إذا لم يعطك المعلم رقمًا سريًا.",
+      studentPin: "الرقم السري", pinPh: "٤ أرقام", pinHint: "الرقم السري إلزامي لكل طالب، وهو الذي أعطاك إياه المعلم. إن لم يكن لديك رقم سري، راجع معلمك.",
       reviewLockedOpen: "🔒 تُعرض مراجعة الإجابات الصحيحة بعد إغلاق الاختبار. عد إلى هذه الصفحة بعد أن يغلق المشرف الاختبار لعرضها.",
       viewMyResult: "عرض نتيجتي ومراجعة الإجابات", startNewAttempt: "بدء محاولة جديدة",
       shuffleNote: "ترتيب الأسئلة والخيارات مختلف لكل طالب.",
@@ -455,9 +615,9 @@ if (document.body.getAttribute("data-grade")) {
       viewResult: "View result", newTraining: "New practice", incompleteTitle: "Unfinished practice",
       incompleteBody: "You have saved answers. Continue where you left off?", startOver: "Start over", resume: "Continue",
       examUnavailable: "The exam is not available right now", notLinked: "The platform is not linked to the school database yet. Check with your teacher.", goTraining: "Go to practice",
-      studentLogin: "Student exam login", trainLogin: "Student practice login", trainOnly: "🔒 Practice is available to registered Ajyal Alhaditha Schools students only. Sign in with your student ID (and PIN if your teacher gave you one) to start practicing.", sessionExpired: "Your session has expired. Sign in again to continue.", logout: "Sign out", loginHint: "Enter your ID exactly as registered by the school (national ID or student number).",
+      studentLogin: "Student exam login", trainLogin: "Student practice login", trainOnly: "🔒 Practice is available to registered Ajyal Alhaditha Schools students only. Sign in with your student ID and PIN to start practicing.", sessionExpired: "Your session has expired. Sign in again to continue.", logout: "Sign out", loginHint: "Enter your ID exactly as registered by the school (national ID or student number).",
       studentId: "Student ID", idPh: "Example: 1123456789", login: "Sign in", checking: "Checking…",
-      studentPin: "PIN (if your teacher gave you one)", pinPh: "4 digits", pinHint: "Leave it empty if your teacher did not give you a PIN.",
+      studentPin: "PIN", pinPh: "4 digits", pinHint: "The PIN is mandatory for every student; it is the one your teacher gave you. If you do not have a PIN, see your teacher.",
       reviewLockedOpen: "🔒 The correct-answer review opens after the exam closes. Come back to this page after the supervisor closes the exam to view it.",
       viewMyResult: "View my result & answer review", startNewAttempt: "Start a new attempt",
       shuffleNote: "Question and option order is different for each student.",
@@ -767,7 +927,7 @@ if (document.body.getAttribute("data-grade")) {
         '<h2 class="section-title">' + G.title + t("chooseModel") + "</h2>" +
         (bankLockedSubjects().length ? '<div class="notice">' + t("lockedBank") + bankLockedSubjects().map(function (x) { return EN ? (U.SUBJECTS_EN[x] || x) : (U.SUBJECTS[x] || x); }).join(EN ? ", " : "، ") + "</div>" : "") +
         '<div class="models">' + (bm ? sectionButtons(bm) : "") + G.models.map(sectionButtons).join("") + "</div>";
-      if ($("#tout")) $("#tout").onclick = function () { clearStudent(); renderTrainLogin(); };
+      if ($("#tout")) $("#tout").onclick = function () { U.logoutAll("index.html"); };
       $all(".mode-switch button").forEach(function (b) {
         b.onclick = function () { st = settings(); st.mode = b.dataset.mode; setSettings(st); $all(".mode-switch button").forEach(function (x) { x.setAttribute("aria-pressed", x === b); }); };
       });
@@ -807,7 +967,7 @@ if (document.body.getAttribute("data-grade")) {
       (notice ? '<p class="form-error">' + esc(notice) + '</p>' : "") +
       '<p class="muted">' + t("loginHint") + '</p>' +
       '<form id="f"><div class="field"><label for="sid">' + t("studentId") + '</label><input id="sid" inputmode="numeric" autocomplete="off" required placeholder="' + t("idPh") + '"></div>' +
-      '<div class="field"><label for="spin">' + t("studentPin") + '</label><input id="spin" inputmode="numeric" autocomplete="off" maxlength="4" placeholder="' + t("pinPh") + '"><small class="muted">' + t("pinHint") + '</small></div>' +
+      '<div class="field"><label for="spin">' + t("studentPin") + '</label><input id="spin" inputmode="numeric" autocomplete="off" maxlength="4" required placeholder="' + t("pinPh") + '"><small class="muted">' + t("pinHint") + '</small></div>' +
       '<p class="form-error" id="err" hidden></p><button class="btn btn-primary btn-block" id="go">' + t("login") + '</button></form></div>';
     $("#f").onsubmit = function (e) {
       e.preventDefault();
@@ -816,6 +976,7 @@ if (document.body.getAttribute("data-grade")) {
       var btn = $("#go"); btn.disabled = true; btn.textContent = t("checking");
       U.api("studentLogin", { id: id, grade: GID, pin: U.latin($("#spin").value).replace(/\D/g, "") }).then(function (d) {
         setStudent(d);
+        var bar = document.querySelector(".auth-top"); if (bar) bar.remove(); U.renderAuthBar();
         infoCache = null; bankCache = null; infoTried = false;
         sessionStorage.removeItem("nafs:info:" + GID);
         var st2 = settings(); st2.name = d.student.name; setSettings(st2);
@@ -863,7 +1024,7 @@ if (document.body.getAttribute("data-grade")) {
     app.innerHTML = header(t("exam")) +
       '<div class="login-box panel wide"><div class="who"><span class="avatar">' + esc(st.name.charAt(0)) + "</span><div><b>" + esc(st.name) + "</b><small>" + G.title + (st.cls ? t("classLabel") + esc(num(st.cls)) : "") + t("idLabel") + '<span class="no-digits" dir="ltr">' + esc(st.id) + "</span>" + '</small></div><button class="btn btn-light btn-sm" id="out">' + t("notMe") + '</button></div>' +
       body + "</div>";
-    $("#out").onclick = function () { clearStudent(); renderExamLogin(); };
+    $("#out").onclick = function () { U.logoutAll("index.html"); };
     function startExam() {
       if (!isBank) { location.hash = "#/exam/q"; return; }
       var cur = load(examKey(s), null);
@@ -1459,10 +1620,15 @@ if (document.body.classList.contains("admin")) {
   }
   function fail(e) { U.toast(e.message || String(e), true); }
   function logout(expired) {
-    if (TOKEN && !expired) U.api("logout", {}, TOKEN).catch(function () { });
-    TOKEN = ""; ME = null; cache = {};
-    localStorage.removeItem("nafs:token"); localStorage.removeItem("nafs:me");
-    location.hash = "#/"; renderLogin();
+    if (expired) {
+      /* جلسة منتهية: مسح جلستي الموظف والطالب وعرض الدخول الموحّد دون مغادرة اللوحة */
+      TOKEN = ""; ME = null; U.clearAuthLocal();
+      location.hash = "#/"; renderLogin(); U.renderAuthBar();
+      return;
+    }
+    /* خروج يدوي: إلغاء الجلستين محليًا وفي الخادم والعودة للبوابة مسجلًا خروجه،
+       حتى يستطيع الدخول بعدها بحساب طالب دون أن تعود جلسة المشرف */
+    U.logoutAll("index.html");
   }
   function isSuper() { return ME && ME.role === "admin"; }
   function isSupervisor() { return ME && ME.role === "supervisor"; }
@@ -1559,24 +1725,14 @@ if (document.body.classList.contains("admin")) {
   /* ---------- الدخول ---------- */
   function renderLogin() {
     document.body.classList.remove("has-dash");
-    if (!U.hasApi()) {
-      app.innerHTML = '<div class="login-box panel"><img src="emblem.jpg" class="login-logo" alt=""><h2>لم يتم ربط المنصة بعد</h2><p>لتفعيل لوحة المعلمين والمشرف يجب ربط المنصة بجدول Google. اتبع خطوات «ربط المنصة بجدول Google» في ملف README.md، ثم ضع رابط الخادم في الملف <code>nafs.js</code>.</p><a class="btn btn-light" href="index.html">العودة إلى الرئيسية</a></div>';
-      return;
-    }
-    app.innerHTML = '<div class="login-box panel"><img src="emblem.jpg" class="login-logo" alt=""><h2>دخول المعلمين والمشرف</h2>' +
-      '<form id="f"><div class="field"><label for="u">اسم المستخدم</label><input id="u" autocomplete="username" dir="ltr" required></div>' +
-      '<div class="field"><label for="p">كلمة المرور</label><input id="p" type="password" autocomplete="current-password" dir="ltr" required></div>' +
-      '<p class="form-error" id="err" hidden></p><button class="btn btn-primary btn-block" id="go">دخول</button></form>' +
-      '<p class="muted small">نسيت كلمة المرور؟ تواصل مع مشرف المنصة لإعادة تعيينها.</p></div>';
-    $("#f").onsubmit = function (e) {
-      e.preventDefault();
-      var btn = $("#go"); busy(btn, true, "جارٍ الدخول…");
-      U.api("login", { username: U.latin($("#u").value.trim()), password: $("#p").value }).then(function (d) {
+    U.unifiedLoginForm(app, {
+      onStaff: function (d) {
         TOKEN = d.token; ME = d.user;
-        localStorage.setItem("nafs:token", TOKEN); U.save("nafs:me", ME);
         location.hash = "#/" + (isAdmin() ? "home" : "reports"); route();
-      }).catch(function (er) { busy(btn, false); var el = $("#err"); el.hidden = false; el.textContent = er.message; });
-    };
+        var bar = document.querySelector(".auth-top"); if (bar) bar.remove();
+        U.renderAuthBar();
+      }
+    });
   }
 
   /* ---------- الهيكل ---------- */
@@ -1629,8 +1785,10 @@ if (document.body.classList.contains("admin")) {
       var last = res.slice(-8).reverse().map(function (x) {
         return "<tr><td>" + esc(x.name) + "</td><td>" + U.GRADE_SHORT[x.grade] + "</td><td>" + (U.SUBJECTS[x.subject] || x.subject) + "</td><td>" + ar(x.score) + "/" + ar(x.total) + '</td><td><span class="level ' + U.levelOf(x.pct).cls + ' sm">' + x.level + "</span></td><td>" + ar(x.date) + "</td></tr>";
       }).join("");
+      var noPin = st.filter(function (s) { return !s.hasPin; }).length;
       el.innerHTML = '<h1 class="dtitle">' + (isSupervisor() ? "لوحة مشرف القسم" : "لوحة المشرف") + "</h1>" +
         (isSupervisor() ? '<p class="muted">أقسامك: <b>' + esc(sectionText(ME.scope)) + "</b> — تظهر لك بياناتها فقط.</p>" : "") +
+        (noPin ? '<div class="notice bad" style="margin:12px 0">⚠ يوجد <b>' + ar(noPin) + '</b> طالبًا بلا رقم سري في نطاقك، والرقم السري إلزامي فلن يستطيعوا الدخول. <a href="#/students">اذهب إلى الطلاب لتوليد أرقامهم السرية</a>.</div>' : "") +
         '<div class="kpis"><div class="kpi"><small>الطلاب المسجلون</small><b>' + ar(st.length) + '</b></div><div class="kpi"><small>المعلمون</small><b>' + ar(users.filter(function (u) { return u.role === "teacher"; }).length) + '</b></div><div class="kpi"><small>نتائج مسجلة</small><b>' + ar(res.length) + "</b></div></div>" +
         cards +
         '<div class="panel"><h2 class="ptitle">آخر النتائج</h2>' + (last ? '<div class="tbl-wrap"><table class="tbl"><thead><tr><th>الطالب</th><th>الصف</th><th>المادة</th><th>الدرجة</th><th>المستوى</th><th>التاريخ</th></tr></thead><tbody>' + last + "</tbody></table></div>" : '<p class="muted">لا توجد نتائج بعد.</p>') + "</div>" +
@@ -1923,18 +2081,21 @@ if (document.body.classList.contains("admin")) {
       var list = st.filter(function (s) { return (!SF.grade || s.grade === SF.grade) && (!SF.cls || s.cls === SF.cls) && (!SF.q || (s.name + " " + s.id).indexOf(SF.q) >= 0); });
       var classes = {}; st.forEach(function (s) { if ((!SF.grade || s.grade === SF.grade) && s.cls) classes[s.cls] = 1; });
       var counts = gs.map(function (g) { return '<span class="pill">' + U.GRADE_SHORT[g] + ": <b>" + ar(st.filter(function (s) { return s.grade === g; }).length) + "</b></span>"; }).join("");
+      var noPinAll = st.filter(function (s) { return !s.hasPin; }).length;
       el.innerHTML = '<h1 class="dtitle">الطلاب</h1>' +
         (isAdmin() ? '<div class="add-ways"><button class="way" id="addOne"><span>➕</span><b>إضافة طالب</b><small>من خلال المنصة</small></button><button class="way" id="addFile"><span>📄</span><b>رفع ملف إكسل</b><small>xlsx أو csv</small></button><button class="way" id="addPaste"><span>📋</span><b>نسخ ولصق</b><small>من إكسل أو جوجل شيت</small></button>' + (isSuper() ? '<button class="way" id="addSheet"><span>🟩</span><b>داخل جدول جوجل</b><small>الكتابة في ورقة «الطلاب»</small></button>' : "") + "</div>" : "") +
         '<div class="panel"><div class="ptitle-row"><div class="chips">' + counts + '</div><span>' + (isAdmin() ? '<button class="btn btn-primary btn-sm" id="genpins">🔑 توليد أرقام سرية للمعروضين</button> ' : "") + '<button class="btn btn-light btn-sm" id="srefresh">⟳ تحديث</button> <button class="btn btn-light btn-sm" id="sexport">⬇ تصدير</button></span></div>' +
-        (isAdmin() ? '<p class="muted small">الرقم السري (٤ أرقام) اختياري: من يُفعَّل له لا يدخل الاختبار إلا برقمه ورقمه السري. صفِّ بالصف/الفصل أولًا ثم ولّد الأرقام، واطبع القائمة أو صدّرها فور ظهورها لأنها لا تظهر مرة أخرى.</p>' : "") +
+        (isAdmin() && noPinAll ? '<div class="notice bad" style="margin:10px 0">⚠ يوجد <b>' + ar(noPinAll) + '</b> طالبًا بلا رقم سري في نطاقك' + (isSupervisor() ? " (أقسامك فقط)" : "") + '، والرقم السري إلزامي لكل طالب فلن يستطيعوا دخول الاختبار أو التدريب قبل تفعيله. <button class="btn btn-primary btn-sm" id="genallpins">🔑 توليد أرقام سرية لكل من ليس له رقم</button></div>' : "") +
+        (isAdmin() && !noPinAll && st.length ? '<div class="notice ok" style="margin:10px 0">✔ كل الطلاب في نطاقك لديهم رقم سري مفعّل.</div>' : "") +
+        (isAdmin() ? '<p class="muted small">الرقم السري (٤ أرقام) إلزامي لكل طالب: لا يدخل الاختبار ولا التدريب إلا برقمه ورقمه السري، ولا يمكن إلغاؤه (يُعاد تعيينه برقم جديد عند الحاجة). اطبع قائمة الأرقام أو صدّرها فور توليدها لأنها لا تظهر مرة أخرى، ووزّعها على الطلاب بطاقات.</p>' : "") +
         '<div class="filters"><div class="field"><label>الصف</label><select id="sg">' + opt("", "جميع الصفوف", SF.grade) + gradeOptions(gs, SF.grade) + "</select></div>" +
         '<div class="field"><label>الفصل</label><select id="sc">' + opt("", "جميع الفصول", SF.cls) + Object.keys(classes).sort().map(function (c) { return opt(c, ar(c), SF.cls); }).join("") + "</select></div>" +
         '<div class="field grow"><label>بحث</label><input id="sq" class="inp" value="' + esc(SF.q) + '" placeholder="الاسم أو الرقم"></div></div>' +
         '<p class="muted small">المعروض: ' + ar(list.length) + " طالبًا</p>" +
         '<div class="tbl-wrap"><table class="tbl"><thead><tr>' + (isAdmin() ? '<th><input type="checkbox" id="sall" aria-label="تحديد الكل"></th>' : "") + "<th>رقم الطالب</th><th>اسم الطالب</th><th>الصف</th><th>الفصل</th><th>جوال ولي الأمر</th><th>الرقم السري</th>" + (isAdmin() ? "<th></th>" : "") + "</tr></thead><tbody>" +
         list.slice(0, 500).map(function (s) {
-          return "<tr>" + (isAdmin() ? '<td><input type="checkbox" class="schk" value="' + esc(s.id) + '"></td>' : "") + "<td class=\"no-digits\" dir=\"ltr\">" + esc(s.id) + "</td><td>" + esc(s.name) + "</td><td>" + (U.GRADE_SHORT[s.grade] || esc(s.grade)) + "</td><td>" + ar(esc(s.cls)) + "</td><td dir=\"ltr\">" + esc(s.phone) + "</td><td>" + (s.hasPin ? "🔒 مفعّل" : "—") + "</td>" +
-            (isAdmin() ? '<td style="white-space:nowrap"><button class="btn btn-light btn-xs" data-edit="' + esc(s.id) + '">تعديل</button> <button class="btn btn-light btn-xs" data-pin="' + esc(s.id) + '" title="إنشاء/إعادة تعيين الرقم السري">🔑</button>' + (s.hasPin ? ' <button class="btn btn-light btn-xs danger" data-pinclear="' + esc(s.id) + '" title="إلغاء الرقم السري">إلغاء</button>' : "") + "</td>" : "") + "</tr>";
+          return "<tr>" + (isAdmin() ? '<td><input type="checkbox" class="schk" value="' + esc(s.id) + '"></td>' : "") + "<td class=\"no-digits\" dir=\"ltr\">" + esc(s.id) + "</td><td>" + esc(s.name) + "</td><td>" + (U.GRADE_SHORT[s.grade] || esc(s.grade)) + "</td><td>" + ar(esc(s.cls)) + "</td><td dir=\"ltr\">" + esc(s.phone) + "</td><td>" + (s.hasPin ? "🔒 مفعّل" : '<span class="form-error">⚠ بلا رقم سري</span>') + "</td>" +
+            (isAdmin() ? '<td style="white-space:nowrap"><button class="btn btn-light btn-xs" data-edit="' + esc(s.id) + '">تعديل</button> <button class="btn btn-light btn-xs" data-pin="' + esc(s.id) + '" title="إنشاء/إعادة تعيين الرقم السري">🔑</button>' + "</td>" : "") + "</tr>";
         }).join("") + "</tbody></table></div>" + (list.length > 500 ? '<p class="muted small">يُعرض أول ٥٠٠ طالب، استخدم البحث أو التصفية.</p>' : "") +
         (isAdmin() ? '<button class="btn btn-light btn-sm danger" id="sdel" disabled>🗑 حذف المحدد</button>' : "") + "</div>";
       $("#sg").onchange = function () { SF.grade = this.value; SF.cls = ""; renderStudents(); };
@@ -1992,11 +2153,19 @@ if (document.body.classList.contains("admin")) {
       $all("[data-pin]").forEach(function (b) { b.onclick = function () {
         api("resetPin", { id: b.dataset.pin }).then(function (r) { cache.students = null; showPins([r], "الرقم السري للطالب"); renderStudents(); }).catch(fail);
       }; });
-      $all("[data-pinclear]").forEach(function (b) { b.onclick = function () {
-        U.modal("إلغاء الرقم السري", "سيدخل الطالب بعدها برقمه فقط دون رقم سري. هل أنت متأكد؟", [{ t: "إلغاء" }, { t: "إلغاء الرقم السري", cls: "btn-primary", fn: function () {
-          api("clearPin", { id: b.dataset.pinclear }).then(function () { cache.students = null; U.toast("تم إلغاء الرقم السري"); renderStudents(); }).catch(fail);
-        } }]);
-      }; });
+      if ($("#genallpins")) $("#genallpins").onclick = function () {
+        U.modal("توليد أرقام سرية لكل من ليس له رقم", "<p>سيُولَّد رقم سري (٤ أرقام) لـ <b>" + ar(noPinAll) + "</b> طالبًا بلا رقم سري في نطاقك" + (isSupervisor() ? " (أقسامك فقط)" : " (كل الأقسام)") + "، دون المساس بأرقام من لديهم رقم بالفعل.</p><p class=\"form-error\">تظهر الأرقام مرة واحدة فقط، فاطبع القائمة أو صدّرها فور ظهورها ووزّعها بطاقات على الطلاب.</p>",
+          [{ t: "إلغاء" }, { t: "توليد للجميع", cls: "btn-primary", fn: function (back) {
+            var btn = $(".actions .btn-primary", back); busy(btn, true, "جارٍ التوليد…");
+            api("generatePins", { onlyMissing: true }).then(function (r) {
+              back.remove(); cache.students = null;
+              if (!r.pins.length) { U.toast("كل الطلاب لديهم أرقام سرية بالفعل"); renderStudents(); return; }
+              showPins(r.pins, "الأرقام السرية الجديدة (" + ar(r.pins.length) + ")");
+              renderStudents();
+            }).catch(function (e) { busy(btn, false); fail(e); });
+            return false;
+          } }]);
+      };
     }).catch(function (e) { el.innerHTML = '<div class="panel form-error">' + esc(e.message) + "</div>"; });
   }
 
@@ -2008,14 +2177,14 @@ if (document.body.classList.contains("admin")) {
       '<div class="field"><label>الصف</label><select id="f_grade">' + gradeOptions(myGrades(), s.grade) + "</select></div>" +
       '<div class="field"><label>الفصل</label><input id="f_cls" value="' + esc(s.cls || "") + '" placeholder="مثال: ١ أو أ"></div>' +
       '<div class="field"><label>جوال ولي الأمر (اختياري)</label><input id="f_phone" inputmode="tel" dir="ltr" value="' + esc(s.phone || "") + '" placeholder="05xxxxxxxx"></div></div>' +
-      (isNew ? '<label class="check"><input type="checkbox" id="f_more" checked> إضافة طالب آخر بعد الحفظ</label>' : ""),
+      (isNew ? '<p class="notice">⚠ الطالب الجديد يحتاج توليد رقم سري من قائمة الطلاب قبل أول دخول، فالرقم السري إلزامي.</p><label class="check"><input type="checkbox" id="f_more" checked> إضافة طالب آخر بعد الحفظ</label>' : ""),
       [{ t: "إلغاء" }, { t: "حفظ", cls: "btn-primary", fn: function (back) {
         var d = { id: U.latin($("#f_id", back).value.trim()), name: $("#f_name", back).value.trim(), grade: $("#f_grade", back).value, cls: U.latin($("#f_cls", back).value.trim()), phone: $("#f_phone", back).value };
         if (!d.id || !d.name) { U.toast("اكتب رقم الطالب واسمه", true); return false; }
         if (isNew && cache.students && cache.students.some(function (x) { return x.id === d.id; })) { U.toast("رقم الطالب مسجل من قبل", true); return false; }
         var btn = $(".actions .btn-primary", back); busy(btn, true);
-        api("saveStudents", { students: [d] }).then(function () {
-          cache.students = null; U.toast("تم حفظ " + d.name);
+        api("saveStudents", { students: [d] }).then(function (r) {
+          cache.students = null; U.toast("تم حفظ " + d.name + (r && r.needsPin ? " — ولّد له رقمًا سريًا قبل دخوله" : ""));
           back.remove();
           var more = $("#f_more", back) && $("#f_more", back).checked;
           SF.grade = d.grade;
@@ -2087,20 +2256,20 @@ if (document.body.classList.contains("admin")) {
     var existing = {}; (cache.students || []).forEach(function (s) { existing[s.id] = 1; });
     var upd = ok.filter(function (s) { return existing[s.id]; }).length;
     U.modal(title || "مراجعة البيانات قبل الحفظ",
-      '<p>جاهز للحفظ: <b>' + ar(ok.length) + "</b> طالبًا (" + ar(ok.length - upd) + " جديد، " + ar(upd) + " تحديث لبيانات موجودة)" + (bad ? '<br><span class="form-error">سيتم تجاهل ' + ar(bad) + " صفًا لنقص الرقم أو الاسم أو الصف" + (isSupervisor() ? " أو لأنه خارج أقسامك" : "") + ".</span>" : "") + "</p>" +
+      '<p>جاهز للحفظ: <b>' + ar(ok.length) + "</b> طالبًا (" + ar(ok.length - upd) + " جديد، " + ar(upd) + " تحديث لبيانات موجودة)" + (ok.length - upd ? '<br><span class="form-error">⚠ الطلاب الجدد يحتاجون توليد أرقام سرية قبل أول دخول، فالرقم السري إلزامي لكل طالب.</span>' : "") + (bad ? '<br><span class="form-error">سيتم تجاهل ' + ar(bad) + " صفًا لنقص الرقم أو الاسم أو الصف" + (isSupervisor() ? " أو لأنه خارج أقسامك" : "") + ".</span>" : "") + "</p>" +
       '<div class="tbl-wrap" style="max-height:300px"><table class="tbl mini"><thead><tr><th>الرقم</th><th>الاسم</th><th>الصف</th><th>الفصل</th><th>الجوال</th></tr></thead><tbody>' +
       students.slice(0, 50).map(function (s) { var b = !(s.id && s.name && s.grade && myGrades().indexOf(s.grade) >= 0); return '<tr class="' + (b ? "bad" : "") + '"><td class="no-digits" dir="ltr">' + esc(s.id) + "</td><td>" + esc(s.name) + "</td><td>" + (U.GRADE_SHORT[s.grade] || '<span class="form-error">؟</span>') + "</td><td>" + ar(esc(s.cls)) + "</td><td>" + esc(s.phone) + "</td></tr>"; }).join("") +
       "</tbody></table></div>" + (students.length > 50 ? '<p class="muted small">يُعرض أول ٥٠ صفًا.</p>' : ""),
       [{ t: "إلغاء" }, { t: "حفظ " + ar(ok.length) + " طالبًا", cls: "btn-primary", fn: function (back) {
         if (!ok.length) return false;
         var btn = $(".actions .btn-primary", back); busy(btn, true);
-        var chunks = [], tot = { added: 0, updated: 0 };
+        var chunks = [], tot = { added: 0, updated: 0, needsPin: 0 };
         for (var i = 0; i < ok.length; i += 300) chunks.push(ok.slice(i, i + 300));
         chunks.reduce(function (p, c, k) {
-          return p.then(function () { btn.textContent = "جارٍ الحفظ… " + ar(Math.min((k + 1) * 300, ok.length)) + "/" + ar(ok.length); return api("saveStudents", { students: c }).then(function (r) { tot.added += r.added; tot.updated += r.updated; }); });
+          return p.then(function () { btn.textContent = "جارٍ الحفظ… " + ar(Math.min((k + 1) * 300, ok.length)) + "/" + ar(ok.length); return api("saveStudents", { students: c }).then(function (r) { tot.added += r.added; tot.updated += r.updated; tot.needsPin += (r.needsPin || 0); }); });
         }, Promise.resolve()).then(function () {
           back.remove(); cache.students = null;
-          U.toast("تمت إضافة " + ar(tot.added) + " وتحديث " + ar(tot.updated));
+          U.toast("تمت إضافة " + ar(tot.added) + " وتحديث " + ar(tot.updated) + (tot.needsPin ? " — ولّد أرقامًا سرية للجدد قبل دخولهم" : ""));
           renderStudents();
         }).catch(function (e) { busy(btn, false); fail(e); });
         return false;
@@ -2757,7 +2926,7 @@ if (document.body.classList.contains("admin")) {
   window.addEventListener("hashchange", route);
   route();
   // تحقق من صلاحية الجلسة وتحديث بيانات الحساب
-  if (TOKEN) U.api("me", {}, TOKEN).then(function (u) { ME = u; U.save("nafs:me", u); }).catch(function (e) { if (e.message === "SESSION_EXPIRED") logout(true); });
+  if (TOKEN) U.api("me", {}, TOKEN).then(function (u) { ME = u; U.save("nafs:me", u); var bar = document.querySelector(".auth-top"); if (bar) bar.remove(); U.renderAuthBar(); }).catch(function (e) { if (e.message === "SESSION_EXPIRED") logout(true); });
 })();
 
 }
