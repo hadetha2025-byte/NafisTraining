@@ -265,10 +265,11 @@ window.NAFS_CONFIG = {
       "هذا النموذج هو اختبار مفتوح حاليًا، والتدريب عليه مغلق حتى ينتهي الاختبار": "This model is the currently open exam; practice on it is locked until the exam ends.",
       "تدريب بنك الأسئلة لهذه المادة مغلق حتى ينتهي الاختبار المفتوح حاليًا": "Question-bank practice for this subject is locked until the currently open exam ends.",
       "إنشاء الاختبارات وتعديلها للمشرف العام فقط": "Creating and editing exams is restricted to the general supervisor.",
+      "التدريب متاح لطلاب مدارس أجيال الحديثة المسجلين فقط. سجّل دخولك برقم الطالب للمتابعة.": "Practice is available to registered Ajyal Alhaditha Schools students only. Sign in with your student ID to continue.",
       "حدث خطأ": "Something went wrong. Please try again."
     };
     if (map[m]) return map[m];
-    var g = m.match(/^هذا الرقم مسجل في (.+)، افتح صفحة صفك\.$/);
+    var g = m.match(/^هذا الرقم مسجل في (.+)، افتح صفحة صفك( وقسمك)?\.$/);
     if (g) return "This ID is registered in a different grade/section. Please open your own grade page.";
     return m;
   };
@@ -339,6 +340,32 @@ if (document.body.getAttribute("data-grade")) {
   var G = Graw && U.isGirls(GID) && !U.isKangaroo(GID)
     ? Object.assign({}, Graw, { title: Graw.title + (U.isIntl(GID) ? " – Girls" : " – بنات") })
     : Graw;
+  /* أسئلة النماذج الجاهزة لا تُحمَّل إلى المتصفح إلا بعد تسجيل دخول الطالب
+     (أو معاينة معلم بصلاحيته): ملف بيانات الصف يُطلب عندها فقط. */
+  var dataLoaded = !!G, dataLoading = null;
+  if (!G) G = { id: GID, title: U.GRADES[GID] || GID, short: U.GRADE_SHORT[GID] || "", icon: "🎓", models: [] };
+  function ensureData() {
+    if (dataLoaded) return Promise.resolve(true);
+    if (dataLoading) return dataLoading;
+    var src = U.isKangaroo(GID) ? "data-kangaroo.js?v=13" : "data-" + U.dataGrade(GID) + ".js?v=9";
+    dataLoading = new Promise(function (resolve) {
+      var sc = document.createElement("script");
+      sc.src = src;
+      sc.onload = function () {
+        var raw = NAFS.grades.find(function (g) { return g.id === GID; }) ||
+                  NAFS.grades.find(function (g) { return g.id === U.dataGrade(GID); });
+        if (raw) {
+          G = U.isGirls(GID) && !U.isKangaroo(GID)
+            ? Object.assign({}, raw, { title: raw.title + (U.isIntl(GID) ? " – Girls" : " – بنات") }) : raw;
+          dataLoaded = true;
+        }
+        resolve(dataLoaded);
+      };
+      sc.onerror = function () { dataLoading = null; resolve(false); };
+      document.body.appendChild(sc);
+    });
+    return dataLoading;
+  }
 
   /* ---------- اللغة: ar = القسم الأهلي، en = International Section ---------- */
   var LANG = document.body.getAttribute("data-lang") || (U.isIntl(GID) ? "en" : "ar");
@@ -350,23 +377,23 @@ if (document.body.getAttribute("data-grade")) {
     ar: {
       updateTitle: "يلزم تحديث ملفات الموقع", updateBody: "الملف index.html المرفوع على GitHub من النسخة السابقة. ارفع ملفات الموقع الجديدة كلها ثم حدّث الصفحة بالضغط على Ctrl+F5.",
       figure: "شكل توضيحي", fullTest: "الاختبار كاملًا", bankTitle: "بنك أسئلة المعلمين", bankNote: "أسئلة أضافها معلمو المواد للتدريب",
-      home: "الرئيسية", landingLead: "اختبارات تجريبية تحاكي الاختبارات الوطنية (نافس)، مع تدريب مفتوح على جميع النماذج.",
+      home: "الرئيسية", landingLead: "اختبارات تجريبية تحاكي الاختبارات الوطنية (نافس)، والتدريب متاح لطلاب المدارس المسجلين بعد تسجيل الدخول.",
       schoolLogo: "شعار مدارس أجيال الحديثة الأهلية", exam: "الاختبار", examCard: "يدخل الطالب برقمه، وتُرسل نتيجته مباشرة إلى المدرسة.", enterExam: "دخول الاختبار ◀",
-      training: "التدريب", trainCard: "تدريب حر على النماذج وبنك أسئلة المعلمين، مع إظهار الإجابة الصحيحة.", startTraining: "ابدأ التدريب ◀",
+      training: "التدريب", trainCard: "تدريب على النماذج وبنك أسئلة المعلمين لطلاب المدارس المسجلين، بعد تسجيل الدخول برقم الطالب.", startTraining: "ابدأ التدريب ◀",
       lastScore: "آخر نتيجة ", incomplete: "لم يكتمل", questions: " سؤالًا · ", minutes: " دقيقة", allBank: "جميع أسئلة البنك",
       studentName: "اسم الطالب/ة", namePh: "اكتب اسمك هنا", trainMode: "طريقة التدريب", showAnswerNow: "إظهار الإجابة فورًا", timedSim: "محاكاة بوقت",
       chooseModel: " – اختر النموذج والقسم",
       prevResultTitle: "لديك نتيجة سابقة", prevScore: "حصلت سابقًا على {score} من {total}. هل تريد عرض النتيجة أم البدء من جديد؟",
       viewResult: "عرض النتيجة", newTraining: "تدريب جديد", incompleteTitle: "تدريب غير مكتمل",
       incompleteBody: "لديك إجابات محفوظة. هل تريد المتابعة من حيث توقفت؟", startOver: "البدء من جديد", resume: "متابعة",
-      examUnavailable: "الاختبار غير متاح حاليًا", notLinked: "لم يتم ربط المنصة بجدول بيانات المدرسة بعد. يمكنك التدريب على النماذج من صفحة التدريب.", goTraining: "الذهاب إلى التدريب",
-      studentLogin: "دخول الطالب إلى الاختبار", loginHint: "اكتب رقمك كما سجّلته المدرسة (رقم الهوية أو رقم الطالب).",
+      examUnavailable: "الاختبار غير متاح حاليًا", notLinked: "لم يتم ربط المنصة بجدول بيانات المدرسة بعد. راجع معلمك.", goTraining: "الذهاب إلى التدريب",
+      studentLogin: "دخول الطالب إلى الاختبار", trainLogin: "دخول الطالب إلى التدريب", trainOnly: "🔒 التدريب متاح لطلاب مدارس أجيال الحديثة المسجلين فقط. سجّل دخولك برقم الطالب (والرقم السري إن أعطاك المعلم رقمًا سريًا) لبدء التدريب.", sessionExpired: "انتهت جلستك، سجّل دخولك مرة أخرى للمتابعة.", logout: "تسجيل الخروج", loginHint: "اكتب رقمك كما سجّلته المدرسة (رقم الهوية أو رقم الطالب).",
       studentId: "رقم الطالب", idPh: "مثال: ١١٢٣٤٥٦٧٨٩", login: "دخول", checking: "جارٍ التحقق…",
       studentPin: "الرقم السري (إن أعطاك المعلم رقمًا سريًا)", pinPh: "٤ أرقام", pinHint: "اتركه فارغًا إذا لم يعطك المعلم رقمًا سريًا.",
       reviewLockedOpen: "🔒 تُعرض مراجعة الإجابات الصحيحة بعد إغلاق الاختبار. عد إلى هذه الصفحة بعد أن يغلق المشرف الاختبار لعرضها.",
       viewMyResult: "عرض نتيجتي ومراجعة الإجابات", startNewAttempt: "بدء محاولة جديدة",
       shuffleNote: "ترتيب الأسئلة والخيارات مختلف لكل طالب.",
-      noExamSet: "لم يُحدَّد اختبار لهذا الصف بعد. تابع مع معلمك، ويمكنك التدريب الآن.",
+      noExamSet: "لم يُحدَّد اختبار لهذا الصف بعد. تابع مع معلمك، ويمكنك التدريب من صفحة التدريب.",
       examClosed: "الاختبار مغلق حاليًا، وسيفتحه المشرف في موعده.",
       examDone: "أكملت هذا الاختبار، ووصلت نتيجتك إلى المدرسة. شكرًا لك.",
       sections: "الأقسام", numQuestions: "عدد الأسئلة", time: "الزمن", attemptsLeft: "المحاولات المتبقية",
@@ -418,23 +445,23 @@ if (document.body.getAttribute("data-grade")) {
     en: {
       updateTitle: "Site files need updating", updateBody: "The index.html on GitHub is from the previous version. Upload all the new site files, then refresh with Ctrl+F5.",
       figure: "Illustration", fullTest: "Full test", bankTitle: "Teachers' Question Bank", bankNote: "Questions added by subject teachers for practice",
-      home: "Home", landingLead: "Mock tests that simulate the national NAFS assessments, with open practice on all models.",
+      home: "Home", landingLead: "Mock tests that simulate the national NAFS assessments. Practice is available to registered school students after signing in.",
       schoolLogo: "Ajyal Alhaditha Schools logo", exam: "Exam", examCard: "Students sign in with their ID, and their result is sent directly to the school.", enterExam: "Enter the exam ▶",
-      training: "Practice", trainCard: "Free practice on the models and the teachers' question bank, with the correct answer shown.", startTraining: "Start practice ▶",
+      training: "Practice", trainCard: "Practice on the models and the teachers' question bank for registered school students, after signing in with your student ID.", startTraining: "Start practice ▶",
       lastScore: "Last score ", incomplete: "Not finished", questions: " questions · ", minutes: " minutes", allBank: "All bank questions",
       studentName: "Student name", namePh: "Type your name here", trainMode: "Practice mode", showAnswerNow: "Show answer immediately", timedSim: "Timed simulation",
       chooseModel: " – Choose a model and section",
       prevResultTitle: "You have a previous result", prevScore: "You previously scored {score} out of {total}. View the result or start again?",
       viewResult: "View result", newTraining: "New practice", incompleteTitle: "Unfinished practice",
       incompleteBody: "You have saved answers. Continue where you left off?", startOver: "Start over", resume: "Continue",
-      examUnavailable: "The exam is not available right now", notLinked: "The platform is not linked to the school database yet. You can practice on the models from the practice page.", goTraining: "Go to practice",
-      studentLogin: "Student exam login", loginHint: "Enter your ID exactly as registered by the school (national ID or student number).",
+      examUnavailable: "The exam is not available right now", notLinked: "The platform is not linked to the school database yet. Check with your teacher.", goTraining: "Go to practice",
+      studentLogin: "Student exam login", trainLogin: "Student practice login", trainOnly: "🔒 Practice is available to registered Ajyal Alhaditha Schools students only. Sign in with your student ID (and PIN if your teacher gave you one) to start practicing.", sessionExpired: "Your session has expired. Sign in again to continue.", logout: "Sign out", loginHint: "Enter your ID exactly as registered by the school (national ID or student number).",
       studentId: "Student ID", idPh: "Example: 1123456789", login: "Sign in", checking: "Checking…",
       studentPin: "PIN (if your teacher gave you one)", pinPh: "4 digits", pinHint: "Leave it empty if your teacher did not give you a PIN.",
       reviewLockedOpen: "🔒 The correct-answer review opens after the exam closes. Come back to this page after the supervisor closes the exam to view it.",
       viewMyResult: "View my result & answer review", startNewAttempt: "Start a new attempt",
       shuffleNote: "Question and option order is different for each student.",
-      noExamSet: "No exam has been set for this grade yet. Check with your teacher; you can practice now.",
+      noExamSet: "No exam has been set for this grade yet. Check with your teacher; you can practice from the practice page.",
       examClosed: "The exam is currently closed and will be opened by the supervisor at its scheduled time.",
       examDone: "You have completed this exam and your result has reached the school. Thank you.",
       sections: "Sections", numQuestions: "Questions", time: "Time", attemptsLeft: "Attempts left",
@@ -511,6 +538,35 @@ if (document.body.getAttribute("data-grade")) {
   }
   function student() { return load("nafs:student", null, sessionStorage); }
   function setStudent(s) { if (s) save("nafs:student", s, sessionStorage); else sessionStorage.removeItem("nafs:student"); }
+  /* طالب مسجل دخوله لصف هذه الصفحة نفسه: نفس جلسة الاختبار تُستخدم للتدريب دون إعادة دخول */
+  function loggedStudent() {
+    var s = student();
+    return s && s.student && s.student.grade === GID && s.studentToken ? s : null;
+  }
+  /* معاينة المعلم/المشرف المسجل في لوحته: تبقى متاحة بصلاحيته على الصف */
+  function teacherPreview() {
+    try {
+      var tok = localStorage.getItem("nafs:token") || "";
+      var me = load("nafs:me", null);
+      if (!tok || !me) return null;
+      if (me.perms === "*" || String(me.perms || "").split(",").some(function (x) { return x.split(":")[0] === GID; }))
+        return { token: tok, name: me.name || "" };
+    } catch (e) { }
+    return null;
+  }
+  function trainAllowed() { return loggedStudent() || teacherPreview(); }
+  function practiceToken() { var tp = !loggedStudent() && teacherPreview(); return tp ? tp.token : ""; }
+  function studentCreds() {
+    var s = loggedStudent();
+    return s ? { id: s.student.id, studentToken: s.studentToken } : {};
+  }
+  function clearStudent() {
+    var s = student();
+    if (s && s.studentToken && U.hasApi()) U.api("studentLogout", { studentToken: s.studentToken }).catch(function () { });
+    setStudent(null);
+    infoCache = null; bankCache = null; infoTried = false;
+    sessionStorage.removeItem("nafs:info:" + GID);
+  }
   function modelById(mid) {
     if (mid === "bank") return bankModel();
     return G.models.find(function (x) { return x.id === mid; });
@@ -541,11 +597,21 @@ if (document.body.getAttribute("data-grade")) {
   function loadInfo() {
     if (infoCache) return Promise.resolve(infoCache);
     if (!U.hasApi()) return Promise.resolve(null);
+    /* أسئلة بنك التدريب لا تُطلب إلا بجلسة طالب مسجل لهذا الصف */
+    var creds = studentCreds();
+    var tp = !creds.id && teacherPreview();
+    if (!creds.id && !tp) { infoTried = true; return Promise.resolve(null); }
     var c = load("nafs:info:" + GID, null, sessionStorage);
-    if (c && Date.now() - c.at < 60 * 1000) { infoCache = c.data; bankCache = c.data.bank; return Promise.resolve(infoCache); }
-    return U.api("gradeInfo", { grade: GID }).then(function (d) {
+    if (c && creds.id && c.sid === creds.id && Date.now() - c.at < 60 * 1000) { infoCache = c.data; bankCache = c.data.bank; return Promise.resolve(infoCache); }
+    return U.api("gradeInfo", Object.assign({ grade: GID }, creds), tp ? tp.token : "").then(function (d) {
+      if (d && d.authRequired) { /* جلسة منتهية في الخادم: خروج وإعادة دخول */
+        setStudent(null); infoCache = null; bankCache = null; infoTried = true;
+        sessionStorage.removeItem("nafs:info:" + GID);
+        if (/^#\/train/.test(location.hash)) renderTrainLogin(t("sessionExpired"));
+        return null;
+      }
       infoCache = d; bankCache = d.bank || []; infoTried = true;
-      save("nafs:info:" + GID, { at: Date.now(), data: d }, sessionStorage);
+      if (creds.id) save("nafs:info:" + GID, { at: Date.now(), sid: creds.id, data: d }, sessionStorage);
       return d;
     }).catch(function () { infoTried = true; return null; });
   }
@@ -662,7 +728,7 @@ if (document.body.getAttribute("data-grade")) {
   function renderLanding() {
     app.innerHTML = header() +
       '<section class="hero grade-hero"><div><span class="grade-badge big">' + G.icon + "</span><h1>" + G.title + "</h1>" +
-      "<p>" + t("landingLead") + "</p>" + (G.models.every(function (m) { return m.placeholder; }) ? '<div class="notice">' + t("comingSoon") + "</div>" : "") + "</div>" +
+      "<p>" + t("landingLead") + "</p>" + (dataLoaded && G.models.length && G.models.every(function (m) { return m.placeholder; }) ? '<div class="notice">' + t("comingSoon") + "</div>" : "") + "</div>" +
       '<img class="logo" src="logo.jpg" alt="' + t("schoolLogo") + '"></section>' +
       '<div class="entry-cards">' +
       '<a class="entry-card exam" href="#/exam"><span class="ico">📝</span><h2>' + t("exam") + '</h2><p>' + t("examCard") + '</p><span class="go">' + t("enterExam") + '</span></a>' +
@@ -671,7 +737,12 @@ if (document.body.getAttribute("data-grade")) {
   }
 
   function renderTrain() {
-    var st = settings();
+    var stu = loggedStudent();
+    var tp = !stu && teacherPreview();
+    if (!stu && !tp) return renderTrainLogin();
+    if (!dataLoaded) { app.innerHTML = '<p class="panel">' + t("loadingQ") + '</p>'; ensureData().then(function () { if (/^#\/train\/?$/.test(location.hash)) renderTrain(); }); return; }
+    if (!stu) stu = { student: { name: tp.name, id: "", cls: "" }, teacher: true };
+    var st = settings(); st.name = stu.student.name;
     function sectionButtons(m) {
       var locked = m.placeholder || (m.id !== "bank" && m.id === lockedModelId());
       var secs = m.sections.map(function (s) {
@@ -686,15 +757,17 @@ if (document.body.getAttribute("data-grade")) {
     function draw() {
       var bm = bankModel();
       app.innerHTML = header(t("training")) +
-        '<div class="panel"><div class="student-row">' +
-        '<div class="field"><label for="sname">' + t("studentName") + '</label><input id="sname" autocomplete="name" placeholder="' + t("namePh") + '" value="' + esc(st.name) + '"></div>' +
+        '<div class="panel"><div class="who"><span class="avatar">' + esc(stu.student.name.charAt(0)) + "</span><div><b>" + esc(stu.student.name) + "</b><small>" + G.title + (stu.student.cls ? t("classLabel") + esc(num(stu.student.cls)) : "") + t("idLabel") + '<span class="no-digits" dir="ltr">' + esc(stu.student.id) + "</span></small></div>" +
+        (stu.teacher ? "" : '<button class="btn btn-light btn-sm" id="tout">' + t("logout") + '</button>') + '</div>' +
+        '<div class="student-row" style="margin-top:12px">' +
+        '<div class="field"><label for="sname">' + t("studentName") + '</label><input id="sname" readonly value="' + esc(stu.student.name) + '"></div>' +
         '<div class="field" style="flex:0 0 auto"><label>' + t("trainMode") + '</label><div class="mode-switch" role="group">' +
         '<button data-mode="practice" aria-pressed="' + (st.mode !== "exam") + '">' + t("showAnswerNow") + '</button>' +
         '<button data-mode="exam" aria-pressed="' + (st.mode === "exam") + '">' + t("timedSim") + '</button></div></div></div></div>' +
         '<h2 class="section-title">' + G.title + t("chooseModel") + "</h2>" +
         (bankLockedSubjects().length ? '<div class="notice">' + t("lockedBank") + bankLockedSubjects().map(function (x) { return EN ? (U.SUBJECTS_EN[x] || x) : (U.SUBJECTS[x] || x); }).join(EN ? ", " : "، ") + "</div>" : "") +
         '<div class="models">' + (bm ? sectionButtons(bm) : "") + G.models.map(sectionButtons).join("") + "</div>";
-      $("#sname").addEventListener("input", function (e) { st = settings(); st.name = e.target.value.trim(); setSettings(st); });
+      if ($("#tout")) $("#tout").onclick = function () { clearStudent(); renderTrainLogin(); };
       $all(".mode-switch button").forEach(function (b) {
         b.onclick = function () { st = settings(); st.mode = b.dataset.mode; setSettings(st); $all(".mode-switch button").forEach(function (x) { x.setAttribute("aria-pressed", x === b); }); };
       });
@@ -719,16 +792,19 @@ if (document.body.getAttribute("data-grade")) {
     loadInfo().then(function () { if (/^#\/train\/?$/.test(location.hash)) draw(); });
   }
 
-  /* ---------- الاختبار: دخول الطالب ---------- */
-  function renderExamLogin() {
+  /* ---------- دخول الطالب: جلسة واحدة للاختبار والتدريب ---------- */
+  function renderStudentLogin(kind, notice) {
+    var isTrain = kind === "train";
     if (!U.hasApi()) {
-      app.innerHTML = header(t("exam")) + '<div class="panel empty-state"><h2>' + t("examUnavailable") + '</h2><p>' + t("notLinked") + '</p><a class="btn btn-primary" href="#/train">' + t("goTraining") + '</a></div>';
+      app.innerHTML = header(isTrain ? t("training") : t("exam")) + '<div class="panel empty-state"><h2>' + t("examUnavailable") + '</h2><p>' + t("notLinked") + '</p></div>';
       return;
     }
-    var s = student();
-    if (s && s.student.grade === GID) return renderExamHome(s);
-    app.innerHTML = header(t("exam")) +
-      '<div class="login-box panel"><img src="emblem.jpg" alt="" class="login-logo"><h2>' + t("studentLogin") + '</h2>' +
+    var s = loggedStudent();
+    if (s) { if (isTrain) return renderTrain(); return renderExamHome(s); }
+    app.innerHTML = header(isTrain ? t("training") : t("exam")) +
+      '<div class="login-box panel"><img src="emblem.jpg" alt="" class="login-logo"><h2>' + (isTrain ? t("trainLogin") : t("studentLogin")) + '</h2>' +
+      (isTrain ? '<div class="notice">' + t("trainOnly") + '</div>' : "") +
+      (notice ? '<p class="form-error">' + esc(notice) + '</p>' : "") +
       '<p class="muted">' + t("loginHint") + '</p>' +
       '<form id="f"><div class="field"><label for="sid">' + t("studentId") + '</label><input id="sid" inputmode="numeric" autocomplete="off" required placeholder="' + t("idPh") + '"></div>' +
       '<div class="field"><label for="spin">' + t("studentPin") + '</label><input id="spin" inputmode="numeric" autocomplete="off" maxlength="4" placeholder="' + t("pinPh") + '"><small class="muted">' + t("pinHint") + '</small></div>' +
@@ -739,7 +815,12 @@ if (document.body.getAttribute("data-grade")) {
       if (!id) return;
       var btn = $("#go"); btn.disabled = true; btn.textContent = t("checking");
       U.api("studentLogin", { id: id, grade: GID, pin: U.latin($("#spin").value).replace(/\D/g, "") }).then(function (d) {
-        setStudent(d); renderExamHome(d);
+        setStudent(d);
+        infoCache = null; bankCache = null; infoTried = false;
+        sessionStorage.removeItem("nafs:info:" + GID);
+        var st2 = settings(); st2.name = d.student.name; setSettings(st2);
+        if (isTrain) { if (/^#\/train\/?$/.test(location.hash)) renderTrain(); else route(); }
+        else renderExamHome(d);
       }).catch(function (er) {
         btn.disabled = false; btn.textContent = t("login");
         var el = $("#err"); el.hidden = false; el.textContent = er.message;
@@ -747,9 +828,13 @@ if (document.body.getAttribute("data-grade")) {
     };
   }
 
+  function renderExamLogin() { renderStudentLogin("exam"); }
+  function renderTrainLogin(notice) { renderStudentLogin("train", notice); }
+
   function examKey(s) { return "nafs:exam:" + GID + ":" + s.student.id + ":" + cfgModelId(s.exam) + ":" + s.exam.sections; }
 
   function renderExamHome(s) {
+    if (!dataLoaded) { app.innerHTML = '<p class="panel">' + t("loadingQ") + '</p>'; ensureData().then(function () { renderExamHome(s); }); return; }
     var cfg = s.exam, st = s.student;
     var isBank = cfg.source === "bank";
     var m = isBank ? null : (cfg.model && modelById(cfg.model));
@@ -778,7 +863,7 @@ if (document.body.getAttribute("data-grade")) {
     app.innerHTML = header(t("exam")) +
       '<div class="login-box panel wide"><div class="who"><span class="avatar">' + esc(st.name.charAt(0)) + "</span><div><b>" + esc(st.name) + "</b><small>" + G.title + (st.cls ? t("classLabel") + esc(num(st.cls)) : "") + t("idLabel") + '<span class="no-digits" dir="ltr">' + esc(st.id) + "</span>" + '</small></div><button class="btn btn-light btn-sm" id="out">' + t("notMe") + '</button></div>' +
       body + "</div>";
-    $("#out").onclick = function () { setStudent(null); renderExamLogin(); };
+    $("#out").onclick = function () { clearStudent(); renderExamLogin(); };
     function startExam() {
       if (!isBank) { location.hash = "#/exam/q"; return; }
       var cur = load(examKey(s), null);
@@ -856,7 +941,9 @@ if (document.body.getAttribute("data-grade")) {
   function trainCtx(mid, sid) {
     var m = modelById(mid); if (!m) return null;
     var T = buildTest(m, sid); if (!T.items.length) return null;
+    var stu = loggedStudent(), tp = !stu && teacherPreview();
     return { T: T, key: "nafs:" + GID + ":" + mid + ":" + sid, mode: null, kind: "train", titleText: m.title,
+      name: stu ? stu.student.name : (tp ? tp.name : ""), lockName: true,
       resultHash: "#/train/r/" + mid + "/" + sid, switchHash: function (x) { return "#/train/q/" + mid + "/" + x; } };
   }
 
@@ -1048,8 +1135,8 @@ if (document.body.getAttribute("data-grade")) {
           /* التدريب الفوري: فحص الإجابة في الخادم (المفتاح لا يوجد في المتصفح) */
           checking = true; persist(); draw();
           var req = item.q.bid
-            ? U.api("checkAnswer", { grade: GID, bankId: item.q.bid, chosen: chosenIdx })
-            : U.api("checkAnswer", { grade: GID, model: m.id, section: item.sec.id, index: item.local - 1, chosen: chosenIdx });
+            ? U.api("checkAnswer", Object.assign({ grade: GID, bankId: item.q.bid, chosen: chosenIdx }, studentCreds()), practiceToken())
+            : U.api("checkAnswer", Object.assign({ grade: GID, model: m.id, section: item.sec.id, index: item.local - 1, chosen: chosenIdx }, studentCreds()), practiceToken());
           req.then(function (r) {
             checking = false;
             S.checks[item.oid] = { a: r.a, correct: !!r.correct };
@@ -1057,6 +1144,7 @@ if (document.body.getAttribute("data-grade")) {
           }).catch(function (e) {
             checking = false;
             delete S.answers[item.oid]; persist(); draw();
+            if (/طلاب مدارس|registered.*students only/.test(e.message)) { clearStudent(); U.toast(t("sessionExpired"), true); location.hash = "#/train"; return; }
             U.toast(/مغلق حتى ينتهي|locked until/.test(e.message) ? e.message : t("checkFailed"), true);
             if (/مغلق حتى ينتهي|locked until/.test(e.message)) location.hash = "#/train";
           });
@@ -1222,7 +1310,7 @@ if (document.body.getAttribute("data-grade")) {
       if (isExam || S.graded || grading) return;
       if (!S.gradePayload) S.gradePayload = { grade: GID, model: m.id, sections: answerSections(T, S) };
       grading = true; gradeError = ""; draw();
-      U.api("gradeAnswers", S.gradePayload).then(function (r) {
+      U.api("gradeAnswers", Object.assign({}, S.gradePayload, studentCreds()), practiceToken()).then(function (r) {
         grading = false; applyGraded(r); draw();
       }).catch(function (e) {
         grading = false;
@@ -1299,7 +1387,9 @@ if (document.body.getAttribute("data-grade")) {
     stopTimer(); setKeys(null); document.body.classList.remove("exam-mode"); examGuard(false); setUnloadGuard(false); currentPersist = null;
     var h = location.hash.replace(/^#\/?/, "").split("/");
     var C;
-    if (h[0] === "train" && (h[1] === "q" || h[1] === "r") && h[3]) {
+    if (h[0] === "train" && !trainAllowed()) { renderTrainLogin(); }
+    else if (h[0] === "train" && (h[1] === "q" || h[1] === "r") && h[3]) {
+      if (!dataLoaded) { app.innerHTML = '<p class="panel">' + t("loadingQ") + '</p>'; ensureData().then(function () { route(); }); return; }
       if (!infoCache && !infoTried && U.hasApi()) { app.innerHTML = '<p class="panel">' + t("loadingQ") + '</p>'; loadInfo().then(function () { route(); }); return; }
       if (h[2] !== "bank" && h[2] === lockedModelId()) { U.toast(t("lockedModel"), true); location.hash = "#/train"; return; }
       if (h[2] === "bank" && !bankCache) { app.innerHTML = '<p class="panel">' + t("loadingQ") + '</p>'; loadInfo().then(function () { if (bankModel()) route(); else location.hash = "#/train"; }); return; }
@@ -1309,6 +1399,8 @@ if (document.body.getAttribute("data-grade")) {
     }
     else if (h[0] === "train") renderTrain();
     else if (h[0] === "exam" && (h[1] === "q" || h[1] === "r")) {
+      if (!loggedStudent()) { location.hash = "#/exam"; return; }
+      if (!dataLoaded) { app.innerHTML = '<p class="panel">' + t("loadingQ") + '</p>'; ensureData().then(function () { route(); }); return; }
       C = examCtx();
       if (!C) { location.hash = "#/exam"; return; }
       if (h[1] === "q") {
@@ -1320,7 +1412,7 @@ if (document.body.getAttribute("data-grade")) {
       } else renderResult(C);
     }
     else if (h[0] === "exam") {
-      var s = student();
+      var s = loggedStudent();
       if (s) {
         // نتيجة اختبار سابق لم تُعرض بعد أو أراد إعادة الاختبار
         var sv = load(examKey(s), null);
