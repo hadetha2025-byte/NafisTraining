@@ -28,7 +28,7 @@ window.NAFS_CONFIG = {
   /* بيانات الأسئلة: البنات تستعمل نماذج البنين نفسها (لا ملفات data جديدة).
      لو وصلت اختبارات بنات مختلفة لاحقًا: سجّل بياناتها برمز البنات (NAFS.register id:"g3f")
      وستُستخدم تلقائيًا بدل الاسم المستعار، مع مفاتيح "g3f:..." في Code.gs. */
-  U.DATA_GRADE = { g3f: "g3", g6f: "g6", g9f: "g9", ig3f: "ig3", ig6f: "ig6", ig9f: "ig9" };
+  U.DATA_GRADE = { g3f: "g3", g6f: "g6", g9f: "g9", ig3f: "ig3", ig6f: "ig6", ig9f: "ig9", k4: "k3", k3f: "k3", k4f: "k3", ik4: "ik3", ik3f: "ik3", ik4f: "ik3", k6: "k5", k5f: "k5", k6f: "k5", ik6: "ik5", ik5f: "ik5", ik6f: "ik5", k8: "k7", k7f: "k7", k8f: "k7", ik8: "ik7", ik7f: "ik7", ik8f: "ik7", k10: "k9", k9f: "k9", k10f: "k9", ik10: "ik9", ik9f: "ik9", ik10f: "ik9", k12: "k11", k11f: "k11", k12f: "k11", ik12: "ik11", ik11f: "ik11", ik12f: "ik11" };
   U.dataGrade = function (g) { return U.DATA_GRADE[g] || g; };
   /* الأقسام الأربعة لصلاحيات مشرف القسم */
   U.SECTIONS = { "national-boys": "أهلي بنين", "national-girls": "أهلي بنات",
@@ -41,6 +41,8 @@ window.NAFS_CONFIG = {
   };
   U.isGirls = function (g) { return /f$/.test(g || ""); };
   U.sectionHome = function (g) {
+    if (/^i?k\d/.test(g || "")) return U.isIntl(g) ? (U.isGirls(g) ? "kangaroo-intl-girls.html" : "kangaroo-intl.html")
+                       : (U.isGirls(g) ? "kangaroo-national-girls.html" : "kangaroo-national.html");
     return U.isIntl(g) ? (U.isGirls(g) ? "intl-girls.html" : "intl.html")
                        : (U.isGirls(g) ? "national-girls.html" : "national.html");
   };
@@ -50,8 +52,34 @@ window.NAFS_CONFIG = {
     g3f: ["reading", "math"], g6f: ["reading", "math", "science"], g9f: ["reading", "math", "science"],
     ig3: ["reading", "math"], ig6: ["reading", "math", "science"], ig9: ["reading", "math", "science"],
     ig3f: ["reading", "math"], ig6f: ["reading", "math", "science"], ig9f: ["reading", "math", "science"] };
+
+  /* ---------- كانجارو Kangaroo: صفوف ٣–١٢ في أربعة أقسام ----------
+     الرموز: k3..k12 أهلي بنين، k3f.. أهلي بنات، ik3.. عالمي بنين، ik3f.. عالمي بنات.
+     المادة: الرياضيات فقط. كل رمز مستقل تمامًا في الطلاب والنتائج والصلاحيات والبنك. */
+  U.KANGAROO_GRADES = [3,4,5,6,7,8,9,10,11,12];
+  U.KANGAROO_STAGE_AR = {3:"الثالث الابتدائي",4:"الرابع الابتدائي",5:"الخامس الابتدائي",6:"السادس الابتدائي",7:"الأول المتوسط",8:"الثاني المتوسط",9:"الثالث المتوسط",10:"الأول الثانوي",11:"الثاني الثانوي",12:"الثالث الثانوي"};
+  U.KANGAROO_SHORT_AR = {3:"ثالث ابتدائي",4:"رابع ابتدائي",5:"خامس ابتدائي",6:"سادس ابتدائي",7:"أول متوسط",8:"ثاني متوسط",9:"ثالث متوسط",10:"أول ثانوي",11:"ثاني ثانوي",12:"ثالث ثانوي"};
+  (function () {
+    var secs = { "kangaroo-boys": "🦘 كانجارو أهلي بنين", "kangaroo-girls": "🦘 كانجارو أهلي بنات",
+      "kangaroo-intl-boys": "🦘 كانجارو عالمي بنين (Kangaroo Intl Boys)", "kangaroo-intl-girls": "🦘 كانجارو عالمي بنات (Kangaroo Intl Girls)" };
+    Object.keys(secs).forEach(function (s) { U.SECTIONS[s] = secs[s]; U.SECTION_GRADES[s] = []; });
+    U.KANGAROO_GRADES.forEach(function (n) {
+      var defs = [
+        ["k" + n, "kangaroo-boys", "كانجارو – الصف " + U.KANGAROO_STAGE_AR[n] + " – بنين", "كانجارو " + U.KANGAROO_SHORT_AR[n] + " بنين"],
+        ["k" + n + "f", "kangaroo-girls", "كانجارو – الصف " + U.KANGAROO_STAGE_AR[n] + " – بنات", "كانجارو " + U.KANGAROO_SHORT_AR[n] + " بنات"],
+        ["ik" + n, "kangaroo-intl-boys", "Kangaroo Grade " + n + " – International Boys (كانجارو عالمي بنين)", "Kangaroo G" + n + " Boys"],
+        ["ik" + n + "f", "kangaroo-intl-girls", "Kangaroo Grade " + n + " – International Girls (كانجارو عالمي بنات)", "Kangaroo G" + n + " Girls"]
+      ];
+      defs.forEach(function (d) {
+        U.GRADES[d[0]] = d[2]; U.GRADE_SHORT[d[0]] = d[3];
+        U.GRADE_SUBJECTS[d[0]] = ["math"]; U.SECTION_GRADES[d[1]].push(d[0]);
+      });
+    });
+  })();
+  U.isKangaroo = function (g) { return /^i?k\d/.test(g || ""); };
+  U.gradePage = function (g) { return U.isKangaroo(g) ? "kangaroo-grade.html?g=" + g : g + ".html"; };
   U.lang = function () { return document.documentElement.lang === "en" ? "en" : "ar"; };
-  U.isIntl = function (g) { return /^ig/.test(g || ""); };
+  U.isIntl = function (g) { return /^i[kg]/.test(g || ""); };
   U.ar = function (n) { return String(n == null ? "" : n).replace(/\d/g, function (d) { return "٠١٢٣٤٥٦٧٨٩"[d]; }); };
   U.latin = function (s) { return String(s == null ? "" : s).replace(/[٠-٩]/g, function (d) { return "٠١٢٣٤٥٦٧٨٩".indexOf(d); }).replace(/[۰-۹]/g, function (d) { return "۰۱۲۳۴۵۶۷۸۹".indexOf(d); }); };
   /* ---------- أرقام العرض: عربية ٠١٢٣ في الأقسام العربية، غربية 0123 في العالمي ----------
@@ -308,7 +336,7 @@ if (document.body.getAttribute("data-grade")) {
   var Graw = NAFS.grades.find(function (g) { return g.id === GID; }) ||
              NAFS.grades.find(function (g) { return g.id === U.dataGrade(GID); });
   /* نسخة بعنوان القسم الصحيح (بنات) دون المساس ببيانات النماذج المشتركة */
-  var G = Graw && U.isGirls(GID)
+  var G = Graw && U.isGirls(GID) && !U.isKangaroo(GID)
     ? Object.assign({}, Graw, { title: Graw.title + (U.isIntl(GID) ? " – Girls" : " – بنات") })
     : Graw;
 
@@ -384,6 +412,7 @@ if (document.body.getAttribute("data-grade")) {
       resultPending: "ستظهر نتيجتك بعد إرسال إجاباتك",
       resultPendingBody: "إجاباتك محفوظة في جهازك، وسيتم تصحيحها في خادم المدرسة عند عودة الاتصال. لا تحذف بيانات المتصفح.",
       gradingNow: "⏳ جارٍ تصحيح إجاباتك في خادم المدرسة…",
+      comingSoon: "🦘 اختبارات كانجارو لهذا الصف قيد الإعداد، وستُتاح قريبًا. تابع مع معلمك.",
       titleSuffix: " – منصة نافس – مدارس أجيال الحديثة الأهلية"
     },
     en: {
@@ -451,6 +480,7 @@ if (document.body.getAttribute("data-grade")) {
       resultPending: "Your result will appear after your answers are sent",
       resultPendingBody: "Your answers are saved on this device and will be graded on the school server when the connection returns. Do not clear your browser data.",
       gradingNow: "⏳ Grading your answers on the school server…",
+      comingSoon: "🦘 Kangaroo tests for this grade are being prepared and will be available soon. Check with your teacher.",
       titleSuffix: " – NAFS Platform – Ajyal Alhaditha Schools"
     }
   };
@@ -632,7 +662,7 @@ if (document.body.getAttribute("data-grade")) {
   function renderLanding() {
     app.innerHTML = header() +
       '<section class="hero grade-hero"><div><span class="grade-badge big">' + G.icon + "</span><h1>" + G.title + "</h1>" +
-      "<p>" + t("landingLead") + "</p></div>" +
+      "<p>" + t("landingLead") + "</p>" + (G.models.every(function (m) { return m.placeholder; }) ? '<div class="notice">' + t("comingSoon") + "</div>" : "") + "</div>" +
       '<img class="logo" src="logo.jpg" alt="' + t("schoolLogo") + '"></section>' +
       '<div class="entry-cards">' +
       '<a class="entry-card exam" href="#/exam"><span class="ico">📝</span><h2>' + t("exam") + '</h2><p>' + t("examCard") + '</p><span class="go">' + t("enterExam") + '</span></a>' +
@@ -643,7 +673,7 @@ if (document.body.getAttribute("data-grade")) {
   function renderTrain() {
     var st = settings();
     function sectionButtons(m) {
-      var locked = m.id !== "bank" && m.id === lockedModelId();
+      var locked = m.placeholder || (m.id !== "bank" && m.id === lockedModelId());
       var secs = m.sections.map(function (s) {
         var r = load("nafs:" + GID + ":" + m.id + ":" + s.id, null);
         var badge = r && r.done && r.score != null ? '<span class="last-score">' + t("lastScore") + num(r.score) + "/" + num(s.questions.length) + "</span>" : r && r.done ? '<span class="last-score" style="background:#fff4dc;color:#8a5a00">' + t("resultPending") + "</span>" : r && Object.keys(r.answers || {}).length ? '<span class="last-score" style="background:#fff4dc;color:#8a5a00">' + t("incomplete") + '</span>' : "";
@@ -651,7 +681,7 @@ if (document.body.getAttribute("data-grade")) {
       }).join("");
       var total = 0, mins = 0; m.sections.forEach(function (s) { total += s.questions.length; mins += s.minutes || 45; });
       var full = m.sections.length > 1 ? '<button class="sec-btn full" data-m="' + m.id + '" data-s="all"' + (locked ? " disabled" : "") + '><span><b>' + (m.id === "bank" ? t("allBank") : t("fullTest")) + '</b><br><span class="meta">' + num(total) + t("questions") + num(mins) + t("minutes") + '</span></span><span>' + (EN ? "▶" : "◀") + '</span></button>' : "";
-      return '<article class="model-card' + (m.id === "bank" ? " bank-card" : "") + '"><h3>' + m.title + "</h3>" + (m.note ? '<p class="note">' + m.note + "</p>" : "") + (locked ? '<p class="note locked-note">' + t("lockedModel") + "</p>" : "") + '<div class="sec-list">' + secs + full + "</div></article>";
+      return '<article class="model-card' + (m.id === "bank" ? " bank-card" : "") + '"><h3>' + m.title + "</h3>" + (m.note ? '<p class="note">' + m.note + "</p>" : "") + (m.placeholder ? '<p class="note locked-note">' + t("comingSoon") + "</p>" : locked ? '<p class="note locked-note">' + t("lockedModel") + "</p>" : "") + '<div class="sec-list">' + secs + full + "</div></article>";
     }
     function draw() {
       var bm = bankModel();
@@ -1408,6 +1438,14 @@ if (document.body.classList.contains("admin")) {
     });
   }
   function opt(v, t, sel) { return '<option value="' + esc(v) + '"' + (String(v) === String(sel) ? " selected" : "") + ">" + esc(t) + "</option>"; }
+  /* قائمة صفوف مجمّعة بالأقسام (نافس ثم كانجارو) حتى لا تنهار الواجهة مع ٥٢ صفًا */
+  function gradeOptions(list, sel) {
+    return Object.keys(U.SECTIONS).map(function (sec) {
+      var gs = U.SECTION_GRADES[sec].filter(function (g) { return list.indexOf(g) >= 0; });
+      if (!gs.length) return "";
+      return '<optgroup label="' + esc(U.SECTIONS[sec]) + '">' + gs.map(function (g) { return opt(g, U.GRADES[g], sel); }).join("") + "</optgroup>";
+    }).join("");
+  }
   function copy(text) {
     (navigator.clipboard ? navigator.clipboard.writeText(text) : Promise.reject()).then(function () { U.toast("تم النسخ"); }, function () {
       var t = document.createElement("textarea"); t.value = text; document.body.appendChild(t); t.select();
@@ -1479,13 +1517,16 @@ if (document.body.classList.contains("admin")) {
     Promise.all([getStudents(), getResults(), api("getExamConfigs"), api("listUsers")]).then(function (r) {
       var st = r[0], res = r[1], cfg = r[2], users = r[3];
       cache.configs = cfg; cache.users = users;
+      var _prevSec = "";
       var cards = myGrades().map(function (g) {
+        var _sec = U.gradeSection(g), _head = "";
+        if (_sec !== _prevSec) { _prevSec = _sec; _head = '<h2 class="section-title" style="grid-column:1/-1">' + esc(U.SECTIONS[_sec] || "") + "</h2>"; }
         var n = st.filter(function (s) { return s.grade === g; }).length;
         var c = cfg[g] || {}, gm = grade(g), m = c.model && gm.models.find(function (x) { return x.id === c.model; });
         var effModel = c.source === "bank" ? (c.bankId ? "bank-" + c.bankId : "bank") : c.model;
         var tested = {}; res.forEach(function (x) { if (x.grade === g && x.model === effModel && x.type === "اختبار") tested[x.id] = 1; });
         var nt = Object.keys(tested).length;
-        return '<div class="kcard"><h3>' + U.GRADES[g] + "</h3><div class=\"kline\"><span>الطلاب</span><b>" + ar(n) + "</b></div>" +
+        return _head + '<div class="kcard"><h3>' + U.GRADES[g] + "</h3><div class=\"kline\"><span>الطلاب</span><b>" + ar(n) + "</b></div>" +
           '<div class="kline"><span>الاختبار</span><b>' + (c.source === "bank" ? esc(c.title || "اختبار مولّد من بنك الأسئلة") : m ? esc(c.title || m.title) : "لم يُحدَّد") + "</b></div>" +
           '<div class="kline"><span>الحالة</span><b class="' + (c.open ? "st-open" : "st-closed") + '">' + (c.open ? "● مفتوح" : "○ مغلق") + "</b></div>" +
           '<div class="kline"><span>أدّوا الاختبار</span><b>' + ar(nt) + " من " + ar(n) + "</b></div>" +
@@ -1497,7 +1538,7 @@ if (document.body.classList.contains("admin")) {
       el.innerHTML = '<h1 class="dtitle">' + (isSupervisor() ? "لوحة مشرف القسم" : "لوحة المشرف") + "</h1>" +
         (isSupervisor() ? '<p class="muted">أقسامك: <b>' + esc(sectionText(ME.scope)) + "</b> — تظهر لك بياناتها فقط.</p>" : "") +
         '<div class="kpis"><div class="kpi"><small>الطلاب المسجلون</small><b>' + ar(st.length) + '</b></div><div class="kpi"><small>المعلمون</small><b>' + ar(users.filter(function (u) { return u.role === "teacher"; }).length) + '</b></div><div class="kpi"><small>نتائج مسجلة</small><b>' + ar(res.length) + "</b></div></div>" +
-        '<div class="kcards">' + cards + "</div>" +
+        cards +
         '<div class="panel"><h2 class="ptitle">آخر النتائج</h2>' + (last ? '<div class="tbl-wrap"><table class="tbl"><thead><tr><th>الطالب</th><th>الصف</th><th>المادة</th><th>الدرجة</th><th>المستوى</th><th>التاريخ</th></tr></thead><tbody>' + last + "</tbody></table></div>" : '<p class="muted">لا توجد نتائج بعد.</p>') + "</div>" +
         '<div class="quick"><a class="btn btn-primary" href="#/students">➕ إضافة طلاب</a><a class="btn btn-light" href="#/teachers">➕ إضافة حساب</a><a class="btn btn-light" href="#/exams">⚙️ فتح أو إغلاق اختبار</a><a class="btn btn-light" href="#/reports">📊 التقارير</a></div>';
     }).catch(function (e) { el.innerHTML = '<div class="panel form-error">' + esc(e.message) + "</div>"; });
@@ -1536,7 +1577,7 @@ if (document.body.classList.contains("admin")) {
       var missing = enrolled.filter(function (s) { return !testedIds[s.id]; });
 
       var filters = '<div class="filters panel">' +
-        '<div class="field"><label>الصف</label><select id="fg">' + gs.map(function (g) { return opt(g, U.GRADES[g], RF.grade); }).join("") + "</select></div>" +
+        '<div class="field"><label>الصف</label><select id="fg">' + gradeOptions(gs, RF.grade) + "</select></div>" +
         '<div class="field"><label>المادة</label><select id="fs">' + subs.map(function (s) { return opt(s, U.SUBJECTS[s], RF.subject); }).join("") + "</select></div>" +
         '<div class="field"><label>الاختبار</label><select id="fm">' + (mids.length ? mids.map(function (m) { return opt(m, models[m], RF.model); }).join("") : opt("", "لا توجد نتائج", "")) + "</select></div>" +
         '<div class="field"><label>الفصل</label><select id="fc">' + opt("", "جميع الفصول", RF.cls) + clsList.map(function (c) { return opt(c, ar(c), RF.cls); }).join("") + "</select></div>" +
@@ -1792,7 +1833,7 @@ if (document.body.classList.contains("admin")) {
         (isAdmin() ? '<div class="add-ways"><button class="way" id="addOne"><span>➕</span><b>إضافة طالب</b><small>من خلال المنصة</small></button><button class="way" id="addFile"><span>📄</span><b>رفع ملف إكسل</b><small>xlsx أو csv</small></button><button class="way" id="addPaste"><span>📋</span><b>نسخ ولصق</b><small>من إكسل أو جوجل شيت</small></button>' + (isSuper() ? '<button class="way" id="addSheet"><span>🟩</span><b>داخل جدول جوجل</b><small>الكتابة في ورقة «الطلاب»</small></button>' : "") + "</div>" : "") +
         '<div class="panel"><div class="ptitle-row"><div class="chips">' + counts + '</div><span>' + (isAdmin() ? '<button class="btn btn-primary btn-sm" id="genpins">🔑 توليد أرقام سرية للمعروضين</button> ' : "") + '<button class="btn btn-light btn-sm" id="srefresh">⟳ تحديث</button> <button class="btn btn-light btn-sm" id="sexport">⬇ تصدير</button></span></div>' +
         (isAdmin() ? '<p class="muted small">الرقم السري (٤ أرقام) اختياري: من يُفعَّل له لا يدخل الاختبار إلا برقمه ورقمه السري. صفِّ بالصف/الفصل أولًا ثم ولّد الأرقام، واطبع القائمة أو صدّرها فور ظهورها لأنها لا تظهر مرة أخرى.</p>' : "") +
-        '<div class="filters"><div class="field"><label>الصف</label><select id="sg">' + opt("", "جميع الصفوف", SF.grade) + gs.map(function (g) { return opt(g, U.GRADES[g], SF.grade); }).join("") + "</select></div>" +
+        '<div class="filters"><div class="field"><label>الصف</label><select id="sg">' + opt("", "جميع الصفوف", SF.grade) + gradeOptions(gs, SF.grade) + "</select></div>" +
         '<div class="field"><label>الفصل</label><select id="sc">' + opt("", "جميع الفصول", SF.cls) + Object.keys(classes).sort().map(function (c) { return opt(c, ar(c), SF.cls); }).join("") + "</select></div>" +
         '<div class="field grow"><label>بحث</label><input id="sq" class="inp" value="' + esc(SF.q) + '" placeholder="الاسم أو الرقم"></div></div>' +
         '<p class="muted small">المعروض: ' + ar(list.length) + " طالبًا</p>" +
@@ -1814,7 +1855,7 @@ if (document.body.classList.contains("admin")) {
       if ($("#addSheet")) $("#addSheet").onclick = function () {
         U.modal("إضافة الطلاب داخل جدول Google مباشرة", "<p>افتح جدول بيانات المنصة في Google Drive، ثم ورقة <b>«الطلاب»</b>، واكتب أو الصق البيانات بدءًا من الصف الثاني بهذا الترتيب:</p>" +
           '<table class="tbl mini"><tr><th>A</th><th>B</th><th>C</th><th>D</th><th>E</th></tr><tr><td>رقم الطالب</td><td>اسم الطالب</td><td>الصف</td><td>الفصل</td><td>جوال ولي الأمر</td></tr></table>' +
-          "<p>في عمود الصف يكفي أن تكتب: ثالث ابتدائي أو سادس أو ثالث متوسط (أو ٣ / ٦ / ٩) للبنين، وأضف كلمة «بنات» للبنات (مثال: ثالث ابتدائي بنات). وللقسم العالمي اكتب: ثالث عالمي أو ثالث عالمي بنات (أو Grade 3 International Girls / ig3f، وهكذا).</p><p>بعد اللصق يُستحسن اختيار <b>منصة نافس ← تنسيق ورقة الطلاب بعد اللصق</b> من قائمة الجدول، ثم اضغط «تحديث» هنا.</p>");
+          "<p>في عمود الصف يكفي أن تكتب: ثالث ابتدائي أو سادس أو ثالث متوسط (أو ٣ / ٦ / ٩) للبنين، وأضف كلمة «بنات» للبنات (مثال: ثالث ابتدائي بنات). وللقسم العالمي اكتب: ثالث عالمي أو ثالث عالمي بنات (أو Grade 3 International Girls / ig3f، وهكذا). ولقسم كانجارو (صفوف ٣–١٢) أضف كلمة «كانجارو»: مثال ثالث ابتدائي كانجارو بنات، خامس ابتدائي كانجارو عالمي بنين، Grade 5 Kangaroo International Boys.</p><p>بعد اللصق يُستحسن اختيار <b>منصة نافس ← تنسيق ورقة الطلاب بعد اللصق</b> من قائمة الجدول، ثم اضغط «تحديث» هنا.</p>");
       };
       function selIds() { return $all(".schk:checked").map(function (c) { return c.value; }); }
       $all(".schk").concat($("#sall") ? [$("#sall")] : []).forEach(function (c) { c.onchange = function () { if (c.id === "sall") $all(".schk").forEach(function (x) { x.checked = c.checked; }); $("#sdel").disabled = !selIds().length; }; });
@@ -1870,7 +1911,7 @@ if (document.body.classList.contains("admin")) {
     U.modal(isNew ? "إضافة طالب" : "تعديل بيانات الطالب",
       '<div class="form-grid"><div class="field"><label>رقم الطالب (الهوية أو رقم المدرسة)</label><input id="f_id" inputmode="numeric" value="' + esc(s.id || "") + '"' + (isNew ? "" : " readonly") + "></div>" +
       '<div class="field"><label>اسم الطالب</label><input id="f_name" value="' + esc(s.name || "") + '"></div>' +
-      '<div class="field"><label>الصف</label><select id="f_grade">' + myGrades().map(function (g) { return opt(g, U.GRADES[g], s.grade); }).join("") + "</select></div>" +
+      '<div class="field"><label>الصف</label><select id="f_grade">' + gradeOptions(myGrades(), s.grade) + "</select></div>" +
       '<div class="field"><label>الفصل</label><input id="f_cls" value="' + esc(s.cls || "") + '" placeholder="مثال: ١ أو أ"></div>' +
       '<div class="field"><label>جوال ولي الأمر (اختياري)</label><input id="f_phone" inputmode="tel" dir="ltr" value="' + esc(s.phone || "") + '" placeholder="05xxxxxxxx"></div></div>' +
       (isNew ? '<label class="check"><input type="checkbox" id="f_more" checked> إضافة طالب آخر بعد الحفظ</label>' : ""),
@@ -1915,12 +1956,30 @@ if (document.body.classList.contains("admin")) {
       return { id: U.latin(g(r, "id")).replace(/\s/g, ""), name: g(r, "name"), grade: normGrade(g(r, "grade")) || defGrade, cls: U.latin(g(r, "cls")), phone: g(r, "phone") };
     });
   }
+  function kangarooNum(low) {
+    var m = low.match(/grade\s*(1[0-2]|[3-9])\b/) || low.match(/(?:^|\D)(1[0-2]|[3-9])(?:\D|$)/);
+    if (m) return m[1];
+    var words = [["ثالث ثانوي","12"],["ثاني ثانوي","11"],["أول ثانوي","10"],["اول ثانوي","10"],
+      ["ثالث متوسط","9"],["ثاني متوسط","8"],["أول متوسط","7"],["اول متوسط","7"],
+      ["سادس","6"],["خامس","5"],["رابع","4"],["ثالث","3"]];
+    for (var i = 0; i < words.length; i++) if (low.indexOf(words[i][0]) >= 0) return words[i][1];
+    return "";
+  }
   function normGrade(s) {
     s = U.latin(s).trim();
     if (!s) return "";
     if (U.GRADES[s]) return s;
     var low = s.toLowerCase();
     var girls = /بنات|girls?|female/.test(low);
+    /* كانجارو: «ثالث ابتدائي كانجارو بنات» = k3f، «Grade 5 Kangaroo International Boys» = ik5.
+       وجود «كانجارو/Kangaroo» شرط؛ غيابها يعني نافس كالمعتاد. الصياغة الإنجليزية = عالمي،
+       والعربية = أهلي ما لم تذكر «عالمي». غياب «بنات» يعني بنين. */
+    if (/كانجارو|kangaroo/.test(low)) {
+      var kintl = /عالمي|intl|international/.test(low) || /grade\s*\d|kangaroo/.test(low) && !/[\u0600-\u06ff]/.test(low);
+      var kn = kangarooNum(low);
+      if (!kn) return "";
+      return (kintl ? "ik" : "k") + kn + (girls ? "f" : "");
+    }
     /* الصياغة الإنجليزية (Grade 3 Girls) تعني القسم العالمي، والعربية تعني الأهلي ما لم تذكر «عالمي» */
     var intl = /عالمي|intl|international/.test(low) || /grade\s*[369]/.test(low);
     var n = /متوسط|grade\s*9|ig9|^9$/.test(low) ? "9" : /سادس|grade\s*6|ig6|^6$/.test(low) ? "6" : /ثالث|grade\s*3|ig3|^3$/.test(low) ? "3" : "";
@@ -1953,7 +2012,7 @@ if (document.body.classList.contains("admin")) {
         return false;
       } }], { wide: true });
   }
-  function gradeSelect(id) { return '<div class="field"><label>الصف (إن لم يكن في الملف)</label><select id="' + id + '">' + opt("", "— من الملف —", "") + myGrades().map(function (g) { return opt(g, U.GRADES[g], SF.grade); }).join("") + "</select></div>"; }
+  function gradeSelect(id) { return '<div class="field"><label>الصف (إن لم يكن في الملف)</label><select id="' + id + '">' + opt("", "— من الملف —", "") + gradeOptions(myGrades(), SF.grade) + "</select></div>"; }
   function importFile() {
     U.modal("رفع ملف إكسل للطلاب",
       "<p>يقبل ملف Excel (‎.xlsx‎) أو CSV. الصف الأول عناوين الأعمدة: <b>رقم الطالب، اسم الطالب، الصف، الفصل، جوال ولي الأمر</b>.</p>" +
@@ -1974,7 +2033,7 @@ if (document.body.classList.contains("admin")) {
         }).catch(function (e) { busy(btn, false); fail(e); });
         return false;
       } }]);
-    $("#tpl").onclick = function () { download("نموذج الطلاب", [["رقم الطالب", "اسم الطالب", "الصف", "الفصل", "جوال ولي الأمر"], ["1100000001", "محمد أحمد", "ثالث ابتدائي", "1", "0500000000"], ["1100000002", "سارة علي", "سادس ابتدائي", "2", ""], ["1100000003", "Omar Ali", "Grade 3 International", "1", ""]]); };
+    $("#tpl").onclick = function () { download("نموذج الطلاب", [["رقم الطالب", "اسم الطالب", "الصف", "الفصل", "جوال ولي الأمر"], ["1100000001", "محمد أحمد", "ثالث ابتدائي", "1", "0500000000"], ["1100000002", "سارة علي", "سادس ابتدائي", "2", ""], ["1100000003", "Omar Ali", "Grade 3 International", "1", ""], ["1100000004", "ليان محمد", "ثالث ابتدائي كانجارو بنات", "1", ""], ["1100000005", "Adam Samy", "Grade 5 Kangaroo International Boys", "1", ""]]); };
   }
   function importPaste() {
     U.modal("نسخ ولصق بيانات الطلاب",
@@ -2032,11 +2091,12 @@ if (document.body.classList.contains("admin")) {
   function permMatrix(selected) {
     var sel = String(selected || "").split(",");
     return '<div class="pmatrix"><table class="tbl mini"><thead><tr><th>الصف</th>' + Object.keys(U.SUBJECTS).map(function (s) { return "<th>" + U.SUBJECTS[s] + "</th>"; }).join("") + "</tr></thead><tbody>" +
-      myGrades().map(function (g) {
-        return "<tr><td>" + U.GRADE_SHORT[g] + "</td>" + Object.keys(U.SUBJECTS).map(function (s) {
+      (function(){ var _ps=""; return myGrades().map(function (g) {
+        var _s2=U.gradeSection(g), _h2=""; if(_s2!==_ps){_ps=_s2;_h2='<tr><th colspan="5" style="text-align:right;background:#f3e9dc">'+esc(U.SECTIONS[_s2]||"")+"</th></tr>";}
+        return _h2 + "<tr><td>" + U.GRADE_SHORT[g] + "</td>" + Object.keys(U.SUBJECTS).map(function (s) {
           return U.GRADE_SUBJECTS[g].indexOf(s) >= 0 ? '<td><input type="checkbox" class="pchk" value="' + g + ":" + s + '"' + (sel.indexOf(g + ":" + s) >= 0 ? " checked" : "") + ' aria-label="' + U.GRADE_SHORT[g] + " " + U.SUBJECTS[s] + '"></td>' : '<td class="muted">—</td>';
         }).join("") + "</tr>";
-      }).join("") + "</tbody></table></div>";
+      }).join(""); })() + "</tbody></table></div>";
   }
   function teacherForm(u) {
     var isNew = !u; u = u || { role: "teacher", perms: "", scope: [], active: true };
@@ -2130,10 +2190,10 @@ if (document.body.classList.contains("admin")) {
         ? '<p class="muted">حدد لكل صف مصدر الاختبار: نموذج جاهز أو اختبار مولّد من بنك أسئلة المعلمين، ثم افتحه أو أغلقه. إنشاء الاختبارات وتعديلها للمشرف العام فقط.</p>'
         : '<p class="muted">حالة اختبارات أقسامك للاطّلاع فقط. إنشاء الاختبارات وتعديلها وفتحها وقفلها للمشرف العام فقط، وتدير أنت الطلاب والمعلمين والتقارير وبنك الأسئلة داخل أقسامك.</p>';
       el.innerHTML = '<h1 class="dtitle">إعداد الاختبارات</h1>' + intro +
-        '<div class="kcards">' + myGrades().map(function (g) {
+        '<div class="kcards">' + (function(){ var _ps=""; return myGrades().map(function (g) { var _s2=U.gradeSection(g), _h2=""; if(_s2!==_ps){_ps=_s2;_h2='<h2 class="section-title" style="grid-column:1/-1">'+esc(U.SECTIONS[_s2]||"")+"</h2>";} return _h2 + (function(g){
           var c = cfg[g] || { source: "model", sections: "all", attempts: 1, bank: { subjects: [], minutes: 60 } }, gm = grade(g);
           var sum = cfgSummary(c, gm);
-          var link = '<div class="linkrow"><input class="inp" readonly value="' + esc(U.siteBase() + g + ".html#/exam") + '"><button type="button" class="btn btn-light btn-xs" data-copy="' + esc(U.siteBase() + g + ".html#/exam") + '">نسخ</button></div>';
+          var link = '<div class="linkrow"><input class="inp" readonly value="' + esc(U.siteBase() + U.gradePage(g) + "#/exam") + '"><button type="button" class="btn btn-light btn-xs" data-copy="' + esc(U.siteBase() + U.gradePage(g) + "#/exam") + '">نسخ</button></div>';
           if (!isSuper()) {
             /* مشرف القسم: حالة فقط، بلا أي أدوات إنشاء/تعديل/فتح/قفل */
             return '<div class="kcard"><h3>' + U.GRADES[g] + "</h3>" +
@@ -2173,7 +2233,7 @@ if (document.body.classList.contains("admin")) {
             '<label class="check"><input type="checkbox" name="reviewImmediate"' + (c.reviewImmediate ? " checked" : "") + "> عرض المراجعة فورًا حتى أثناء فتح الاختبار (غير مستحسن: قد تتسرب الإجابات)</label>" +
             '<label class="switch"><input type="checkbox" name="open"' + (c.open ? " checked" : "") + '><span></span> <b>الاختبار مفتوح للطلاب</b></label>' +
             '<button class="btn btn-primary btn-block">حفظ</button>' + link + "</form>";
-        }).join("") + "</div>";
+        })(g); }).join(""); })() + "</div>";
       $all(".exam-form").forEach(function (f) {
         var g = f.dataset.g;
         function toggleSource() {
@@ -2225,6 +2285,7 @@ if (document.body.classList.contains("admin")) {
             }
             bankCfg = { subjects: subjects, minutes: parseInt(U.latin(f.bank_minutes.value), 10) || 60 };
           } else if (f.open.checked && !f.model.value) { U.toast("اختر النموذج أولًا", true); return; }
+          else if (f.open.checked && (grade(g).models.find(function (x) { return x.id === f.model.value; }) || {}).placeholder) { U.toast("هذا النموذج قيد الإعداد ولم تصله أسئلة بعد، لا يمكن فتحه", true); return; }
           var btn = $("button.btn-primary", f); busy(btn, true);
           api("saveExamConfig", { grade: g, source: f.source.value, model: f.model.value, sections: f.sections.value,
             bank: bankCfg, resetBankId: isBank && f.bank_reset.checked,
@@ -2255,7 +2316,7 @@ if (document.body.classList.contains("admin")) {
       var list = bank.filter(function (q) { return (!BF.grade || q.grade === BF.grade) && (!BF.subject || q.subject === BF.subject) && (!BF.mine || q.author === ME.username) && (!BF.q || (q.t + " " + q.skill).indexOf(BF.q) >= 0); });
       var subs = BF.grade ? mySubjects(BF.grade) : ["reading", "math", "science"].filter(function (x) { return myGrades().some(function (g) { return mySubjects(g).indexOf(x) >= 0; }); });
       el.innerHTML = '<h1 class="dtitle">بنك الأسئلة</h1><div class="ptitle-row"><p class="muted">الأسئلة المنشورة تظهر للطلاب في صفحة التدريب لصفها تحت «بنك أسئلة المعلمين».</p><span><button class="btn btn-light" id="qimp">📄 استيراد من إكسل</button> <button class="btn btn-primary" id="qadd">➕ إضافة سؤال</button></span></div>' +
-        '<div class="panel"><div class="filters"><div class="field"><label>الصف</label><select id="bg">' + opt("", "الكل", BF.grade) + gs.map(function (g) { return opt(g, U.GRADES[g], BF.grade); }).join("") + "</select></div>" +
+        '<div class="panel"><div class="filters"><div class="field"><label>الصف</label><select id="bg">' + opt("", "الكل", BF.grade) + gradeOptions(gs, BF.grade) + "</select></div>" +
         '<div class="field"><label>المادة</label><select id="bs">' + opt("", "الكل", BF.subject) + subs.map(function (s) { return opt(s, U.SUBJECTS[s], BF.subject); }).join("") + "</select></div>" +
         '<div class="field grow"><label>بحث</label><input id="bq" class="inp" value="' + esc(BF.q) + '"></div>' +
         '<label class="check"><input type="checkbox" id="bm"' + (BF.mine ? " checked" : "") + "> أسئلتي فقط</label></div>" +
@@ -2366,15 +2427,16 @@ if (document.body.classList.contains("admin")) {
     var el = shell("links", "");
     var base = U.siteBase();
     el.innerHTML = '<h1 class="dtitle">روابط الطلاب</h1><p class="muted">أرسل الرابط المناسب لطلاب كل صف. رابط الاختبار يطلب رقم الطالب وتُحفظ نتيجته، ورابط التدريب مفتوح للتدريب فقط.</p>' +
-      myGrades().map(function (g) {
+      (function(){ var _ps=""; return myGrades().map(function (g) {
+        var _s2=U.gradeSection(g), _h2=""; if(_s2!==_ps){_ps=_s2;_h2='<h2 class="section-title">'+esc(U.SECTIONS[_s2]||"")+"</h2>";}
         var gm = grade(g);
-        var rows = [["🧪 الاختبار", base + g + ".html#/exam"], ["🎯 التدريب (جميع النماذج)", base + g + ".html#/train"]];
-        gm.models.forEach(function (m) { m.sections.forEach(function (s) { if (isAdmin() || mySubjects(g).indexOf(s.id) >= 0) rows.push(["تدريب: " + m.title + " – " + s.title, base + g + ".html#/train/q/" + m.id + "/" + s.id]); }); });
-        return '<div class="panel"><h2 class="ptitle">' + U.GRADES[g] + "</h2>" + rows.map(function (r, i) {
+        var rows = [["🧪 الاختبار", base + U.gradePage(g) + "#/exam"], ["🎯 التدريب (جميع النماذج)", base + U.gradePage(g) + "#/train"]];
+        gm.models.forEach(function (m) { m.sections.forEach(function (s) { if (isAdmin() || mySubjects(g).indexOf(s.id) >= 0) rows.push(["تدريب: " + m.title + " – " + s.title, base + U.gradePage(g) + "#/train/q/" + m.id + "/" + s.id]); }); });
+        return _h2 + '<div class="panel"><h2 class="ptitle">' + U.GRADES[g] + "</h2>" + rows.map(function (r, i) {
           var share = "رابط " + r[0].replace(/^[^\s]+\s/, "") + " – " + U.GRADES[g] + "\n" + r[1];
           return '<div class="linkrow' + (i > 1 ? " sub" : "") + '"><span class="lbl">' + r[0] + '</span><input class="inp" readonly dir="ltr" value="' + esc(r[1]) + '"><button class="btn btn-light btn-xs" data-copy="' + esc(r[1]) + '">نسخ</button><a class="btn btn-wa btn-xs" target="_blank" rel="noopener" href="https://wa.me/?text=' + encodeURIComponent(share) + '">واتساب</a></div>';
         }).join("") + "</div>";
-      }).join("");
+      }).join(""); })();
     bindCopy();
   }
 
