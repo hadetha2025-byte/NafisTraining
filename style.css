@@ -575,3 +575,64 @@ body.exam-lock input,body.exam-lock textarea{user-select:text;-webkit-user-selec
 .crumbs .digits-toggle{float:inline-end}
 .dnav .digits-toggle{align-self:flex-start;margin:6px 9px 0}
 @media print{.digits-toggle{display:none!important}}
+
+/* ===== طباعة الاختبار للمعلم: ورقة A4 (ورقة طالب / نسخة معلم بالمفاتيح) ===== */
+.exam-paper{background:#fff;color:#1c1712;border:1px solid var(--line);border-radius:6px;max-width:820px;margin:18px auto;padding:34px 40px;box-shadow:0 10px 34px rgba(43,29,20,.14);font-size:15.5px;line-height:1.75}
+.exam-paper[dir="ltr"]{font-family:"Segoe UI",Tahoma,Arial,"Tajawal",sans-serif}
+.paper-head{display:flex;align-items:center;gap:14px;border-bottom:3px solid var(--yellow);padding-bottom:10px}
+.paper-head img{width:58px;height:58px;object-fit:contain}
+.paper-head-t{flex:1;display:flex;flex-direction:column}
+.paper-head-t b{font-size:1.12rem;color:var(--brown)}
+.paper-head-t span{color:#6b5d54;font-size:.92rem}
+.paper-kind{border:2px solid var(--brown);color:var(--brown);border-radius:10px;padding:4px 14px;font-weight:800;white-space:nowrap}
+.paper-kind.teacher{background:#b3261e;border-color:#b3261e;color:#fff}
+.paper-title{text-align:center;margin:16px 0 10px;font-size:1.28rem;color:var(--brown)}
+.paper-meta{width:100%;border-collapse:collapse;margin:8px 0 4px;font-size:.95rem}
+.paper-meta td{border:1px solid #d9c9b0;padding:6px 10px;background:#fbf7ef}
+.paper-student{display:flex;gap:26px;flex-wrap:wrap;margin:14px 0 4px;font-weight:700}
+.paper-student i{display:inline-block;width:230px;border-bottom:1.5px dotted #8a7a68;height:1.1em;vertical-align:bottom}
+.paper-student i.sm{width:120px}
+.paper-warn{background:#fdecea;border:1.5px solid #b3261e;color:#7a1710;border-radius:10px;padding:8px 14px;font-weight:800}
+.paper-note{background:#fff4dc;border-radius:10px;padding:8px 14px;color:#6b4e00}
+.paper-sec{margin:22px 0 6px;padding:6px 14px;background:var(--cream);border-inline-start:6px solid var(--yellow);border-radius:8px;color:var(--brown);break-after:avoid}
+.paper-sec small{color:#6b5d54;font-weight:600}
+.paper-passage{border:1.5px solid #d9c9b0;border-radius:12px;padding:12px 18px;margin:16px 0 6px;background:#fdfaf4;break-inside:avoid}
+.paper-passage h4{margin:0 0 6px;color:var(--brown)}
+.paper-passage p{margin:0 0 8px;text-align:justify}
+.paper-q{padding:12px 2px 10px;border-bottom:1px dashed #e2d5bd;break-inside:avoid}
+.paper-q-head{display:flex;align-items:center;gap:10px;color:var(--brown)}
+.paper-skill{background:var(--cream);border:1px solid var(--line);border-radius:999px;padding:0 12px;font-size:.82rem;font-weight:700;color:#6b5d54}
+.paper-q-text{margin:4px 0 6px;font-size:1.04rem}
+.paper-img{display:block;max-width:min(480px,100%);max-height:340px;object-fit:contain;margin:8px auto}
+.paper-img.wide{max-width:100%}
+.paper-opts{list-style:none;margin:6px 0 2px;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:4px 26px}
+.paper-opts.grid2{grid-template-columns:1fr 1fr}
+.paper-opts li{display:flex;align-items:flex-start;gap:9px;padding:4px 8px;border-radius:8px}
+.paper-letter{flex:0 0 auto;width:27px;height:27px;border:1.6px solid #b9a894;border-radius:50%;display:grid;place-items:center;font-weight:800;color:var(--brown);background:#fff}
+.paper-opts li.ok{background:#e6f4ea;outline:1.6px solid var(--ok)}
+.paper-opts li.ok .paper-letter{background:var(--ok);border-color:var(--ok);color:#fff}
+.paper-check{color:var(--ok);font-size:1.1rem}
+.paper-explain{background:#eef6ff;border-radius:10px;padding:8px 14px;margin:8px 0 2px}
+.paper-key{margin:18px 0 6px;break-inside:avoid}
+.paper-key h4{margin:0 0 8px;color:var(--brown)}
+.paper-key table{border-collapse:collapse}
+.paper-key td{border:1px solid #b9a894;padding:4px 0;width:52px;text-align:center}
+.paper-key td small{display:block;color:#6b5d54;font-size:.75rem;line-height:1.2}
+.paper-key td b{font-size:1.05rem;color:#146c2e}
+.paper-foot{margin-top:22px;padding-top:10px;border-top:2px solid var(--yellow);text-align:center;color:#6b5d54;font-size:.9rem}
+@media (max-width:640px){.exam-paper{padding:22px 18px}.paper-opts{grid-template-columns:1fr}.paper-head{flex-wrap:wrap}}
+@page{size:A4;margin:13mm 12mm 15mm;@bottom-center{content:counter(page) " / " counter(pages);font-family:"Tajawal",sans-serif;font-size:10pt;color:#6b5d54}}
+@media print{
+  body.printing-exam{background:#fff}
+  body.printing-exam .section-switch,body.printing-exam .site-header,body.printing-exam .site-footer,
+  body.printing-exam .dnav,body.printing-exam .dtitle,body.printing-exam .print-controls,
+  body.printing-exam #pr_warn,body.printing-exam .dmain>p.muted{display:none!important}
+  body.printing-exam .dash{display:block}
+  body.printing-exam .dmain{padding:0}
+  body.printing-exam main{max-width:none;padding:0}
+  .exam-paper{box-shadow:none;border:none;border-radius:0;max-width:none;margin:0;padding:0;font-size:12.5pt}
+  .paper-q,.paper-passage,.paper-key{break-inside:avoid}
+  .paper-sec{break-after:avoid}
+  .paper-img{max-height:78mm}
+  *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}

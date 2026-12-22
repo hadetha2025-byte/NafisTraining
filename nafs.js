@@ -1495,11 +1495,13 @@ if (document.body.classList.contains("admin")) {
     { id: "teachers", t: "المعلمون", i: "🧑‍🏫", admin: true },
     { id: "exams", t: "إعداد الاختبارات", i: "⚙️", admin: true },
     { id: "bank", t: "بنك الأسئلة", i: "📚" },
+    { id: "print", t: "طباعة الاختبار", i: "🖨" },
     { id: "links", t: "روابط الطلاب", i: "🔗" },
     { id: "account", t: "حسابي", i: "👤" }
   ];
   function shell(tab, html) {
     document.body.classList.add("has-dash");
+    document.body.classList.remove("printing-exam");
     var tabs = TABS.filter(function (t) { return !t.admin || isAdmin(); }).map(function (t) {
       return '<a href="#/' + t.id + '" class="' + (t.id === tab ? "on" : "") + '"><span>' + t.i + "</span>" + t.t + "</a>";
     }).join("");
@@ -2422,6 +2424,202 @@ if (document.body.classList.contains("admin")) {
     $("#qtpl").onclick = function () { download("نموذج بنك الأسئلة", [["نص السؤال", "الخيار أ", "الخيار ب", "الخيار ج", "الخيار د", "الإجابة الصحيحة", "المهارة"], ["ناتج ٧ × ٨ =", "٥٤", "٥٦", "٦٤", "٤٨", "ب", "الضرب"]]); };
   }
 
+  /* ---------- طباعة الاختبار للمعلم ----------
+     ورقة A4 جاهزة للطباعة أو الحفظ PDF من نافذة الطباعة، لمراجعة الاختبار مع الطلاب بعد أدائه.
+     نسختان: ورقة الطالب بلا إجابات، ونسخة المعلم بالمفاتيح (تُجلب من الخادم بصلاحية المعلم فقط). */
+  var PF = { grade: "", source: "model", model: "", section: "all", version: "student" };
+  function printFx(s) {
+    return String(s == null ? "" : s).replace(/\[\[([^\]\/]+)\/([^\]]+)\]\]/g,
+      '<span class="fr"><span>$1</span><span>$2</span></span>');
+  }
+  function printImg(name, wide) {
+    if (!name) return "";
+    var src = /^https?:\/\//.test(name) ? name : (NAFS.img && NAFS.img[name]) || name;
+    return '<img class="paper-img' + (wide ? " wide" : "") + '" src="' + esc(src) + '" alt="">';
+  }
+  function paperGradeLabel(g, en) {
+    if (!en) return U.GRADES[g];
+    var n = (g.match(/\d+/) || [""])[0];
+    var who = U.isGirls(g) ? "International Girls" : "International Boys";
+    return (U.isKangaroo(g) ? "Kangaroo Grade " : "Grade ") + n + " – " + who;
+  }
+  function buildPaper(o) {
+    var en = o.en, teacher = o.version === "teacher";
+    var L = en ? U.LETTERS_EN : U.LETTERS;
+    var today = new Date(), iso = today.getFullYear() + "-" +
+      ("0" + (today.getMonth() + 1)).slice(-2) + "-" + ("0" + today.getDate()).slice(-2);
+    var totalQ = o.sections.reduce(function (a, s) { return a + s.questions.length; }, 0);
+    var head = '<div class="paper-head"><img src="emblem.jpg" alt=""><div class="paper-head-t">' +
+      "<b>" + (en ? "Modern Generations Advanced Schools" : "مدارس أجيال الحديثة المتطورة") + "</b>" +
+      "<span>" + (en ? "NAFS Exam &amp; Training Platform" : "منصة نافس للاختبارات والتدريب") + "</span></div>" +
+      '<div class="paper-kind' + (teacher ? " teacher" : "") + '">' +
+      (teacher ? (en ? "Teacher copy – answer key" : "نسخة المعلم – بالمفاتيح")
+               : (en ? "Student paper" : "ورقة الطالب")) + "</div></div>" +
+      '<h2 class="paper-title">' + esc(o.title) + "</h2>" +
+      '<table class="paper-meta"><tr>' +
+      "<td><b>" + (en ? "Grade" : "الصف") + ":</b> " + esc(paperGradeLabel(o.grade, en)) + "</td>" +
+      "<td><b>" + (en ? "Subject" : "المادة") + ":</b> " + esc(o.sections.map(function (s) { return s.title; }).join(en ? ", " : "، ")) + "</td>" +
+      "<td><b>" + (en ? "Questions" : "عدد الأسئلة") + ":</b> " + totalQ + "</td>" +
+      "<td><b>" + (en ? "Date" : "التاريخ") + ":</b> " + iso + "</td></tr></table>" +
+      (teacher
+        ? '<p class="paper-warn">' + (en
+            ? "⚠ Teacher copy with the answer key. Do not hand it to students while the exam is still open."
+            : "⚠ نسخة معلم بالمفاتيح. لا تُسلَّم للطلاب ما دام الاختبار مفتوحًا.") + "</p>"
+        : '<div class="paper-student"><span>' + (en ? "Student name" : "اسم الطالب") + ': <i></i></span>' +
+          "<span>" + (en ? "Class" : "الفصل") + ': <i class="sm"></i></span>' +
+          "<span>" + (en ? "Student ID" : "رقم الطالب") + ': <i class="sm"></i></span></div>') +
+      (o.note ? '<p class="paper-note">' + esc(o.note) + "</p>" : "");
+    var body = o.sections.map(function (sec) {
+      var lastP = null;
+      var qs = sec.questions.map(function (q, i) {
+        var pass = "";
+        if (q.p && sec.passages && sec.passages[q.p] && q.p !== lastP) {
+          lastP = q.p;
+          var p = sec.passages[q.p];
+          pass = '<div class="paper-passage"><h4>' + esc(p.title || "") + "</h4>" + (p.text || "") + "</div>";
+        }
+        var opts = (q.o || []).map(function (op, j) {
+          var ok = teacher && q.a === j;
+          return '<li class="' + (ok ? "ok" : "") + '"><span class="paper-letter">' + L[j] + "</span>" +
+            '<span class="paper-opt">' + (o.escText ? esc(op) : printFx(op)) + "</span>" +
+            (ok ? '<b class="paper-check">✓</b>' : "") + "</li>";
+        }).join("");
+        return pass + '<div class="paper-q"><div class="paper-q-head"><b>' +
+          (en ? "Question " : "السؤال ") + (i + 1) + "</b>" +
+          (q.skill ? '<span class="paper-skill">' + esc(q.skill) + "</span>" : "") + "</div>" +
+          '<div class="paper-q-text q-text">' + (o.escText ? esc(q.t) : printFx(q.t)) + "</div>" +
+          printImg(q.img, q.wide) + printImg(q.oimg, true) +
+          '<ol class="paper-opts' + (q.oi ? " grid2" : "") + '">' + opts + "</ol>" +
+          (teacher && q.explain ? '<p class="paper-explain"><b>' + (en ? "Explanation: " : "الشرح: ") + "</b>" + esc(q.explain) + "</p>" : "") +
+          "</div>";
+      }).join("");
+      var keyTable = "";
+      if (teacher) {
+        var cells = sec.questions.map(function (q, i) {
+          return "<td><small>" + (i + 1) + "</small><b>" + (q.a == null || q.a < 0 ? "–" : L[q.a]) + "</b></td>";
+        });
+        var rows = [];
+        for (var r = 0; r < cells.length; r += 10) rows.push("<tr>" + cells.slice(r, r + 10).join("") + "</tr>");
+        keyTable = '<div class="paper-key"><h4>' + (en ? "Answer key" : "مفتاح الإجابة") +
+          (o.sections.length > 1 ? " – " + esc(sec.title) : "") + '</h4><table>' + rows.join("") + "</table></div>";
+      }
+      return (o.sections.length > 1
+        ? '<h3 class="paper-sec">' + esc(sec.title) +
+          (sec.minutes ? " <small>(" + sec.minutes + (en ? " min" : " دقيقة") + ")</small>" : "") + "</h3>" : "") +
+        qs + keyTable;
+    }).join("");
+    return '<article class="exam-paper ' + (en ? "digits-lat" : "digits-ar") + '" dir="' + (en ? "ltr" : "rtl") +
+      '" lang="' + (en ? "en" : "ar") + '">' + head + body +
+      '<footer class="paper-foot">' + (en
+        ? "Prepared by Elsaid Elbeyaly – Supervisor of Qudrat and Academic Achievement"
+        : "إعداد: السعيد البيلي – مشرف القدرات والتحصيل الدراسي") + "</footer></article>";
+  }
+  function renderPrint() {
+    var el = shell("print", "");
+    var gs = myGrades();
+    if (!gs.length) { el.innerHTML = '<div class="panel">لم تُحدَّد لك صفوف أو مواد بعد. تواصل مع مشرف المنصة.</div>'; return; }
+    if (gs.indexOf(PF.grade) < 0) { PF.grade = gs[0]; PF.model = ""; PF.section = "all"; }
+    var g = PF.grade, gm = grade(g), en = U.isIntl(g);
+    var models = (gm ? gm.models : []).filter(function (m) { return !m.placeholder; });
+    if (PF.source === "model" && !models.some(function (m) { return m.id === PF.model; }))
+      PF.model = models.length ? models[0].id : "";
+    var model = models.find(function (m) { return m.id === PF.model; });
+    var mySecs = model ? model.sections.filter(function (s) { return mySubjects(g).indexOf(s.id) >= 0; }) : [];
+    if (PF.source === "model" && PF.section !== "all" && !mySecs.some(function (s) { return s.id === PF.section; }))
+      PF.section = "all";
+    if (PF.source === "bank" && mySubjects(g).indexOf(PF.section) < 0) PF.section = mySubjects(g)[0] || "";
+    el.innerHTML = '<h1 class="dtitle">🖨 طباعة الاختبار</h1>' +
+      '<p class="muted">اطبع الاختبار الذي أدّاه الطلاب لمراجعته معهم: <b>ورقة الطالب</b> بلا إجابات، أو <b>نسخة المعلم</b> بالمفاتيح وجدول الإجابات. تظهر لك صفوفك وموادك فقط، والمفاتيح تُجلب من الخادم بصلاحيتك ولا توجد في ملفات الموقع.</p>' +
+      '<div class="panel print-controls"><div class="filters">' +
+      '<div class="field"><label>الصف / القسم</label><select id="pr_g">' + gradeOptions(gs, g) + "</select></div>" +
+      '<div class="field"><label>مصدر الاختبار</label><select id="pr_src">' +
+        opt("model", "نموذج جاهز (نافس / كانجارو)", PF.source) +
+        opt("bank", "اختبار مولّد من بنك الأسئلة", PF.source) + "</select></div>" +
+      (PF.source === "model"
+        ? '<div class="field"><label>النموذج</label><select id="pr_m">' +
+            (models.length ? models.map(function (m) { return opt(m.id, m.title, PF.model); }).join("")
+                           : opt("", "لا نماذج بعد", "")) + "</select></div>" +
+          '<div class="field"><label>المادة</label><select id="pr_s">' +
+            opt("all", mySecs.length > 1 ? "الاختبار كاملًا (موادك)" : "المادة كاملة", PF.section) +
+            mySecs.map(function (s) { return opt(s.id, s.title + " فقط", PF.section); }).join("") + "</select></div>"
+        : '<div class="field"><label>المادة</label><select id="pr_s">' +
+            mySubjects(g).map(function (s) { return opt(s, U.SUBJECTS[s] || s, PF.section); }).join("") + "</select></div>") +
+      '<div class="field"><label>النسخة</label><select id="pr_v">' +
+        opt("student", "ورقة الطالب (بلا إجابات)", PF.version) +
+        opt("teacher", "نسخة المعلم (بالمفاتيح)", PF.version) + "</select></div>" +
+      "</div>" +
+      '<div class="quick"><button class="btn btn-primary" id="pr_prep">📄 تحضير الورقة</button>' +
+      '<button class="btn btn-dark" id="pr_go" disabled>🖨 طباعة / حفظ PDF</button></div>' +
+      '<p class="muted small">من نافذة الطباعة اختر الطابعة، أو «حفظ كـ PDF» لحفظ ملف. الورقة A4 بأرقام صفحات، والأرقام عربية في الأقسام العربية وغربية في العالمية.</p></div>' +
+      '<div id="pr_warn"></div><div id="pr_paper"></div>';
+    function clearPaper() {
+      $("#pr_paper").innerHTML = ""; $("#pr_warn").innerHTML = "";
+      $("#pr_go").disabled = true;
+      document.body.classList.remove("printing-exam");
+    }
+    $("#pr_g").onchange = function () { PF.grade = this.value; PF.model = ""; PF.section = "all"; renderPrint(); };
+    $("#pr_src").onchange = function () { PF.source = this.value; PF.section = PF.source === "bank" ? "" : "all"; renderPrint(); };
+    if ($("#pr_m")) $("#pr_m").onchange = function () { PF.model = this.value; PF.section = "all"; renderPrint(); };
+    $("#pr_s").onchange = function () { PF.section = this.value; clearPaper(); };
+    $("#pr_v").onchange = function () { PF.version = this.value; clearPaper(); };
+    $("#pr_go").onclick = function () { window.print(); };
+    $("#pr_prep").onclick = function () {
+      var btn = this, teacher = PF.version === "teacher";
+      clearPaper();
+      function show(paperHTML, open) {
+        function render() {
+          $("#pr_paper").innerHTML = paperHTML;
+          $("#pr_go").disabled = false;
+          document.body.classList.add("printing-exam");
+          U.applyDigits($("#pr_paper"));
+          $("#pr_paper").scrollIntoView({ behavior: "smooth" });
+        }
+        if (teacher && open) {
+          $("#pr_warn").innerHTML = '<div class="panel locked-note">⚠ هذا الاختبار ما زال مفتوحًا للطلاب حاليًا. نسخة المعلم فيها المفاتيح، فلا تُسلَّم ولا تُعرض للطلاب حتى يُغلق الاختبار.</div>';
+          U.modal("الاختبار ما زال مفتوحًا",
+            "هذا الاختبار مفتوح للطلاب حاليًا، ونسخة المعلم تحتوي مفاتيح الإجابة. تأكد أنها للمراجعة معك فقط ولن تصل إلى الطلاب قبل إغلاق الاختبار.",
+            [{ t: "إلغاء" }, { t: "متابعة التحضير", cls: "btn-primary", fn: render }]);
+        } else render();
+      }
+      busy(btn, true, "جارٍ التحضير…");
+      var done = function () { busy(btn, false); };
+      if (PF.source === "bank") {
+        api("printExam", { grade: g, source: "bank", section: PF.section, withKeys: teacher }).then(function (r) {
+          done();
+          if (!r.questions.length) { U.toast("لا أسئلة منشورة في البنك لهذا الصف والمادة بعد", true); return; }
+          show(buildPaper({ grade: g, en: en, version: PF.version, escText: true,
+            title: (en ? "Question-bank exam – " : "اختبار مولّد من بنك الأسئلة – ") + (en ? (U.SUBJECTS_EN[PF.section] || PF.section) : (U.SUBJECTS[PF.section] || PF.section)),
+            note: en ? "Each student received a different random set from these published bank questions; this paper lists the full set used, for review with the class."
+                     : "كل طالب حصل على مجموعة مختلفة مختارة عشوائيًا من أسئلة البنك المنشورة هذه؛ والورقة تعرض المجموعة المستخدمة كاملة للمراجعة مع الطلاب.",
+            sections: [{ id: PF.section, title: en ? (U.SUBJECTS_EN[PF.section] || PF.section) : (U.SUBJECTS[PF.section] || PF.section), questions: r.questions }]
+          }), r.open);
+        }).catch(function (e) { done(); fail(e); });
+        return;
+      }
+      if (!model) { done(); U.toast("لا نماذج جاهزة لهذا الصف بعد", true); return; }
+      var secs = PF.section === "all" ? mySecs : mySecs.filter(function (s) { return s.id === PF.section; });
+      if (!secs.length) { done(); U.toast("ليست لديك مادة في هذا النموذج", true); return; }
+      function paperWith(keys) {
+        return buildPaper({ grade: g, en: en, version: PF.version,
+          title: model.title + (model.note ? " – " + model.note : ""),
+          sections: secs.map(function (s) {
+            var key = keys && keys[s.id];
+            return { id: s.id, title: s.title, minutes: s.minutes, passages: s.passages,
+              questions: s.questions.map(function (q, i) {
+                var c = {}; Object.keys(q).forEach(function (k) { c[k] = q[k]; });
+                if (teacher && key) c.a = "ABCDE".indexOf(key.charAt(i));
+                return c;
+              }) };
+          }) });
+      }
+      if (!teacher) { done(); show(paperWith(null), false); return; }
+      api("printExam", { grade: g, source: "model", model: PF.model,
+        sections: secs.map(function (s) { return s.id; }), withKeys: true })
+        .then(function (r) { done(); show(paperWith(r.keys), r.open); })
+        .catch(function (e) { done(); fail(e); });
+    };
+  }
+
   /* ---------- روابط الطلاب ---------- */
   function renderLinks() {
     var el = shell("links", "");
@@ -2461,7 +2659,7 @@ if (document.body.classList.contains("admin")) {
     var t = location.hash.replace(/^#\/?/, "") || (isAdmin() ? "home" : "reports");
     var tab = TABS.find(function (x) { return x.id === t; });
     if (!tab || (tab.admin && !isAdmin())) { location.hash = "#/" + (isAdmin() ? "home" : "reports"); return; }
-    ({ home: renderHome, reports: renderReports, students: renderStudents, teachers: renderTeachers, exams: renderExams, bank: renderBank, links: renderLinks, account: renderAccount })[t]();
+    ({ home: renderHome, reports: renderReports, students: renderStudents, teachers: renderTeachers, exams: renderExams, bank: renderBank, print: renderPrint, links: renderLinks, account: renderAccount })[t]();
     window.scrollTo(0, 0);
   }
   window.addEventListener("hashchange", route);
