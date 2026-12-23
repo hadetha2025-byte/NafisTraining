@@ -350,7 +350,7 @@ window.NAFS_CONFIG = {
     var req = U.api("unifiedLogout",
       { studentToken: info.student ? info.student.studentToken : "" },
       info.staff ? info.staff.token : "").catch(function () { });
-    Promise.race([req, new Promise(function (r) { setTimeout(r, 800); })]).then(done, done);
+    Promise.race([req, new Promise(function (r) { setTimeout(r, 2500); })]).then(done, done);
   };
   U.renderAuthBar = function () {
     var header = document.querySelector(".site-header");
@@ -1866,12 +1866,13 @@ if (document.body.classList.contains("admin")) {
         '<div class="field"><label>عند تكرار المحاولة</label><select id="fmode">' + opt("last", "آخر محاولة", RF.mode) + opt("best", "أفضل محاولة", RF.mode) + "</select></div>" +
         '<button class="btn btn-light" id="refresh" title="جلب أحدث النتائج من الجدول">⟳ تحديث</button></div>';
 
-      var reportTools = '<div class="report-tools no-print"><button type="button" class="btn btn-primary" id="printReport">🖨 طباعة التقرير</button>' +
-        '<span class="muted small">من نافذة الطباعة اختر الطابعة، أو «حفظ كـ PDF / Save as PDF» لحفظ التقرير ملفًا.</span></div>';
+      var reportTools = '<div class="report-tools no-print"><button class="btn btn-primary" id="printReport">🖨 طباعة التقرير</button><button class="btn btn-dark" id="pdfReport">📄 تحميل التقرير PDF</button>' +
+        '<span id="pdfStatus" class="pdf-status" role="status" aria-live="polite" hidden><span class="pdf-spinner" aria-hidden="true"></span><span id="pdfStatusText"></span>' +
+        '<span class="pdf-progress" aria-hidden="true"><i id="pdfProgressBar"></i></span><button type="button" class="btn btn-light btn-sm" id="pdfCancel">إلغاء</button></span></div>';
       var title = '<h1 class="dtitle">التقرير العام – ' + U.SUBJECTS[RF.subject] + " · " + U.GRADES[RF.grade] + (RF.cls ? " · الفصل " + ar(RF.cls) : "") + "</h1>";
       if (!list.length) {
-        el.innerHTML = title + reportTools + filters + '<div class="panel empty-state"><p>لا توجد نتائج لهذا الاختيار بعد.</p></div>' + missingHTML(missing);
-        bindFilters(); bindReportTools(); return;
+        el.innerHTML = title + filters + '<div class="panel empty-state"><p>لا توجد نتائج لهذا الاختيار بعد.</p></div>' + missingHTML(missing);
+        bindFilters(); return;
       }
       var avg = Math.round(list.reduce(function (a, x) { return a + x.pct; }, 0) / list.length);
       var lv = { "متقدم": 0, "متمكن": 0, "بحاجة إلى دعم": 0 };
@@ -1922,7 +1923,7 @@ if (document.body.classList.contains("admin")) {
     }
     function buildReportNode() {
       var node = document.createElement("div");
-      node.className = "print-report";
+      node.className = "pdf-report";
       node.innerHTML = '<div class="print-head"><img src="emblem.jpg" alt=""><div style="text-align:center"><b>مدارس أجيال الحديثة الأهلية</b><br>' +
         esc(reportFileName()) + '<br><small>' + esc(models[RF.model] || "") + " · " + ar(new Date().toLocaleDateString("en-GB")) + '</small></div>' +
         '<div style="text-align:left">إعداد: السعيد البيلي<br><small>مشرف القدرات والتحصيل الدراسي</small></div></div>';
@@ -1935,45 +1936,205 @@ if (document.body.classList.contains("admin")) {
       node.querySelectorAll("details").forEach(function (n) { n.setAttribute("open", ""); });
       return node;
     }
-    var printingReport = false;
-    function printReport() {
-      if (printingReport) return;
-      printingReport = true;
-      var oldTitle = document.title;
-      var stale = document.getElementById("printRoot");
-      if (stale) stale.remove();
-      var root = document.createElement("div");
-      root.id = "printRoot";
-      root.appendChild(buildReportNode());
-      document.body.appendChild(root);
+    function printReportFallback() {
+      var old = document.title;
+      var head = buildReportNode().firstElementChild;
+      head.classList.add("print-only-head");
+      el.insertBefore(head, el.firstChild);
       document.body.classList.add("printing-report");
       document.title = reportFileName();
-      var cleaned = false;
       var cleanup = function () {
-        if (cleaned) return;
-        cleaned = true;
-        printingReport = false;
         document.body.classList.remove("printing-report");
-        document.title = oldTitle;
-        if (root.parentNode) root.remove();
+        document.title = old;
+        if (head.parentNode) head.remove();
         window.removeEventListener("afterprint", cleanup);
       };
       window.addEventListener("afterprint", cleanup);
-      var go = function () {
-        try { window.print(); } catch (e) { cleanup(); U.toast("تعذّر فتح نافذة الطباعة في هذا المتصفح", true); return; }
-        /* بعض المتصفحات لا تطلق afterprint؛ نظّف بعد مهلة آمنة حتى لا يبقى الزر معطّلًا */
-        setTimeout(cleanup, 30000);
-      };
-      var imgs = Array.prototype.slice.call(root.querySelectorAll("img"));
-      var waits = imgs.map(function (im) {
-        return im.complete ? Promise.resolve() : new Promise(function (r) { im.onload = im.onerror = r; setTimeout(r, 800); });
-      });
-      if (document.fonts && document.fonts.ready) waits.push(Promise.race([document.fonts.ready, new Promise(function (r) { setTimeout(r, 800); })]));
-      Promise.all(waits).then(function () { requestAnimationFrame(function () { requestAnimationFrame(go); }); });
+      setTimeout(cleanup, 60000);
+      window.print();
     }
     function bindReportTools() {
-      var pb = $("#printReport");
-      if (pb) pb.onclick = function () { printReport(); };
+      var pb = $("#printReport"), db = $("#pdfReport");
+      if (pb) pb.onclick = function () { printReportFallback(); };
+      if (!db) return;
+      var busy = false, cancelled = false;
+      var status = $("#pdfStatus"), statusText = $("#pdfStatusText"), bar = $("#pdfProgressBar"), cancelBtn = $("#pdfCancel");
+      function setProgress(pct, text) {
+        if (status) status.hidden = false;
+        if (statusText) statusText.textContent = text;
+        if (bar) bar.style.width = Math.max(0, Math.min(100, pct)) + "%";
+        db.textContent = "⏳ جارٍ إنشاء PDF… " + ar(Math.round(pct)) + "٪";
+      }
+      function finish(ok) {
+        busy = false;
+        db.disabled = false; if (pb) pb.disabled = false;
+        db.textContent = "📄 تحميل التقرير PDF";
+        if (status) {
+          if (ok) { setProgress(100, "تم إنشاء التقرير ✓"); setTimeout(function () { if (!busy) status.hidden = true; }, 2500); }
+          else status.hidden = true;
+        }
+      }
+      function failPdf(message) {
+        finish(false);
+        U.toast(message, true);
+        U.modal("تعذّر إنشاء ملف PDF",
+          "<p>" + esc(message) + "</p><p>يمكنك الآن استخدام طباعة المتصفح: اختر <b>«حفظ كـ PDF / Save as PDF»</b> بدل الطابعة، وسيُحفظ التقرير كاملًا على صفحات A4.</p>" +
+          '<p dir="ltr" style="text-align:left">PDF generation failed. Use Print, then choose <b>Save as PDF</b>.</p>',
+          [{ t: "إغلاق" }, { t: "🖨 طباعة / حفظ PDF", cls: "btn-primary", fn: function () { setTimeout(printReportFallback, 50); } }]);
+      }
+      if (cancelBtn) cancelBtn.onclick = function () { cancelled = true; setProgress(0, "جارٍ إلغاء إنشاء التقرير…"); };
+      function withTimeout(promise, ms, message) {
+        return new Promise(function (resolve, reject) {
+          var t = setTimeout(function () { reject(new Error(message)); }, ms);
+          Promise.resolve(promise).then(function (v) { clearTimeout(t); resolve(v); }, function (e) { clearTimeout(t); reject(e); });
+        });
+      }
+      function yieldUi() { return new Promise(function (r) { setTimeout(r, 30); }); }
+      function loadScript(src, ready) {
+        if (ready()) return Promise.resolve();
+        return withTimeout(new Promise(function (resolve, reject) {
+          var sc = document.createElement("script");
+          sc.src = src; sc.async = true;
+          sc.onload = function () { ready() ? resolve() : reject(new Error("load")); };
+          sc.onerror = function () { reject(new Error("load")); };
+          document.head.appendChild(sc);
+        }), 20000, "انتهت مهلة تحميل أداة PDF");
+      }
+      function splitChunk(child) {
+        var table = child.querySelector ? child.querySelector("table") : null;
+        var rows = table ? Array.prototype.slice.call(table.querySelectorAll("tbody tr")) : [];
+        if (table && rows.length > 36) {
+          var chunks = [];
+          for (var i = 0; i < rows.length; i += 36) {
+            var clone = child.cloneNode(true);
+            var ct = clone.querySelector("table");
+            var bodies = ct.querySelectorAll("tbody");
+            Array.prototype.forEach.call(bodies, function (b) { b.remove(); });
+            var tbody = document.createElement("tbody");
+            rows.slice(i, i + 36).forEach(function (r) { tbody.appendChild(r.cloneNode(true)); });
+            ct.appendChild(tbody);
+            if (i > 0) {
+              clone.querySelectorAll(".skills, .subt").forEach(function (n) { n.remove(); });
+              var h = clone.querySelector(".ptitle");
+              if (h && h.textContent.indexOf("تابع") < 0) h.textContent += " (تابع)";
+            }
+            chunks.push(clone);
+          }
+          return chunks;
+        }
+        var chips = child.querySelector ? child.querySelector(".chips") : null;
+        var pills = chips ? Array.prototype.slice.call(chips.children) : [];
+        if (chips && pills.length > 90) {
+          var out = [];
+          for (var j = 0; j < pills.length; j += 90) {
+            var c2 = child.cloneNode(true);
+            var cc = c2.querySelector(".chips"); cc.innerHTML = "";
+            pills.slice(j, j + 90).forEach(function (n) { cc.appendChild(n.cloneNode(true)); });
+            out.push(c2);
+          }
+          return out;
+        }
+        return [child];
+      }
+      function buildPages(staging) {
+        var source = buildReportNode();
+        var children = Array.prototype.slice.call(source.children);
+        var chunks = [];
+        children.forEach(function (child) { splitChunk(child).forEach(function (c) { chunks.push(c); }); });
+        chunks.forEach(function (c) { staging.appendChild(c); });
+        var pages = [], page = [], height = 0, target = 1040;
+        chunks.forEach(function (c) {
+          var h = Math.max(1, c.offsetHeight || 0) + 14;
+          if (page.length && height + h > target) { pages.push(page); page = []; height = 0; }
+          page.push(c); height += h;
+        });
+        if (page.length) pages.push(page);
+        return pages;
+      }
+      db.onclick = function () {
+        if (busy) return;
+        busy = true; cancelled = false;
+        db.disabled = true; if (pb) pb.disabled = true;
+        setProgress(2, "جارٍ تجهيز التقرير…");
+        var staging = document.createElement("div");
+        staging.className = "pdf-report pdf-staging";
+        staging.setAttribute("aria-hidden", "true");
+        document.body.appendChild(staging);
+        var started = Date.now();
+        var libs = Promise.all([
+          loadScript("https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js", function () { return !!window.html2canvas; }),
+          loadScript("https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js", function () { return !!(window.jspdf && window.jspdf.jsPDF); })
+        ]);
+        var fonts = (document.fonts && document.fonts.ready) ? withTimeout(document.fonts.ready, 3000, "fonts").catch(function () {}) : Promise.resolve();
+        Promise.all([libs, fonts]).then(function () {
+          if (cancelled) throw new Error("cancelled");
+          setProgress(8, "جارٍ تقسيم التقرير إلى صفحات…");
+          return yieldUi();
+        }).then(function () {
+          var pages = buildPages(staging);
+          var totalRows = staging.querySelectorAll("tbody tr").length;
+          var scale = pages.length > 24 || totalRows > 700 ? 1.05 : pages.length > 10 || totalRows > 300 ? 1.25 : 1.5;
+          if (navigator.deviceMemory && navigator.deviceMemory <= 2) scale = Math.min(scale, 1.1);
+          var pdf = new window.jspdf.jsPDF({ unit: "mm", format: "a4", orientation: "portrait", compress: true });
+          var pageNo = 0;
+          function addCanvas(canvas) {
+            var imgW = 190, imgH = 275;
+            var sliceH = Math.floor(canvas.width * imgH / imgW);
+            for (var y = 0; y < canvas.height; y += sliceH) {
+              var h = Math.min(sliceH, canvas.height - y);
+              var part = document.createElement("canvas");
+              part.width = canvas.width; part.height = h;
+              var ctx = part.getContext("2d");
+              ctx.fillStyle = "#ffffff"; ctx.fillRect(0, 0, part.width, part.height);
+              ctx.drawImage(canvas, 0, y, canvas.width, h, 0, 0, canvas.width, h);
+              if (pageNo > 0) pdf.addPage();
+              pageNo++;
+              pdf.addImage(part.toDataURL("image/jpeg", 0.84), "JPEG", 10, 10, imgW, h * imgW / canvas.width, undefined, "FAST");
+              pdf.setFontSize(9); pdf.setTextColor(120, 105, 90);
+              pdf.text(String(pageNo), 105, 292, { align: "center" });
+              part.width = part.height = 0;
+            }
+            canvas.width = canvas.height = 0;
+          }
+          function renderPage(i) {
+            if (cancelled) return Promise.reject(new Error("cancelled"));
+            if (Date.now() - started > 240000) return Promise.reject(new Error("timeout"));
+            if (i >= pages.length) return Promise.resolve();
+            setProgress(10 + (i / pages.length) * 85, "جارٍ إنشاء الصفحة " + ar(i + 1) + " من " + ar(pages.length) + "…");
+            var pageNode = document.createElement("div");
+            pageNode.className = "pdf-report pdf-page";
+            pages[i].forEach(function (c) { pageNode.appendChild(c); });
+            staging.innerHTML = "";
+            staging.appendChild(pageNode);
+            return yieldUi().then(function () {
+              return withTimeout(window.html2canvas(pageNode, {
+                scale: scale, useCORS: true, allowTaint: false, backgroundColor: "#ffffff",
+                logging: false, imageTimeout: 5000, removeContainer: true, windowWidth: 900,
+                ignoreElements: function (n) { return n.classList && (n.classList.contains("no-print") || n.tagName === "VIDEO" || n.tagName === "IFRAME"); }
+              }), 60000, "timeout");
+            }).then(function (canvas) {
+              if (cancelled) { canvas.width = canvas.height = 0; throw new Error("cancelled"); }
+              addCanvas(canvas);
+              return yieldUi();
+            }).then(function () { return renderPage(i + 1); });
+          }
+          return renderPage(0).then(function () {
+            setProgress(97, "جارٍ حفظ الملف…");
+            pdf.save(reportFileName() + ".pdf");
+          });
+        }).then(function () {
+          staging.remove();
+          finish(true);
+          U.toast("تم تحميل التقرير PDF");
+        }).catch(function (e) {
+          staging.remove();
+          if (e && e.message === "cancelled") { finish(false); U.toast("أُلغي إنشاء التقرير"); return; }
+          var msg = e && e.message === "timeout"
+            ? "استغرق إنشاء التقرير وقتًا طويلًا فتوقف حتى لا تتجمد الصفحة. جرّب تقليل نطاق التقرير باختيار فصل واحد، أو استخدم الطباعة وحفظ PDF."
+            : "تعذّر إنشاء PDF تلقائيًا، وقد يكون السبب ضعف الاتصال أو حجم التقرير. استخدم الطباعة واختر حفظ كـ PDF.";
+          failPdf(msg);
+        });
+      };
     }
     function bindFilters() {
       $("#fg").onchange = function () { RF.grade = this.value; RF.subject = ""; RF.model = ""; RF.cls = ""; renderReports(); };
