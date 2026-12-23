@@ -515,8 +515,8 @@ code{background:var(--cream);padding:1px 6px;border-radius:6px;direction:ltr;dis
 /* أدوات طباعة وتحميل التقرير */
 .report-tools{display:flex;gap:10px;flex-wrap:wrap;margin:0 0 16px}
 .report-tools .btn{font-size:1rem;padding:12px 22px}
-.pdf-report{font-family:'Tajawal',sans-serif;color:#3a2a1a}
-.pdf-report .panel{box-shadow:none;border:1px solid var(--line)}
+.print-report{font-family:'Tajawal',sans-serif;color:#3a2a1a}
+.print-report .panel{box-shadow:none;border:1px solid var(--line)}
 @media print{
   .section-switch,.filters,.report-tools,.dash-nav,button,input{display:none!important}
   .panel{box-shadow:none;border:1px solid #ddd;break-inside:avoid}
@@ -686,30 +686,25 @@ body.exam-lock input,body.exam-lock textarea{user-select:text;-webkit-user-selec
 .lb-close{position:absolute;top:14px;inset-inline-end:14px;background:#fff;border:0;border-radius:50%;width:42px;height:42px;font-size:18px;cursor:pointer}
 @media(max-width:640px){.vision-grid{grid-template-columns:1fr}.gal-item img{height:180px}.gal-hero img{height:auto}}
 
-/* إنشاء تقرير PDF على دفعات: حالة وتقدم وبديل طباعة */
-.pdf-status{display:inline-flex;align-items:center;gap:10px;flex-wrap:wrap;background:#fff8e8;border:1.5px solid var(--yellow);border-radius:999px;padding:8px 14px;font-weight:800;color:var(--brown)}
-.pdf-status[hidden]{display:none!important}
-.pdf-spinner{width:18px;height:18px;border:3px solid #ead9ae;border-top-color:var(--orange);border-radius:50%;animation:pdfSpin .8s linear infinite;flex:0 0 auto}
-@keyframes pdfSpin{to{transform:rotate(360deg)}}
-.pdf-progress{display:inline-block;width:150px;height:10px;background:#ead9ae;border-radius:999px;overflow:hidden;vertical-align:middle}
-.pdf-progress i{display:block;height:100%;width:0;background:var(--orange);border-radius:999px;transition:width .25s ease}
-.pdf-staging{position:fixed;top:0;left:-10000px;width:760px;background:#fff;padding:18px;z-index:-1;pointer-events:none}
-.pdf-page{background:#fff;width:724px}
-.pdf-page .panel{box-shadow:none;border:1px solid var(--line)}
-.pdf-page .tbl-wrap{overflow:visible}
-.pdf-page .tbl{font-size:.86rem}
-.print-only-head{display:none}
-@media (prefers-reduced-motion:reduce){.pdf-spinner{animation-duration:2s}.pdf-progress i{transition:none}}
+/* طباعة التقرير فقط: حاوية نظيفة مستقلة عن لوحة التحكم */
+#printRoot{display:none}
 @media print{
-  body.printing-report{background:#fff}
-  body.printing-report .section-switch,body.printing-report .site-header,body.printing-report .site-footer,
-  body.printing-report .auth-top,body.printing-report .dnav,body.printing-report .filters,
-  body.printing-report .report-tools,body.printing-report .digits-toggle{display:none!important}
-  body.printing-report .dash{display:block}
-  body.printing-report .dmain,body.printing-report main{max-width:none;padding:0}
-  body.printing-report .print-only-head{display:flex;align-items:center;justify-content:space-between;border-bottom:3px solid var(--yellow);padding-bottom:8px;margin-bottom:12px}
-  body.printing-report .print-only-head img{width:60px}
-  body.printing-report .panel{break-inside:auto}
-  body.printing-report tr{break-inside:avoid}
-  body.printing-report thead{display:table-header-group}
+  body.printing-report{background:#fff;margin:0}
+  body.printing-report>*:not(#printRoot){display:none!important}
+  body.printing-report #printRoot{display:block!important}
+  #printRoot .print-head{display:flex;align-items:center;justify-content:space-between;gap:12px;border-bottom:3px solid var(--yellow);padding-bottom:8px;margin-bottom:12px}
+  #printRoot .print-head img{width:60px}
+  #printRoot .panel{display:block!important;box-shadow:none;border:1px solid #ddd;break-inside:auto;margin-bottom:12px}
+  #printRoot details.panel{display:block!important}
+  #printRoot details>*{display:block!important}
+  #printRoot details summary{display:none!important}
+  #printRoot .more[hidden]{display:table-row-group!important}
+  #printRoot .tbl-wrap{overflow:visible!important}
+  #printRoot .tbl{width:100%;font-size:.85rem}
+  #printRoot thead{display:table-header-group}
+  #printRoot tfoot{display:table-footer-group}
+  #printRoot tr{break-inside:avoid;page-break-inside:avoid}
+  #printRoot .kpis,#printRoot .kpi{break-inside:avoid}
+  #printRoot h1,#printRoot h2,#printRoot h3{break-after:avoid}
+  #printRoot button,#printRoot input,#printRoot .no-print,#printRoot .report-tools,#printRoot .filters{display:none!important}
 }
