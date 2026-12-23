@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=19">
+  <link rel="stylesheet" href="style.css?v=23">
 </head>
 <body>
   <nav class="section-switch" aria-label="اختر القسم · Choose your section"><a href="national.html" class="active" aria-current="page">🇸🇦 أهلي بنين<small>National Boys · بالعربية</small></a><a href="national-girls.html">🇸🇦 أهلي بنات<small>National Girls · بالعربية</small></a><a href="intl.html" dir="ltr">🌍 International Boys<small>عالمي بنين · in English</small></a><a href="intl-girls.html" dir="ltr">🌍 International Girls<small>عالمي بنات · in English</small></a><a href="kangaroo.html">🦘 كانجارو<small>Kangaroo · صفوف ٣–١٢</small></a></nav>
@@ -27,7 +27,7 @@
 
   <main id="app" aria-live="polite">
     <section class="hero"><div><h1>منصة نافس للاختبارات والتدريب – القسم الأهلي بنين</h1>
-      <p>اختبارات تجريبية تحاكي الاختبارات الوطنية (نافس) في القراءة والرياضيات والعلوم، تُرفع نتائجها إلى المدرسة، مع تدريب مفتوح وبنك أسئلة يضيفه معلمو المواد.</p>
+      <p>اختبارات تجريبية تحاكي الاختبارات الوطنية (نافس) في القراءة والرياضيات والعلوم، تُرفع نتائجها إلى المدرسة، مع تدريب لطلاب المدارس المسجلين فقط، برقم الطالب والرقم السري، وبنك أسئلة يضيفه معلمو المواد.</p>
       <span class="credit-card credits"><span>الإشراف العام على المنصة: <b>السعيد البيلي</b> – مشرف القدرات والتحصيل الدراسي</span><span>البرمجة والتصميم: <b>المهندسة فاتن السعيد البيلي</b></span></span></div>
       <div class="hero-media"><img class="logo" src="logo.jpg" alt="شعار مدارس أجيال الحديثة الأهلية"><figure class="mascot"><video src="mascot.mp4" poster="mascot.webp" autoplay muted loop playsinline preload="metadata" aria-label="صقر نافس، تميمة منصة نافس"></video><figcaption>🦅 صقر نافس</figcaption></figure></div></section>
     <h2 class="section-title">اختر صفك</h2>
@@ -36,10 +36,17 @@
       <div class="grade-card"><span class="grade-badge">٦</span><span><h3>الصف السادس الابتدائي</h3><p>القراءة · الرياضيات · العلوم</p><span class="gc-links"><a class="btn btn-primary btn-sm" href="g6.html#/exam">الاختبار</a><a class="btn btn-light btn-sm" href="g6.html#/train">التدريب</a></span></span></div>
       <div class="grade-card"><span class="grade-badge">٩</span><span><h3>الصف الثالث المتوسط</h3><p>القراءة · الرياضيات · العلوم</p><span class="gc-links"><a class="btn btn-primary btn-sm" href="g9.html#/exam">الاختبار</a><a class="btn btn-light btn-sm" href="g9.html#/train">التدريب</a></span></span></div>
     </div>
+    <section class="about-card" aria-labelledby="about-nafs">
+      <div class="about-head"><span class="about-ico" aria-hidden="true">🦅</span><div>
+        <h2 id="about-nafs">نبذة عن نافس</h2>
+        <p class="about-sub">لماذا نهتم باختبارات نافس؟</p></div></div>
+      <p>اختبارات نافس هي اختبارات وطنية تقيس مستوى الطلاب في مهارات أساسية كالقراءة والرياضيات والعلوم، وتساعد المدرسة على تشخيص المهارات التي أتقنها الطالب والمهارات التي تحتاج إلى دعم. والتدريب المنتظم عليها يرفع وعي الطالب بطبيعة الاختبار، ويزيد جاهزيته وثقته يوم الاختبار الوطني، ويرتقي بمستواه التحصيلي خطوة بعد خطوة.</p>
+      <ul class="about-points"><li>📈 رفع وعي الطالب ومستواه</li><li>🎯 جاهزية للاختبارات الوطنية</li><li>🔍 تشخيص المهارات ودعمها</li></ul>
+    </section>
     <h2 class="section-title">كيف تعمل المنصة؟</h2>
     <div class="tips">
       <div class="tip"><b>١. الاختبار</b><br>يدخل الطالب برقمه المسجل في المدرسة، ويحل الاختبار الذي يحدده المشرف، وتُرسل نتيجته إلى جدول المدرسة.</div>
-      <div class="tip"><b>٢. التدريب</b><br>رابط مفتوح لكل صف للتدريب على جميع النماذج وبنك أسئلة المعلمين، مع إظهار الإجابة الصحيحة.</div>
+      <div class="tip"><b>٢. التدريب</b><br>يدخل الطالب برقم حسابه ورقمه السري للتدريب على جميع النماذج وبنك أسئلة المعلمين، مع إظهار الإجابة الصحيحة. التدريب لطلاب المدارس المسجلين فقط.</div>
       <div class="tip"><b>٣. المعلمون</b><br>يطّلع كل معلم على تقارير مادته وصفه، ويضيف أسئلة إلى بنك الأسئلة.</div>
       <div class="tip"><b>٤. المشرف</b><br>يدير الطلاب والمعلمين، ويفتح الاختبارات ويغلقها، ويرسل بيانات الدخول للمعلمين عبر واتساب.</div>
     </div>
@@ -59,6 +66,6 @@
   <script>/* روابط النسخة السابقة من الموقع */
     (function () { var m = location.hash.match(/^#\/(?:g|q|r)\/(g3|g6|g9)/); if (m) location.replace(m[1] + ".html#/train"); })();
   </script>
-  <script src="nafs.js?v=17"></script>
+  <script src="nafs.js?v=23"></script>
 </body>
 </html>

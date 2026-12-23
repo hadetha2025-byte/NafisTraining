@@ -650,3 +650,66 @@ body.exam-lock input,body.exam-lock textarea{user-select:text;-webkit-user-selec
 .auth-out:disabled{opacity:.6;cursor:wait}
 @media(max-width:760px){.auth-out{font-size:.92rem;padding:9px 16px}.auth-who{padding:5px 12px;font-size:.92rem}.site-header{flex-wrap:wrap;justify-content:center;text-align:center}}
 @media print{.auth-top{display:none!important}}
+
+/* بطاقات النبذات: المدارس / نافس / كانجارو */
+.about-card{background:var(--paper);border:1px solid var(--line);border-top:5px solid var(--yellow);border-radius:var(--radius);box-shadow:var(--shadow);padding:22px;margin:26px 0;line-height:1.9}
+.about-head{display:flex;align-items:center;gap:14px;margin-bottom:8px}
+.about-ico{font-size:2rem;line-height:1;background:var(--cream,#fdf6e3);border-radius:16px;padding:12px}
+.about-head h2{margin:0}
+.about-sub{margin:0;color:var(--muted);font-weight:700}
+.about-cols{display:grid;grid-template-columns:1fr 1fr;gap:22px}
+.about-cols h3{margin-top:0}
+.about-points{list-style:none;display:flex;flex-wrap:wrap;gap:8px;padding:0;margin:14px 0 0}
+.about-points li{background:var(--cream,#fdf6e3);border:1px solid var(--line);border-radius:999px;padding:4px 14px;font-weight:700;font-size:.92rem}
+@media (max-width:760px){.about-cols{grid-template-columns:1fr}.about-card{padding:16px}}
+
+/* v19: vision/mission + gallery */
+.vision-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:14px}
+.vision-box{background:#f7f9fc;border:1px solid #e2e8f2;border-top:4px solid #1b7a43;border-radius:14px;padding:16px}
+.vision-box h3{margin:0 0 8px;color:#14532d}
+.vision-en{color:#475569;font-size:.92em;text-align:left}
+.vision-big{font-size:1.5em;font-weight:800;color:#b8860b;margin:6px 0}
+.highlights-title{margin:20px 0 8px;color:#14532d}
+.highlights{margin:0;padding-inline-start:4px;list-style:none;display:grid;gap:8px;line-height:1.8}
+.gallery-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;margin-top:14px}
+.gal-item{margin:0}
+.gal-hero{grid-column:1/-1}
+.gal-hero img{height:auto;aspect-ratio:850/398;object-fit:cover}
+.gal-btn{padding:0;border:0;background:none;cursor:pointer;width:100%}
+.gal-item img{width:100%;height:220px;object-fit:cover;border-radius:12px;display:block;box-shadow:0 2px 10px rgba(0,0,0,.15)}
+.gal-item figcaption{text-align:center;font-weight:700;margin-top:6px;font-size:.92em}
+.gal-item figcaption small{display:block;color:#64748b;font-weight:400}
+.lightbox{position:fixed;inset:0;background:rgba(0,0,0,.88);z-index:999;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:16px}
+.lightbox[hidden]{display:none}
+.lightbox img{max-width:min(94vw,1100px);max-height:82vh;border-radius:12px}
+.lightbox p{color:#fff;font-weight:700;text-align:center;margin:0}
+.lb-close{position:absolute;top:14px;inset-inline-end:14px;background:#fff;border:0;border-radius:50%;width:42px;height:42px;font-size:18px;cursor:pointer}
+@media(max-width:640px){.vision-grid{grid-template-columns:1fr}.gal-item img{height:180px}.gal-hero img{height:auto}}
+
+/* إنشاء تقرير PDF على دفعات: حالة وتقدم وبديل طباعة */
+.pdf-status{display:inline-flex;align-items:center;gap:10px;flex-wrap:wrap;background:#fff8e8;border:1.5px solid var(--yellow);border-radius:999px;padding:8px 14px;font-weight:800;color:var(--brown)}
+.pdf-status[hidden]{display:none!important}
+.pdf-spinner{width:18px;height:18px;border:3px solid #ead9ae;border-top-color:var(--orange);border-radius:50%;animation:pdfSpin .8s linear infinite;flex:0 0 auto}
+@keyframes pdfSpin{to{transform:rotate(360deg)}}
+.pdf-progress{display:inline-block;width:150px;height:10px;background:#ead9ae;border-radius:999px;overflow:hidden;vertical-align:middle}
+.pdf-progress i{display:block;height:100%;width:0;background:var(--orange);border-radius:999px;transition:width .25s ease}
+.pdf-staging{position:fixed;top:0;left:-10000px;width:760px;background:#fff;padding:18px;z-index:-1;pointer-events:none}
+.pdf-page{background:#fff;width:724px}
+.pdf-page .panel{box-shadow:none;border:1px solid var(--line)}
+.pdf-page .tbl-wrap{overflow:visible}
+.pdf-page .tbl{font-size:.86rem}
+.print-only-head{display:none}
+@media (prefers-reduced-motion:reduce){.pdf-spinner{animation-duration:2s}.pdf-progress i{transition:none}}
+@media print{
+  body.printing-report{background:#fff}
+  body.printing-report .section-switch,body.printing-report .site-header,body.printing-report .site-footer,
+  body.printing-report .auth-top,body.printing-report .dnav,body.printing-report .filters,
+  body.printing-report .report-tools,body.printing-report .digits-toggle{display:none!important}
+  body.printing-report .dash{display:block}
+  body.printing-report .dmain,body.printing-report main{max-width:none;padding:0}
+  body.printing-report .print-only-head{display:flex;align-items:center;justify-content:space-between;border-bottom:3px solid var(--yellow);padding-bottom:8px;margin-bottom:12px}
+  body.printing-report .print-only-head img{width:60px}
+  body.printing-report .panel{break-inside:auto}
+  body.printing-report tr{break-inside:avoid}
+  body.printing-report thead{display:table-header-group}
+}
