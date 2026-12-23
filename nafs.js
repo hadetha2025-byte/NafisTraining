@@ -103,6 +103,7 @@ window.NAFS_CONFIG = {
     }).join("");
   };
   U.digitsMode = function (scope) {
+    if (document.body && document.body.classList.contains("admin") && U.lang() === "en") return "lat";
     var grade = document.body && document.body.getAttribute("data-grade");
     if (grade && U.isIntl(grade)) return "lat"; /* العالمي غربي دائمًا */
     var key = (scope === "admin" || (document.body && document.body.classList.contains("admin")))
@@ -110,6 +111,7 @@ window.NAFS_CONFIG = {
     try { return localStorage.getItem(key) === "lat" ? "lat" : "ar"; } catch (e) { return "ar"; }
   };
   U.digitsToggle = function (scope) {
+    if (document.body && document.body.classList.contains("admin") && U.lang() === "en") return "";
     var grade = document.body && document.body.getAttribute("data-grade");
     if (grade && U.isIntl(grade)) return "";
     var mode = U.digitsMode(scope);
@@ -210,6 +212,464 @@ window.NAFS_CONFIG = {
   };
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", U.initDigits);
   else U.initDigits();
+
+  /* ---------- لغة لوحة التحكم: إنجليزية تلقائيًا لمن نطاقه عالمي فقط ----------
+     مشرف قسم/معلم صلاحياته كلها عالمية (نافس عالمي أو كانجارو عالمي) يدخل اللوحة
+     بالإنجليزية LTR، والأهلي فقط بالعربية، والمختلط/المشرف العام على آخر اختيار
+     محفوظ (افتراضي عربي). زر EN/عربي في اللوحة يحفظ الاختيار للمستخدم والجهاز. */
+  U.SECTIONS_EN = { "national-boys": "National Boys", "national-girls": "National Girls",
+    "intl-boys": "International Boys", "intl-girls": "International Girls",
+    "kangaroo-boys": "🦘 Kangaroo National Boys", "kangaroo-girls": "🦘 Kangaroo National Girls",
+    "kangaroo-intl-boys": "🦘 Kangaroo International Boys", "kangaroo-intl-girls": "🦘 Kangaroo International Girls" };
+  U.GRADES_EN = {}; U.GRADE_SHORT_EN = {};
+  Object.keys(U.GRADES).forEach(function (g) {
+    var n = (g.match(/\d+/) || [""])[0], girls = U.isGirls(g), intl = U.isIntl(g), kang = U.isKangaroo(g);
+    var who = (intl ? "International " : "National ") + (girls ? "Girls" : "Boys");
+    U.GRADES_EN[g] = (kang ? "Kangaroo Grade " : "Grade ") + n + " – " + who;
+    U.GRADE_SHORT_EN[g] = (kang ? "Kangaroo G" : "G") + n + " " + (intl ? "Intl " : "") + (girls ? "Girls" : "Boys");
+  });
+  U.adminLangFor = function (user) {
+    try {
+      if (user && user.username) {
+        var saved = localStorage.getItem("nafs:adminLang:" + user.username);
+        if (saved === "en" || saved === "ar") return saved;
+      }
+      var secs = [], grades = [];
+      if (user && user.role === "supervisor")
+        secs = (Array.isArray(user.scope) ? user.scope : String(user.scope || "").split(","))
+          .filter(function (x) { return U.SECTIONS[x]; });
+      if (user && user.role === "teacher")
+        grades = String(user.perms || "").split(",").filter(Boolean).map(function (p) { return p.split(":")[0]; });
+      if (secs.length && secs.every(function (x) { return /intl/.test(x); })) return "en";
+      if (secs.length && secs.every(function (x) { return !/intl/.test(x); })) return "ar";
+      if (grades.length && grades.every(function (g) { return U.isIntl(g); })) return "en";
+      if (grades.length && grades.every(function (g) { return !U.isIntl(g); })) return "ar";
+      var dev = localStorage.getItem("nafs:adminLang");
+      if (dev === "en" || dev === "ar") return dev;
+      if (/intl/.test(document.referrer || "")) return "en";
+    } catch (e) { }
+    return "ar";
+  };
+  U.langToggle = function () {
+    var en = U.lang() === "en";
+    return '<button type="button" class="lang-toggle no-digits" title="' +
+      (en ? "التبديل إلى العربية" : "Switch to English") + '" aria-label="' +
+      (en ? "التبديل إلى العربية" : "Switch to English") + '">🌐 ' + (en ? "عربي" : "EN") + "</button>";
+  };
+  /* قاموس واجهة اللوحة: يُطبَّق على النصوص الظاهرة فقط في الوضع الإنجليزي،
+     ولا يمس بيانات الطلاب ولا نصوص الأسئلة ولا ورقة الاختبار المطبوعة. */
+  var ADMIN_I18N = {
+    "مدارس أجيال الحديثة الأهلية": "Modern Generations Advanced Schools",
+    "مدارس أجيال الحديثة المتطورة": "Modern Generations Advanced Schools",
+    "منصة نافس للاختبارات والتدريب": "NAFS Exam & Training Platform",
+    "لوحة المعلمين والمشرف": "Teachers & Supervisor Panel",
+    "إعداد: السعيد البيلي": "Prepared by Elsaid Elbeyaly",
+    "إعداد:": "Prepared by:", "السعيد البيلي": "Elsaid Elbeyaly",
+    "مشرف القدرات والتحصيل الدراسي": "Supervisor of Qudrat and Academic Achievement",
+    "أهلي بنين": "National Boys", "أهلي بنات": "National Girls",
+    "عالمي بنين": "International Boys", "عالمي بنات": "International Girls",
+    "كانجارو": "Kangaroo", "صفوف": "Grades",
+    "يحتاج هذا الموقع إلى تفعيل JavaScript في المتصفح.": "This site requires JavaScript enabled in your browser.",
+    "الرئيسية": "Home", "التقارير": "Reports", "الطلاب": "Students", "المعلمون": "Teachers",
+    "إعداد الاختبارات": "Exam setup", "بنك الأسئلة": "Question bank", "طباعة الاختبار": "Print exam",
+    "روابط الطلاب": "Student links", "حسابي": "My account", "تسجيل الخروج": "Logout",
+    "تسجيل الدخول": "Login", "لوحتي": "My panel", "صفحتي": "My page",
+    "جارٍ التحميل…": "Loading…", "جارٍ الحفظ…": "Saving…", "جارٍ التوليد…": "Generating…",
+    "جارٍ الاستيراد…": "Importing…", "جارٍ التحضير…": "Preparing…", "جارٍ التنفيذ…": "Working…",
+    "جارٍ الحساب…": "Calculating…", "جارٍ القراءة…": "Reading…", "جارٍ رفع الصورة…": "Uploading image…",
+    "لوحة مشرف القسم": "Section supervisor panel", "لوحة المشرف": "Supervisor panel",
+    "مشرف عام (جميع الأقسام)": "General supervisor (all sections)", "مشرف عام": "General supervisor",
+    "مشرف قسم": "Section supervisor", "معلم": "Teacher", "أقسامك": "Your sections",
+    "تظهر لك بياناتها فقط": "you only see its data",
+    "الطلاب المسجلون": "Registered students", "نتائج مسجلة": "Recorded results",
+    "آخر النتائج": "Latest results", "لا توجد نتائج بعد": "No results yet",
+    "إضافة طلاب": "Add students", "إضافة حساب": "Add account", "فتح أو إغلاق اختبار": "Open or close an exam",
+    "الاختبار": "Exam", "الحالة": "Status", "أدّوا الاختبار": "Took the exam",
+    "لم يُحدَّد": "Not set", "مفتوح": "Open", "مغلق": "Closed", "من": "of",
+    "طالبًا مسجلًا": "registered students", "طالبًا": "students", "طالب": "students",
+    "الطالب": "Student", "الصف": "Grade", "المادة": "Subject", "الدرجة": "Score",
+    "المستوى": "Level", "التاريخ": "Date", "الفصل": "Class", "النسبة": "Percentage",
+    "الزمن (دقيقة)": "Time (minutes)", "الزمن": "Time", "دقيقة": "minutes",
+    "متقدم": "Advanced", "متمكن": "Proficient", "بحاجة إلى دعم": "Needs support",
+    "اختبار مولّد من بنك الأسئلة": "Question-bank generated exam",
+    "اذهب إلى الطلاب لتوليد أرقامهم السرية": "Go to Students to generate their PINs",
+    "طالبًا بلا رقم سري في نطاقك، والرقم السري إلزامي فلن يستطيعوا الدخول":
+      "students in your scope have no PIN; the PIN is mandatory, so they cannot log in",
+    "يوجد": "There are",
+    "لم تُحدَّد لك صفوف أو مواد بعد. تواصل مع مشرف المنصة.":
+      "No grades or subjects have been assigned to you yet. Contact the platform supervisor.",
+    "لا توجد نتائج": "No results", "جميع الفصول": "All classes", "كل الأعوام": "All years",
+    "العام الدراسي": "Academic year", "عند تكرار المحاولة": "On repeated attempts",
+    "آخر محاولة": "Last attempt", "أفضل محاولة": "Best attempt",
+    "طباعة التقرير": "Print report", "فتح التقرير في نافذة طباعة": "Open report in print window",
+    "من نافذة الطباعة اختر الطابعة، أو «حفظ كـ PDF / Save as PDF» لحفظ التقرير ملفًا. إن لم تفتح الطباعة هنا استعمل زر نافذة الطباعة.":
+      "In the print dialog choose a printer, or “Save as PDF” to save the report as a file. If printing does not open here, use the print-window button.",
+    "التقرير العام": "General report", "لا توجد نتائج لهذا الاختيار بعد": "No results for this selection yet",
+    "متوسط النسبة": "Average percentage", "أعلى / أدنى": "Highest / lowest", "متوسط الزمن": "Average time",
+    "توزيع الطلاب على المستويات": "Student distribution by level", "توزيع المستويات": "Level distribution",
+    "فأعلى": "and above", "أقل من": "Below",
+    "مقارنة الفصول": "Class comparison", "عدد الطلاب": "Students",
+    "طلاب لم يؤدوا الاختبار": "Students who have not taken the exam", "تصدير القائمة": "Export list",
+    "تحليل أسئلة بنك الأسئلة": "Question-bank item analysis", "تحليل الأسئلة": "Item analysis",
+    "إتقان المهارات": "Skill mastery", "الأسئلة مرتبة من الأصعب إلى الأسهل": "Questions from hardest to easiest",
+    "رقم": "No.", "السؤال": "Question", "أجاب إجابة صحيحة": "Answered correctly",
+    "أكثر خيار خاطئ": "Most common wrong option", "أجاب عنه": "answered by",
+    "عرض جميع الأسئلة": "Show all questions", "عرض أقل": "Show less",
+    "لا توجد بيانات أسئلة بنك مرتبطة بهذه النتائج بعد": "No question-bank data is linked to these results yet",
+    "تعذّر جلب مفتاح الإجابة من الخادم لتحليل الأسئلة. حدّث الصفحة أو راجع مشرف المنصة.":
+      "Could not fetch the answer key from the server for item analysis. Refresh the page or contact the platform supervisor.",
+    "نتائج الطلاب": "Student results", "بحث بالاسم أو الرقم": "Search by name or ID",
+    "تصدير إكسل": "Export Excel", "طباعة": "Print", "سماح بالإعادة": "Allow retake",
+    "حذف المحاولة ليتمكن الطالب من إعادة الاختبار": "Delete this attempt so the student can retake the exam",
+    "حذف المحاولة": "Delete attempt",
+    "ستُحذف نتيجة هذه المحاولة (لجميع مواد الاختبار) من الجدول، ويستطيع الطالب إعادة الاختبار. هل تريد المتابعة؟":
+      "This attempt's result (all exam subjects) will be deleted from the sheet, and the student can retake the exam. Continue?",
+    "إلغاء": "Cancel", "حذف": "Delete", "تم الحذف": "Deleted", "تم الحفظ": "Saved", "تم النسخ": "Copied",
+    "تحديث": "Refresh", "جلب أحدث النتائج من الجدول": "Fetch the latest results from the sheet",
+    "تقرير": "Report", "نتائج": "Results", "لم يختبروا": "Not tested",
+    "تعذّر تجهيز التقرير للطباعة، حدّث الصفحة وحاول مرة أخرى":
+      "Could not prepare the report for printing; refresh the page and try again",
+    "المتصفح حجب نافذة الطباعة؛ اسمح بالنوافذ المنبثقة لهذا الموقع أو افتح الرابط في كروم":
+      "The browser blocked the print window; allow pop-ups for this site or open the link in Chrome",
+    "تعذّر فتح الطباعة؛ اسمح بالنوافذ المنبثقة أو اضغط Ctrl+P":
+      "Could not open printing; allow pop-ups or press Ctrl+P",
+    "إضافة طالب": "Add student", "من خلال المنصة": "Through the platform",
+    "رفع ملف إكسل": "Upload Excel file", "نسخ ولصق": "Copy and paste",
+    "من إكسل أو جوجل شيت": "From Excel or Google Sheets",
+    "ترقية الطلاب للعام القادم": "Promote students to next year",
+    "نافس وكانجارو تلقائيًا": "NAFS & Kangaroo automatically",
+    "داخل جدول جوجل": "In the Google Sheet", "الكتابة في ورقة «الطلاب»": "Write in the Students sheet",
+    "توليد أرقام سرية للمعروضين": "Generate PINs for displayed students",
+    "توليد أرقام سرية لكل من ليس له رقم": "Generate PINs for everyone without one",
+    "تصدير": "Export", "بحث": "Search", "الاسم أو الرقم": "Name or ID",
+    "جميع الصفوف": "All grades", "رقم الطالب": "Student ID", "اسم الطالب": "Student name",
+    "جوال ولي الأمر": "Parent mobile", "الرقم السري": "PIN", "مفعّل": "Active",
+    "بلا رقم سري": "No PIN", "تعديل": "Edit", "إنشاء/إعادة تعيين الرقم السري": "Create/reset PIN",
+    "حذف التسجيلات المحددة": "Delete selected enrollments", "تحديد الكل": "Select all",
+    "كل الطلاب في نطاقك لديهم رقم سري مفعّل": "All students in your scope have an active PIN",
+    "طالبًا بلا رقم سري في نطاقك": "students in your scope have no PIN",
+    "أقسامك فقط": "your sections only",
+    "والرقم السري إلزامي لكل طالب فلن يستطيعوا دخول الاختبار أو التدريب قبل تفعيله":
+      "the PIN is mandatory for every student, so they cannot enter the exam or training before it is activated",
+    "الرقم السري (٤ أرقام) إلزامي لكل طالب: لا يدخل الاختبار ولا التدريب إلا برقمه ورقمه السري، ولا يمكن إلغاؤه (يُعاد تعيينه برقم جديد عند الحاجة). اطبع قائمة الأرقام أو صدّرها فور توليدها لأنها لا تظهر مرة أخرى، ووزّعها على الطلاب بطاقات.":
+      "The PIN (4 digits) is mandatory for every student: they can only enter the exam or training with their ID and PIN, and it cannot be cancelled (it is reset to a new number when needed). Print or export the PIN list immediately after generating it, as it will not be shown again, and distribute it to students as cards.",
+    "المعروض": "Showing",
+    "تسجيلًا (الطالب المسجل في نافس وكانجارو يظهر بسطر لكل قسم، برقم ورقم سري واحد)":
+      "enrollments (a student registered in NAFS and Kangaroo appears once per section, with one ID and one PIN)",
+    "يُعرض أول ٥٠٠ طالب، استخدم البحث أو التصفية": "Showing the first 500 students; use search or filters",
+    "إضافة الطلاب داخل جدول Google مباشرة": "Add students directly in the Google Sheet",
+    "افتح جدول بيانات المنصة في Google Drive، ثم ورقة": "Open the platform spreadsheet in Google Drive, then the",
+    "واكتب أو الصق البيانات بدءًا من الصف الثاني بهذا الترتيب":
+      "sheet, and write or paste the data starting from row 2 in this order",
+    "في عمود الصف يكفي أن تكتب": "In the grade column you can write",
+    "ثالث ابتدائي": "Grade 3", "سادس ابتدائي": "Grade 6", "ثالث متوسط": "Grade 9",
+    "أو": "or", "للبنين، وأضف كلمة «بنات» للبنات (مثال": "for boys, and add “بنات” for girls (example",
+    "وللقسم العالمي اكتب": "For the international section write",
+    "ثالث عالمي بنات": "Grade 3 International Girls", "ثالث عالمي": "Grade 3 International",
+    "وهكذا). ولقسم كانجارو (صفوف": "etc.). For Kangaroo (grades",
+    "أضف كلمة «كانجارو»: مثال": "add the word “Kangaroo”: example",
+    "ثالث ابتدائي كانجارو بنات": "Grade 3 Kangaroo Girls",
+    "خامس ابتدائي كانجارو عالمي بنين": "Grade 5 Kangaroo International Boys",
+    "بعد اللصق يُستحسن اختيار": "After pasting, it is recommended to choose",
+    "منصة نافس": "NAFS Platform", "تنسيق ورقة الطلاب بعد اللصق": "Format students sheet after pasting",
+    "من قائمة الجدول، ثم اضغط «تحديث» هنا": "from the sheet menu, then press “Refresh” here",
+    "حذف التسجيلات": "Delete enrollments",
+    "سيُحذف": "Will delete", "تسجيلًا من الأقسام المحددة فقط. الطالب المسجل في قسم آخر (نافس/كانجارو) يبقى مسجلًا فيه برقمه ورقمه السري، ولا تُحذف هويته إلا إذا لم يبقَ له أي تسجيل. تبقى النتائج السابقة في الجدول. هل أنت متأكد؟":
+      "enrollments from the selected sections only. A student registered in another section (NAFS/Kangaroo) stays registered there with the same ID and PIN, and their identity is only deleted if no enrollment remains. Previous results stay in the sheet. Are you sure?",
+    "تم حذف": "Deleted", "طالبًا بلا تسجيلات": "students with no enrollments",
+    "الأرقام السرية للطلاب": "Student PINs", "الأرقام السرية الجديدة": "New PINs",
+    "الرقم السري للطالب": "Student PIN", "الاسم": "Name", "الجوال": "Mobile",
+    "تظهر الأرقام السرية مرة واحدة فقط لأنها تُحفظ مشفّرة. اطبع القائمة أو صدّرها الآن.":
+      "PINs are shown only once because they are stored encrypted. Print or export the list now.",
+    "تم": "Done", "لا يوجد طلاب معروضون": "No students displayed",
+    "توليد أرقام سرية": "Generate PINs",
+    "سيُولَّد رقم سري جديد (٤ أرقام) لـ": "A new PIN (4 digits) will be generated for",
+    "طالبًا معروضًا الآن (رقم واحد لكل طالب مهما تعددت تسجيلاته)، ويحل محل أي رقم سابق لمن كان له رقم.":
+      "currently displayed students (one PIN per student regardless of enrollments), replacing any previous PIN.",
+    "فقط من ليس لهم رقم سري بعد": "Only those without a PIN yet",
+    "توليد": "Generate", "كل المعروضين لهم أرقام سرية بالفعل": "All displayed students already have PINs",
+    "كل الطلاب لديهم أرقام سرية بالفعل": "All students already have PINs",
+    "سيُولَّد رقم سري (٤ أرقام) لـ": "A PIN (4 digits) will be generated for",
+    "طالبًا بلا رقم سري في نطاقك": "students without a PIN in your scope",
+    "كل الأقسام": "all sections",
+    "دون المساس بأرقام من لديهم رقم بالفعل": "without changing existing PINs",
+    "تظهر الأرقام مرة واحدة فقط، فاطبع القائمة أو صدّرها فور ظهورها ووزّعها بطاقات على الطلاب.":
+      "The PINs are shown only once, so print or export the list as soon as it appears and distribute it to students as cards.",
+    "توليد للجميع": "Generate for all",
+    "يُرقّى كل طالب لصفه الأعلى بنفس رقمه ورقمه السري. كانجارو لكل طالب نشط (٣–١٢)، ونافس فقط لصفوف ٣ و٦ و٩: من يغادرها يخرج من نافس تلقائيًا ومن يدخلها يظهر فيها تلقائيًا. الصف ١٢ يصبح خريجًا مؤرشفًا، وتُغلق الاختبارات المفتوحة للعام الجديد، وتبقى النتائج السابقة محفوظة بعامها.":
+      "Each student is promoted to the next grade with the same ID and PIN. Kangaroo is for every active student (3–12), and NAFS only for grades 3, 6 and 9: students leaving those grades exit NAFS automatically and students entering them appear automatically. Grade 12 becomes an archived graduate, open exams are closed for the new year, and previous results are kept with their year.",
+    "آخر ترقية منفذة": "Last promotion run", "إلى": "to", "التراجع عن آخر ترقية": "Undo last promotion",
+    "العام الحالي": "Current year", "العام القادم": "Next year", "الأقسام": "Sections",
+    "طلاب باقون للإعادة (أرقامهم، سطر لكل طالب) — اختياري": "Students repeating the year (their IDs, one per line) — optional",
+    "طلاب منقولون/مغادرون للأرشفة (أرقامهم) — اختياري": "Transferred/leaving students to archive (their IDs) — optional",
+    "الطلاب المنقولون إلى المدرسة يُضافون بعد الترقية بالاستيراد المعتاد":
+      "Students transferring into the school are added after promotion by the usual import",
+    "إغلاق": "Close", "معاينة الترقية": "Preview promotion",
+    "إجمالي الطلاب": "Total students", "يُرقَّون": "Promoted", "باقون للإعادة": "Repeating",
+    "خريجون": "Graduates", "في كانجارو": "In Kangaroo",
+    "نافس: باقون": "NAFS: staying", "داخلون جدد": "newly entering", "خارجون": "leaving",
+    "من صف": "From grade", "العدد": "Count",
+    "اختبارات مفتوحة حاليًا ستُغلق عند التنفيذ": "Currently open exams will be closed on execution",
+    "استثناءات للمراجعة": "Exceptions to review",
+    "ترقية عام": "Promotion for year", "منفذة من قبل ولا يمكن تنفيذها مرتين":
+      "has already been run and cannot be run twice",
+    "لتنفيذ الترقية اكتب كلمة «ترقية» (تُحفظ نسخة احتياطية تلقائيًا قبل التنفيذ وتُنزَّل لجهازك)":
+      "To run the promotion, type the word “ترقية” (a backup is saved automatically before execution and downloaded to your device)",
+    "تنفيذ الترقية إلى عام": "Run promotion to year",
+    "التنفيذ للمشرف العام فقط؛ هذه معاينة داخل نطاقك": "Execution is for the general supervisor only; this is a preview within your scope",
+    "نسخة-قبل-الترقية-": "pre-promotion-backup-", "تسجيلات قبل الترقية": "Enrollments before promotion",
+    "رمز الصف": "Grade code",
+    "ستُستعاد التسجيلات وإعدادات الاختبار كما كانت قبل الترقية. اكتب كلمة «تراجع» للتأكيد.":
+      "Enrollments and exam settings will be restored as they were before the promotion. Type “تراجع” to confirm.",
+    "تنفيذ التراجع": "Run undo",
+    "تعديل بيانات الطالب": "Edit student data",
+    "رقم الطالب (الهوية أو رقم المدرسة)": "Student ID (national ID or school number)",
+    "مثال": "Example", "جوال ولي الأمر (اختياري)": "Parent mobile (optional)",
+    "الطالب الجديد يحتاج توليد رقم سري من قائمة الطلاب قبل أول دخول، فالرقم السري إلزامي. وإن كان الرقم مسجلًا أصلًا في قسم آخر (نافس/كانجارو) فسيُضاف هذا التسجيل فقط ويبقى رقمه السري كما هو.":
+      "A new student needs a PIN generated from the students list before first login, as the PIN is mandatory. If the ID is already registered in another section (NAFS/Kangaroo), only this enrollment is added and the PIN stays the same.",
+    "إضافة طالب آخر بعد الحفظ": "Add another student after saving",
+    "تغيير الصف هنا يضيف تسجيلًا جديدًا في الصف المختار ولا يحذف التسجيل الحالي؛ لحذف تسجيل استخدم «حذف التسجيلات المحددة» في القائمة.":
+      "Changing the grade here adds a new enrollment in the selected grade and does not delete the current enrollment; to delete an enrollment use “Delete selected enrollments” in the list.",
+    "حفظ": "Save", "اكتب رقم الطالب واسمه": "Enter the student ID and name",
+    "الطالب مسجل أصلًا في هذا الصف": "The student is already registered in this grade",
+    "تم حفظ": "Saved", "أُضيف تسجيله الجديد وبقي تسجيله السابق ورقمه السري":
+      "new enrollment added; previous enrollment and PIN kept",
+    "ولّد له رقمًا سريًا قبل دخوله": "generate a PIN for them before they log in",
+    "مراجعة البيانات قبل الحفظ": "Review data before saving",
+    "جاهز للحفظ": "Ready to save", "تسجيلًا": "enrollments", "طالب جديد": "new students",
+    "تسجيل إضافي لطالب مسجل أصلًا في قسم آخر يبقى تسجيله السابق ورقمه السري كما هما":
+      "additional enrollments for students already registered in another section (previous enrollment and PIN kept)",
+    "تحديث لتسجيل موجود": "updates to existing enrollments",
+    "الطلاب الجدد يحتاجون توليد أرقام سرية قبل أول دخول، فالرقم السري إلزامي لكل طالب":
+      "New students need PINs generated before first login, as the PIN is mandatory for every student",
+    "سيتم تجاهل": "Will ignore", "صفًا لنقص الرقم أو الاسم أو الصف": "rows missing ID, name or grade",
+    "أو لأنه خارج أقسامك": "or because it is outside your sections",
+    "الرقم": "ID", "يُعرض أول ٥٠ صفًا": "Showing the first 50 rows",
+    "تمت إضافة": "Added", "تسجيل إضافي وتحديث": "additional enrollments and updated",
+    "ولّد أرقامًا سرية لمن ليس له رقم قبل دخولهم": "generate PINs for those without one before they log in",
+    "الصف (إن لم يكن في الملف)": "Grade (if not in the file)", "من الملف": "From file",
+    "رفع ملف إكسل للطلاب": "Upload student Excel file",
+    "يقبل ملف Excel": "Accepts an Excel file", "الصف الأول عناوين الأعمدة": "The first row is column headers",
+    "تنزيل نموذج جاهز": "Download ready template", "الملف": "File", "قراءة الملف": "Read file",
+    "اختر ملفًا": "Choose a file", "نموذج الطلاب": "Students template",
+    "نسخ ولصق بيانات الطلاب": "Copy and paste student data",
+    "حدد الخلايا في Excel أو Google Sheets وانسخها (Ctrl+C) ثم الصقها هنا (Ctrl+V). الترتيب":
+      "Select the cells in Excel or Google Sheets, copy them (Ctrl+C) and paste here (Ctrl+V). Order",
+    "البيانات": "Data", "متابعة": "Continue",
+    "المعلمون والحسابات": "Teachers & accounts",
+    "تظهر لك حسابات معلمي أقسامك فقط": "You only see teacher accounts in your sections",
+    "ويمكنك إضافة معلمين أو مشرفي أقسام داخل نطاقك": "and you can add teachers or section supervisors within your scope",
+    "يضيف المشرف العام المعلمين ومشرفي الأقسام ويحدد صلاحياتهم، فتُنشأ كلمة مرور تلقائيًّا وتُرسل عبر واتساب":
+      "The general supervisor adds teachers and section supervisors and sets their permissions; a password is created automatically and sent via WhatsApp",
+    "الصلاحيات": "Permissions", "آخر دخول": "Last login", "لم يدخل بعد": "Not logged in yet",
+    "موقوف": "Suspended", "كلمة مرور جديدة وإرسالها": "New password and send it",
+    "إعادة تعيين كلمة المرور": "Reset password",
+    "ستُنشأ كلمة مرور جديدة لـ": "A new password will be created for",
+    "وتتوقف القديمة. هل تريد المتابعة؟": "and the old one will stop working. Continue?",
+    "إنشاء كلمة مرور": "Create password", "حذف الحساب": "Delete account",
+    "هل تريد حذف حساب": "Delete account", "تبقى الأسئلة التي أضافها في البنك": "Questions they added stay in the bank",
+    "جميع الصفوف والمواد": "All grades and subjects",
+    "جميع الأقسام والصفوف والمواد": "All sections, grades and subjects",
+    "تعديل الحساب": "Edit account", "اسم المستخدم (بالإنجليزية)": "Username (in English)",
+    "رقم الجوال (واتساب)": "Mobile number (WhatsApp)", "نوع الحساب": "Account type",
+    "أقسام مشرف القسم (يرى بياناتها فقط)": "Section supervisor sections (sees only their data)",
+    "الصفوف والمواد التي يطّلع عليها المعلم": "Grades and subjects the teacher can access",
+    "الحساب فعّال": "Account active", "إضافة وإنشاء كلمة مرور": "Add and create password",
+    "اكتب الاسم": "Enter the name",
+    "حدد صفًا ومادة واحدة على الأقل": "Select at least one grade and subject",
+    "حدد قسمًا واحدًا على الأقل لمشرف القسم": "Select at least one section for the section supervisor",
+    "بيانات دخول": "Login details for", "اسم المستخدم": "Username", "كلمة المرور": "Password",
+    "تظهر كلمة المرور مرة واحدة فقط، لأنها تُحفظ في الجدول مشفّرة":
+      "The password is shown only once, because it is stored encrypted in the sheet",
+    "نسخ الرسالة": "Copy message", "إرسال عبر واتساب": "Send via WhatsApp", "فتح واتساب": "Open WhatsApp",
+    "السلام عليكم ورحمة الله": "Assalamu alaikum wa rahmatullah",
+    "تمت إضافتك في": "You have been added to", "تم تحديث بيانات دخولك إلى": "Your login details for",
+    "رابط الدخول": "Login link", "صلاحياتك": "Your permissions",
+    "يُرجى تغيير كلمة المرور من «حسابي» بعد أول دخول": "Please change your password from “My account” after first login",
+    "حدد لكل صف مصدر الاختبار: نموذج جاهز أو اختبار مولّد من بنك أسئلة المعلمين، ثم افتحه أو أغلقه. إنشاء الاختبارات وتعديلها للمشرف العام فقط.":
+      "For each grade, set the exam source: a ready model or an exam generated from the teachers' question bank, then open or close it. Creating and editing exams is for the general supervisor only.",
+    "حالة اختبارات أقسامك للاطّلاع فقط. إنشاء الاختبارات وتعديلها وفتحها وقفلها للمشرف العام فقط، وتدير أنت الطلاب والمعلمين والتقارير وبنك الأسئلة داخل أقسامك.":
+      "Your sections' exam status is view-only. Creating, editing, opening and closing exams is for the general supervisor only; you manage students, teachers, reports and the question bank within your sections.",
+    "التفاصيل": "Details", "المحاولات": "Attempts", "مراجعة الإجابات": "Answer review",
+    "غير محدود": "Unlimited", "فورًا": "Immediately", "بعد إغلاق الاختبار": "After exam closes",
+    "مغلقة": "Closed", "نسخ": "Copy", "مصدر الاختبار": "Exam source",
+    "نموذج جاهز": "Ready model", "النموذج": "Model", "اختر": "Choose",
+    "الاختبار كاملًا": "Full exam", "فقط": "only",
+    "عدد الأسئلة": "Number of questions", "المهارة": "Skill", "كل المهارات": "All skills",
+    "المتاح في البنك": "Available in bank", "سؤالًا": "questions",
+    "المطلوب أكبر من المتاح، أضف أسئلة أو قلّل العدد قبل الفتح":
+      "Requested is more than available; add questions or reduce the count before opening",
+    "زمن الاختبار (دقيقة)": "Exam time (minutes)",
+    "كل طالب يحصل على مجموعة أسئلة مختلفة مختارة عشوائيًا دون تكرار من الأسئلة المنشورة في البنك، وتصحيحها في الخادم. أثناء فتح الاختبار يُقفل تدريب بنك الأسئلة لمواده.":
+      "Each student gets a different randomly selected set without repetition from the published bank questions, graded on the server. While the exam is open, question-bank training for its subjects is locked.",
+    "بدء نسخة جديدة من اختبار البنك (تصفير عدد المحاولات)": "Start a new bank-exam version (reset attempt counts)",
+    "عنوان يظهر للطلاب (اختياري)": "Title shown to students (optional)",
+    "الاختبار التجريبي الأول": "First mock exam",
+    "عدد المحاولات (٠ = غير محدود)": "Number of attempts (0 = unlimited)",
+    "عرض مراجعة الإجابات الصحيحة بعد إغلاق الاختبار": "Show correct-answer review after the exam closes",
+    "عرض المراجعة فورًا حتى أثناء فتح الاختبار (غير مستحسن: قد تتسرب الإجابات)":
+      "Show review immediately even while the exam is open (not recommended: answers may leak)",
+    "الاختبار مفتوح للطلاب": "Exam open to students",
+    "اختر مادة واحدة على الأقل لاختبار بنك الأسئلة": "Select at least one subject for the bank exam",
+    "اكتب عدد أسئلة صحيحًا لكل مادة مختارة": "Enter a valid question count for each selected subject",
+    "أسئلة البنك غير كافية للفتح في": "Not enough bank questions to open in",
+    "اختر النموذج أولًا": "Choose the model first",
+    "هذا النموذج قيد الإعداد ولم تصله أسئلة بعد، لا يمكن فتحه":
+      "This model is under preparation and has no questions yet; it cannot be opened",
+    "تم حفظ إعدادات": "Saved settings for",
+    "تنبيه: أسئلة البنك غير كافية بعد لفتح الاختبار": "note: bank questions are not yet enough to open the exam",
+    "الأسئلة المنشورة تظهر للطلاب في صفحة التدريب لصفها تحت «بنك أسئلة المعلمين»":
+      "Published questions appear to students on their grade training page under “Teachers' question bank”",
+    "استيراد من إكسل": "Import from Excel", "إضافة سؤال": "Add question", "الكل": "All",
+    "أسئلتي فقط": "My questions only", "مخفي": "Hidden",
+    "لا توجد أسئلة بعد. اضغط «إضافة سؤال»": "No questions yet. Press “Add question”",
+    "حذف السؤال": "Delete question", "هل تريد حذف هذا السؤال من البنك؟": "Delete this question from the bank?",
+    "إضافة سؤال إلى البنك": "Add question to bank", "تعديل السؤال": "Edit question",
+    "الصف والمادة": "Grade and subject", "المهارة (اختياري)": "Skill (optional)",
+    "الكسور": "Fractions", "نص السؤال": "Question text",
+    "الخيارات (اختر الإجابة الصحيحة)": "Options (choose the correct answer)",
+    "الخيار": "Option", "اختياري": "optional",
+    "صورة للسؤال (اختياري)": "Question image (optional)", "أو الصق رابط صورة": "Or paste an image link",
+    "مخفي (لا يظهر للطلاب)": "Hidden (not shown to students)",
+    "تم حفظ السؤال": "Question saved", "هل تريد إضافة سؤال آخر؟": "Add another question?",
+    "لا": "No", "سؤال جديد": "New question", "تعذرت قراءة الصورة": "Could not read the image",
+    "استيراد أسئلة من إكسل": "Import questions from Excel",
+    "الأعمدة بالترتيب": "Columns in order",
+    "الخيار أ": "Option A", "الخيار ب": "Option B", "الخيار ج": "Option C", "الخيار د": "Option D",
+    "الإجابة الصحيحة": "Correct answer", "الصف الأول عناوين": "First row is headers",
+    "تنزيل نموذج": "Download template", "استيراد": "Import",
+    "تم استيراد": "Imported", "وتعذر": "and failed", "نموذج بنك الأسئلة": "Question bank template",
+    "الضرب": "Multiplication",
+    "اطبع الاختبار الذي أدّاه الطلاب لمراجعته معهم": "Print the exam students took to review it with them",
+    "ورقة الطالب": "Student paper", "بلا إجابات": "without answers",
+    "نسخة المعلم": "Teacher copy", "بالمفاتيح وجدول الإجابات": "with keys and answer table",
+    "تظهر لك صفوفك وموادك فقط، والمفاتيح تُجلب من الخادم بصلاحيتك ولا توجد في ملفات الموقع":
+      "You only see your grades and subjects; keys are fetched from the server with your permission and are not in the site files",
+    "الصف / القسم": "Grade / section",
+    "نموذج جاهز (نافس / كانجارو)": "Ready model (NAFS / Kangaroo)",
+    "لا نماذج بعد": "No models yet", "الاختبار كاملًا (موادك)": "Full exam (your subjects)",
+    "المادة كاملة": "Full subject", "النسخة": "Version",
+    "ورقة الطالب (بلا إجابات)": "Student paper (no answers)",
+    "نسخة المعلم (بالمفاتيح)": "Teacher copy (with keys)",
+    "تحضير الورقة": "Prepare paper", "طباعة / حفظ PDF": "Print / Save PDF",
+    "من نافذة الطباعة اختر الطابعة، أو «حفظ كـ PDF» لحفظ ملف. الورقة A4 بأرقام صفحات، والأرقام عربية في الأقسام العربية وغربية في العالمية.":
+      "In the print dialog choose a printer, or “Save as PDF” to save a file. The paper is A4 with page numbers; digits are Arabic in national sections and Western in international sections.",
+    "هذا الاختبار ما زال مفتوحًا للطلاب حاليًا. نسخة المعلم فيها المفاتيح، فلا تُسلَّم ولا تُعرض للطلاب حتى يُغلق الاختبار.":
+      "This exam is still open to students. The teacher copy contains the keys, so do not hand it out or show it to students until the exam closes.",
+    "الاختبار ما زال مفتوحًا": "Exam still open",
+    "هذا الاختبار مفتوح للطلاب حاليًا، ونسخة المعلم تحتوي مفاتيح الإجابة. تأكد أنها للمراجعة معك فقط ولن تصل إلى الطلاب قبل إغلاق الاختبار.":
+      "This exam is currently open to students, and the teacher copy contains the answer keys. Make sure it is for your review only and will not reach students before the exam closes.",
+    "متابعة التحضير": "Continue preparing",
+    "لا أسئلة منشورة في البنك لهذا الصف والمادة بعد": "No published bank questions for this grade and subject yet",
+    "لا نماذج جاهزة لهذا الصف بعد": "No ready models for this grade yet",
+    "ليست لديك مادة في هذا النموذج": "You have no subject in this model",
+    "أرسل الرابط المناسب لطلاب كل صف. رابطا الاختبار والتدريب يطلبان رقم الطالب ورقمه السري، فالمنصة لطلاب المدارس المسجلين فقط، وتُحفظ نتيجة الاختبار.":
+      "Send the appropriate link to each grade's students. Exam and training links require the student ID and PIN; the platform is for registered school students only, and exam results are saved.",
+    "التدريب (جميع النماذج)": "Training (all models)", "تدريب": "Training", "رابط": "Link",
+    "واتساب": "WhatsApp",
+    "تغيير كلمة المرور": "Change password", "كلمة المرور الحالية": "Current password",
+    "كلمة المرور الجديدة (٦ أحرف على الأقل)": "New password (at least 6 characters)",
+    "تأكيد كلمة المرور الجديدة": "Confirm new password",
+    "كلمتا المرور غير متطابقتين": "Passwords do not match", "تم تغيير كلمة المرور": "Password changed",
+    "انتهت الجلسة، سجّل الدخول مرة أخرى": "Session expired; log in again",
+    "تعذر تحميل مكتبة إكسل. تحقق من الإنترنت": "Could not load the Excel library. Check your connection",
+    "البيانات": "Data",
+    "القراءة": "Reading", "الرياضيات": "Mathematics", "العلوم": "Science", "اللغة الإنجليزية": "English",
+    "اختبار": "Exam", "بالعربية": "in Arabic",
+    "أ": "A", "ب": "B", "ج": "C", "هـ": "E", "(د)": "(D)", "(أ/ب/ج/د)": "(A/B/C/D)", "أ/ب/ج/د": "A/B/C/D",
+    "ويمكن أن يكون الصف الأول عناوين": "and the first row may be headers",
+    "آخر ترقية منفذة: من": "Last promotion run: from"
+  };
+  var ADMIN_I18N_KEYS = Object.keys(ADMIN_I18N).sort(function (a, b) { return b.length - a.length; });
+  U.trAdminText = function (s) {
+    var out = String(s == null ? "" : s)
+      .replace(/[٠-٩]/g, function (d) { return "٠١٢٣٤٥٦٧٨٩".indexOf(d); });
+    if (!/[\u0600-\u06ff]/.test(out)) return out;
+    ADMIN_I18N_KEYS.forEach(function (k) {
+      var kk = k.replace(/[٠-٩]/g, function (d) { return "٠١٢٣٤٥٦٧٨٩".indexOf(d); });
+      if (out.indexOf(kk) < 0) return;
+      if (kk.indexOf(" ") < 0) {
+        /* كلمة مفردة: حدود كلمة حتى لا تفسد أسماء أو كلمات أطول (محمد، الجديدة) */
+        var re = new RegExp("(?<![\\u0600-\\u06ff])" +
+          kk.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "(?![\\u0600-\\u06ff])", "g");
+        out = out.replace(re, ADMIN_I18N[k]);
+      } else out = out.split(kk).join(ADMIN_I18N[k]);
+    });
+    return out.replace(/،/g, ", ").replace(/؛/g, "; ").replace(/٪/g, "%")
+      .replace(/«/g, "“").replace(/»/g, "”")
+      .replace(/[٠-٩]/g, function (d) { return "٠١٢٣٤٥٦٧٨٩".indexOf(d); });
+  };
+  function i18nSkip(el) {
+    return !el || !el.closest || !!el.closest(
+      "script,style,textarea,pre,code,.no-i18n,.exam-paper,.qt,.qopts,.qtxt,.lang-toggle");
+  }
+  U.trAdmin = function (root) {
+    if (U.lang() !== "en" || !root) return;
+    var nodes = [];
+    if (root.nodeType === 3) nodes = [root];
+    else if (root.nodeType === 1) {
+      var walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+      var n; while ((n = walker.nextNode())) nodes.push(n);
+    }
+    nodes.forEach(function (node) {
+      if (i18nSkip(node.parentElement)) return;
+      var v = U.trAdminText(node.nodeValue);
+      if (v !== node.nodeValue) node.nodeValue = v;
+    });
+    var els = root.nodeType === 1
+      ? [root].concat(Array.prototype.slice.call(root.querySelectorAll("[title],[aria-label],[placeholder]")))
+      : [];
+    els.forEach(function (el) {
+      if (i18nSkip(el)) return;
+      ["title", "aria-label", "placeholder"].forEach(function (a) {
+        var v = el.getAttribute && el.getAttribute(a);
+        if (v) { var nv = U.trAdminText(v); if (nv !== v) el.setAttribute(a, nv); }
+      });
+    });
+  };
+  var adminLangObserver = null;
+  U.applyAdminLang = function (user) {
+    if (!document.body || !document.body.classList.contains("admin")) return U.lang();
+    var lang = U.adminLangFor(user || (U.authInfo().staff || {}).user);
+    document.documentElement.lang = lang;
+    document.documentElement.dir = lang === "en" ? "ltr" : "rtl";
+    document.body.classList.toggle("admin-en", lang === "en");
+    document.title = lang === "en"
+      ? "Teachers & Supervisor Panel – NAFS Platform"
+      : "لوحة المعلمين والمشرف – منصة نافس";
+    if (lang === "en") {
+      if (!U.GRADES_AR) {
+        U.GRADES_AR = U.GRADES; U.GRADE_SHORT_AR = U.GRADE_SHORT;
+        U.SECTIONS_AR = U.SECTIONS; U.SUBJECTS_AR = U.SUBJECTS;
+      }
+      U.GRADES = U.GRADES_EN; U.GRADE_SHORT = U.GRADE_SHORT_EN;
+      U.SECTIONS = U.SECTIONS_EN; U.SUBJECTS = U.SUBJECTS_EN;
+      U.trAdmin(document.body);
+      if (!adminLangObserver && window.MutationObserver) {
+        adminLangObserver = new MutationObserver(function (muts) {
+          muts.forEach(function (mu) {
+            if (mu.type === "characterData") U.trAdmin(mu.target);
+            Array.prototype.forEach.call(mu.addedNodes || [], function (node) { U.trAdmin(node); });
+          });
+        });
+        adminLangObserver.observe(document.body, { childList: true, subtree: true, characterData: true });
+      }
+    }
+    return lang;
+  };
+  document.addEventListener("click", function (e) {
+    var b = e.target.closest && e.target.closest(".lang-toggle");
+    if (!b || !document.body.classList.contains("admin")) return;
+    var next = U.lang() === "en" ? "ar" : "en";
+    try {
+      localStorage.setItem("nafs:adminLang", next);
+      var info = U.authInfo();
+      if (info.staff && info.staff.user.username)
+        localStorage.setItem("nafs:adminLang:" + info.staff.user.username, next);
+    } catch (err) { }
+    location.reload();
+  });
+
   U.$ = function (sel, root) { return (root || document).querySelector(sel); };
   U.$all = function (sel, root) { return Array.prototype.slice.call((root || document).querySelectorAll(sel)); };
   U.esc = function (s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); };
@@ -381,6 +841,8 @@ window.NAFS_CONFIG = {
       bar.innerHTML = chips + '<button type="button" class="auth-out" id="auth-logout">↩ ' +
         (en ? "Logout" : "تسجيل الخروج") + '</button>';
     }
+    if (document.body.classList.contains("admin"))
+      bar.innerHTML += U.langToggle();
     var credit = header.querySelector(".header-credit");
     if (credit) header.insertBefore(bar, credit); else header.appendChild(bar);
     var out = bar.querySelector("#auth-logout");
@@ -1627,6 +2089,7 @@ if (document.body.classList.contains("admin")) {
   var app = document.getElementById("app");
   var TOKEN = localStorage.getItem("nafs:token") || "";
   var ME = U.load("nafs:me", null);
+  U.applyAdminLang(ME);
   var cache = {};
   var XLSX_URL = "https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js";
 
@@ -1735,10 +2198,16 @@ if (document.body.classList.contains("admin")) {
     });
   }
   function download(name, rows) {
+    if (U.lang() === "en") {
+      name = U.trAdminText(name);
+      rows = rows.map(function (r, i) {
+        return i === 0 ? r.map(function (c) { return U.trAdminText(c); }) : r;
+      });
+    }
     loadXLSX().then(function (X) {
-      var ws = X.utils.aoa_to_sheet(rows); ws["!dir"] = "rtl";
-      var wb = X.utils.book_new(); wb.Workbook = { Views: [{ RTL: true }] };
-      X.utils.book_append_sheet(wb, ws, "البيانات");
+      var ws = X.utils.aoa_to_sheet(rows); ws["!dir"] = U.lang() === "en" ? "ltr" : "rtl";
+      var wb = X.utils.book_new(); wb.Workbook = { Views: [{ RTL: U.lang() !== "en" }] };
+      X.utils.book_append_sheet(wb, ws, U.lang() === "en" ? "Data" : "البيانات");
       X.writeFile(wb, name + ".xlsx");
     }).catch(function () {
       var csv = "\ufeff" + rows.map(function (r) { return r.map(function (c) { c = String(c == null ? "" : c); return /[",\n]/.test(c) ? '"' + c.replace(/"/g, '""') + '"' : c; }).join(","); }).join("\n");
@@ -1749,8 +2218,11 @@ if (document.body.classList.contains("admin")) {
   /* ---------- الدخول ---------- */
   function renderLogin() {
     document.body.classList.remove("has-dash");
+    app.innerHTML = '<div style="text-align:end;max-width:620px;margin:10px auto 0">' + U.langToggle() + "</div><div id=\"loginHost\"></div>";
+    app = document.getElementById("loginHost");
     U.unifiedLoginForm(app, {
       onStaff: function (d) {
+        if (U.adminLangFor(d.user) !== U.lang()) { location.hash = "#/" + (d.user.role === "teacher" ? "reports" : "home"); location.reload(); return; }
         TOKEN = d.token; ME = d.user;
         location.hash = "#/" + (isAdmin() ? "home" : "reports"); route();
         var bar = document.querySelector(".auth-top"); if (bar) bar.remove();
@@ -1779,7 +2251,7 @@ if (document.body.classList.contains("admin")) {
     }).join("");
     app.innerHTML = '<div class="dash"><aside class="dnav"><div class="dme"><b>' + esc(ME.name || ME.username) + "</b><small>" + esc(roleText(ME)) + "</small>" +
       (isSupervisor() ? '<span class="scope-badge">أقسامك: ' + esc(sectionText(ME.scope)) + "</span>" : "") + "</div>" + tabs +
-      U.digitsToggle("admin") + '<button class="dout" id="logout">↩ تسجيل الخروج</button></aside><section class="dmain" id="dmain">' + html + "</section></div>";
+      U.langToggle() + U.digitsToggle("admin") + '<button class="dout" id="logout">↩ تسجيل الخروج</button></aside><section class="dmain" id="dmain">' + html + "</section></div>";
     $("#logout").onclick = function () { logout(); };
     return $("#dmain");
   }
@@ -1948,8 +2420,8 @@ if (document.body.classList.contains("admin")) {
         try { im.src = new URL(im.getAttribute("src") || "", location.href).href; } catch (e) { }
       });
       var cssUrl, fontUrl = "https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap";
-      try { cssUrl = new URL("style.css?v=25", location.href).href; } catch (e) { cssUrl = "style.css?v=25"; }
-      var html = '<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8">' +
+      try { cssUrl = new URL("style.css?v=26", location.href).href; } catch (e) { cssUrl = "style.css?v=26"; }
+      var html = '<!DOCTYPE html><html lang="' + U.lang() + '" dir="' + (U.lang() === "en" ? "ltr" : "rtl") + '"><head><meta charset="utf-8">' +
         '<meta name="viewport" content="width=device-width, initial-scale=1"><title>' + esc(reportFileName()) + '</title>' +
         '<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>' +
         '<link href="' + fontUrl + '" rel="stylesheet"><link rel="stylesheet" href="' + cssUrl + '">' +
@@ -2156,7 +2628,7 @@ if (document.body.classList.contains("admin")) {
         var A = x[sortBy.k], B = y[sortBy.k]; return (A > B ? 1 : A < B ? -1 : 0) * sortBy.d;
       });
       tb.innerHTML = a.map(function (x) {
-        return "<tr><td><b>" + esc(x.name) + '</b><br><small class="muted no-digits" dir="ltr">' + esc(x.id) + "</small></td><td>" + ar(x.cls || "—") + "</td><td>" + ar(x.score) + "/" + ar(x.total) + "</td><td>" + ar(x.pct) + '٪</td><td><span class="level sm ' + U.levelOf(x.pct).cls + '">' + U.levelOf(x.pct).t + "</span></td><td>" + ar(Math.round(x.minutes)) + " د</td><td>" + ar(x.date) + "</td>" +
+        return "<tr><td><b>" + esc(x.name) + '</b><br><small class="muted no-digits" dir="ltr">' + esc(x.id) + "</small></td><td>" + ar(x.cls || "—") + "</td><td>" + ar(x.score) + "/" + ar(x.total) + "</td><td>" + ar(x.pct) + '٪</td><td><span class="level sm ' + U.levelOf(x.pct).cls + '">' + U.levelOf(x.pct).t + "</span></td><td>" + ar(Math.round(x.minutes)) + (U.lang() === "en" ? " min" : " د") + "</td><td>" + ar(x.date) + "</td>" +
           (isAdmin() ? '<td><button class="btn btn-light btn-xs" data-del="' + esc(x.attempt) + '" title="حذف المحاولة ليتمكن الطالب من إعادة الاختبار">↺ سماح بالإعادة</button></td>' : "") + "</tr>";
       }).join("");
       $all("[data-del]", tb).forEach(function (b) {
@@ -2238,7 +2710,7 @@ if (document.body.classList.contains("admin")) {
           '<div class="tbl-wrap" style="max-height:340px"><table class="tbl mini"><thead><tr><th>رقم الطالب</th><th>الاسم</th><th>الصف</th><th>الفصل</th><th>الرقم السري</th></tr></thead><tbody>' + rows + "</tbody></table></div>",
           [{ t: "🖨 طباعة", fn: function () {
               var w = window.open("", "_blank");
-              w.document.write('<html dir="rtl" lang="ar"><head><meta charset="utf-8"><title>الأرقام السرية للطلاب</title><style>body{font-family:sans-serif}table{border-collapse:collapse;width:100%}th,td{border:1px solid #999;padding:6px;text-align:right}</style></head><body><h2>الأرقام السرية للطلاب – منصة نافس</h2><table><thead><tr><th>رقم الطالب</th><th>الاسم</th><th>الصف</th><th>الفصل</th><th>الرقم السري</th></tr></thead><tbody>' + rows + "</tbody></table></body></html>");
+              w.document.write('<html dir="' + (U.lang() === "en" ? "ltr" : "rtl") + '" lang="' + U.lang() + '"><head><meta charset="utf-8"><title>الأرقام السرية للطلاب</title><style>body{font-family:sans-serif}table{border-collapse:collapse;width:100%}th,td{border:1px solid #999;padding:6px;text-align:right}</style></head><body><h2>الأرقام السرية للطلاب – منصة نافس</h2><table><thead><tr><th>رقم الطالب</th><th>الاسم</th><th>الصف</th><th>الفصل</th><th>الرقم السري</th></tr></thead><tbody>' + rows + "</tbody></table></body></html>");
               w.document.close(); w.focus(); w.print();
               return false;
             } },
@@ -2613,7 +3085,8 @@ if (document.body.classList.contains("admin")) {
       "رابط الدخول: " + U.siteBase() + "admin.html", "اسم المستخدم: " + user.username, "كلمة المرور: " + pass];
     lines.push("صلاحياتك: " + userPermText(user));
     lines.push("", "يُرجى تغيير كلمة المرور من «حسابي» بعد أول دخول.", "إعداد: السعيد البيلي – مشرف القدرات والتحصيل الدراسي");
-    return lines.join("\n");
+    var msg = lines.join("\n");
+    return U.lang() === "en" ? U.trAdminText(msg) : msg;
   }
   function credentials(user, pass, isNew) {
     var msg = credMessage(user, pass, isNew);
@@ -2820,7 +3293,7 @@ if (document.body.classList.contains("admin")) {
       '<div class="field"><label>المهارة (اختياري)</label><input id="q_skill" value="' + esc(q.skill || "") + '" placeholder="مثال: الكسور"></div></div>' +
       '<div class="field"><label>نص السؤال</label><textarea id="q_t" rows="3" class="inp">' + esc(q.t || "") + "</textarea></div>" +
       '<label class="xlabel">الخيارات (اختر الإجابة الصحيحة)</label><div class="qform-opts">' + o.map(function (x, i) {
-        return '<label class="qfo"><input type="radio" name="q_a" value="' + i + '"' + (q.a === i ? " checked" : "") + '><span class="lt">' + U.LETTERS[i] + '</span><input class="inp" id="q_o' + i + '" value="' + esc(x) + '" placeholder="الخيار ' + U.LETTERS[i] + (i > 1 ? " (اختياري)" : "") + '"></label>';
+        return '<label class="qfo"><input type="radio" name="q_a" value="' + i + '"' + (q.a === i ? " checked" : "") + '><span class="lt">' + (U.lang() === "en" ? U.LETTERS_EN[i] : U.LETTERS[i]) + '</span><input class="inp" id="q_o' + i + '" value="' + esc(x) + '" placeholder="الخيار ' + (U.lang() === "en" ? U.LETTERS_EN[i] : U.LETTERS[i]) + (i > 1 ? " (اختياري)" : "") + '"></label>';
       }).join("") + "</div>" +
       '<div class="field"><label>صورة للسؤال (اختياري)</label><div class="imgrow"><input type="file" id="q_file" accept="image/*"><input id="q_img" class="inp" dir="ltr" placeholder="أو الصق رابط صورة" value="' + esc(q.img || "") + '"></div><div id="q_prev">' + (q.img ? '<img class="q-img" src="' + esc(q.img) + '" referrerpolicy="no-referrer" alt="">' : "") + "</div></div>" +
       '<label class="check"><input type="checkbox" id="q_hidden"' + (q.hidden ? " checked" : "") + "> مخفي (لا يظهر للطلاب)</label>",
@@ -2904,7 +3377,7 @@ if (document.body.classList.contains("admin")) {
     return '<img class="paper-img' + (wide ? " wide" : "") + '" src="' + esc(src) + '" alt="">';
   }
   function paperGradeLabel(g, en) {
-    if (!en) return U.GRADES[g];
+    if (!en) return (U.GRADES_AR || U.GRADES)[g];
     var n = (g.match(/\d+/) || [""])[0];
     var who = U.isGirls(g) ? "International Girls" : "International Boys";
     return (U.isKangaroo(g) ? "Kangaroo Grade " : "Grade ") + n + " – " + who;
@@ -3131,7 +3604,7 @@ if (document.body.classList.contains("admin")) {
   window.addEventListener("hashchange", route);
   route();
   // تحقق من صلاحية الجلسة وتحديث بيانات الحساب
-  if (TOKEN) U.api("me", {}, TOKEN).then(function (u) { ME = u; U.save("nafs:me", u); var bar = document.querySelector(".auth-top"); if (bar) bar.remove(); U.renderAuthBar(); }).catch(function (e) { if (e.message === "SESSION_EXPIRED") logout(true); });
+  if (TOKEN) U.api("me", {}, TOKEN).then(function (u) { ME = u; U.save("nafs:me", u); if (U.adminLangFor(u) !== U.lang()) { location.reload(); return; } var bar = document.querySelector(".auth-top"); if (bar) bar.remove(); U.renderAuthBar(); }).catch(function (e) { if (e.message === "SESSION_EXPIRED") logout(true); });
 })();
 
 }

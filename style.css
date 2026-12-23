@@ -708,3 +708,13 @@ body.exam-lock input,body.exam-lock textarea{user-select:text;-webkit-user-selec
   #printRoot h1,#printRoot h2,#printRoot h3{break-after:avoid}
   #printRoot button,#printRoot input,#printRoot .no-print,#printRoot .report-tools,#printRoot .filters{display:none!important}
 }
+
+/* زر تبديل لغة لوحة التحكم EN/عربي */
+.lang-toggle{border:1.5px solid var(--line);background:#fff;color:var(--brown);border-radius:999px;padding:7px 14px;font-weight:800;cursor:pointer;font-family:inherit;font-size:.95rem;margin:6px 0}
+.lang-toggle:hover{border-color:var(--orange)}
+.dnav .lang-toggle{align-self:flex-start}
+.auth-top .lang-toggle{margin:0}
+body.admin-en .dnav a,body.admin-en .dout{text-align:left}
+body.admin-en .tbl th,body.admin-en .tbl td{text-align:left}
+body.admin-en .tbl.mini th,body.admin-en .tbl.mini td{text-align:center}
+body.admin-en .pmatrix th[style]{text-align:left!important}
