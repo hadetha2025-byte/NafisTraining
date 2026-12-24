@@ -578,7 +578,54 @@ window.NAFS_CONFIG = {
     "اختبار": "Exam", "بالعربية": "in Arabic",
     "أ": "A", "ب": "B", "ج": "C", "هـ": "E", "(د)": "(D)", "(أ/ب/ج/د)": "(A/B/C/D)", "أ/ب/ج/د": "A/B/C/D",
     "ويمكن أن يكون الصف الأول عناوين": "and the first row may be headers",
-    "آخر ترقية منفذة: من": "Last promotion run: from"
+    "آخر ترقية منفذة: من": "Last promotion run: from",
+    /* v27: مؤشرات اللوحة ومراجعة المفاتيح */
+    "مراجعة المفاتيح": "Key review", "مراجعة مفاتيح الإجابة": "Answer-key review",
+    "صفحة عرض المنصة": "Platform showcase page",
+    "مؤشرات المنصة": "Platform metrics",
+    "نسبة المشاركة في الاختبارات": "Exam participation",
+    "أدّوا اختبارًا واحدًا على الأقل": "Took at least one exam",
+    "متوسط نتائج الاختبارات": "Average exam score",
+    "محاولات الاختبار": "exam attempts",
+    "اختبارات مفتوحة الآن": "Exams open now",
+    "من صفوف نطاقك": "of grades in your scope",
+    "تغطية الأرقام السرية": "PIN coverage",
+    "لديهم رقم سري مفعّل": "have an active PIN",
+    "مؤشرات الأقسام": "Section metrics", "القسم": "Section",
+    "التسجيلات": "Enrollments", "المشاركة": "Participation", "المتوسط": "Average",
+    "مؤشرات المواد": "Subject metrics", "المحاولات": "Attempts",
+    "متمكن فأعلى": "Proficient or above",
+    "يحتاج انتباهك": "Needs your attention",
+    "لا تنبيهات حاليًا في نطاقك": "No alerts in your scope right now",
+    "مشاركة منخفضة في اختبار مفتوح": "Low participation in an open exam",
+    "لم يُحدَّد اختبار لهذا الصف بعد وفيه طلاب مسجلون": "No exam set yet for this grade, which has registered students",
+    "بندًا في نطاقك": "items in your scope",
+    "افتح قائمة المراجعة": "Open the review checklist",
+    "توزيع نتائج الاختبارات على المستويات": "Exam results by level",
+    "كل محاولات الاختبار المسجلة في نطاقك": "All recorded exam attempts in your scope",
+    "قائمة مراجعة مفاتيح الإجابة": "Answer-key review checklist",
+    "تتبّع مراجعة المعلمين لمفاتيح النماذج التي حُلّت اجتهادًا (Model 2 وModel 3 عالمي، وكانجارو) قبل اعتمادها نهائيًا. هذه الصفحة لا تعرض أي مفتاح إجابة؛ المراجعة نفسها تتم من نسخة المعلم في «طباعة الاختبار» أو تحليل الأسئلة في التقارير، وتُسجَّل هنا الحالة فقط.":
+      "Track teachers' review of the answer keys that were solved by best effort (International Model 2 and Model 3, and Kangaroo) before final approval. This page never shows any answer key; the review itself is done from the teacher copy in “Print exam” or the item analysis in Reports, and only the status is recorded here.",
+    "تُحفظ الحالات على هذا الجهاز والمتصفح فقط، ولا تُرسل إلى الخادم. صدّر نسخة JSON وشاركها مع المشرف، أو استورد نسخة وصلتك، حتى تتجمع المراجعات في مكان واحد.":
+      "Statuses are saved on this device and browser only and are not sent to the server. Export a JSON backup and share it with the supervisor, or import a backup you received, so reviews are gathered in one place.",
+    "المجموعة": "Group", "كل المجموعات": "All groups", "كل الحالات": "All statuses",
+    "لم تبدأ": "Not started", "قيد المراجعة": "In review",
+    "تمت المراجعة": "Reviewed", "تحتاج تصحيحًا": "Needs correction",
+    "المراجع": "Reviewer", "اسم المعلم المراجع": "Reviewing teacher's name",
+    "تاريخ المراجعة": "Review date", "ملحوظات": "Notes",
+    "ملحوظة قصيرة (اختياري)": "Short note (optional)",
+    "عدد الأسئلة": "Questions", "النموذج": "Model",
+    "كانجارو أهلي": "Kangaroo National", "كانجارو عالمي": "Kangaroo International",
+    "تصدير القائمة إكسل": "Export checklist to Excel",
+    "تصدير نسخة JSON": "Export JSON backup", "استيراد نسخة JSON": "Import JSON backup",
+    "تم حفظ حالة المراجعة على هذا الجهاز": "Review status saved on this device",
+    "تم استيراد": "Imported", "بندًا من النسخة": "items from the backup",
+    "ملف الاستيراد غير صالح": "The import file is not valid",
+    "لا بنود مراجعة في نطاقك": "No review items in your scope",
+    "تظهر لك بنود صفوفك وموادك فقط": "You only see items for your grades and subjects",
+    "اكتملت": "Completed", "من بنود نطاقك": "of items in your scope",
+    "بحث في القائمة": "Search the checklist",
+    "قائمة مراجعة المفاتيح": "Key review checklist",
   };
   var ADMIN_I18N_KEYS = Object.keys(ADMIN_I18N).sort(function (a, b) { return b.length - a.length; });
   U.trAdminText = function (s) {
@@ -2239,6 +2286,7 @@ if (document.body.classList.contains("admin")) {
     { id: "teachers", t: "المعلمون", i: "🧑‍🏫", admin: true },
     { id: "exams", t: "إعداد الاختبارات", i: "⚙️", admin: true },
     { id: "bank", t: "بنك الأسئلة", i: "📚" },
+    { id: "keys", t: "مراجعة المفاتيح", i: "🔑" },
     { id: "print", t: "طباعة الاختبار", i: "🖨" },
     { id: "links", t: "روابط الطلاب", i: "🔗" },
     { id: "account", t: "حسابي", i: "👤" }
@@ -2264,6 +2312,7 @@ if (document.body.classList.contains("admin")) {
       var st = r[0], res = r[1], cfg = r[2], users = r[3];
       cache.configs = cfg; cache.users = users;
       var _prevSec = "";
+      var lowPart = [], noExamSet = [];
       var cards = myGrades().map(function (g) {
         var _sec = U.gradeSection(g), _head = "";
         if (_sec !== _prevSec) { _prevSec = _sec; _head = '<h2 class="section-title" style="grid-column:1/-1">' + esc(U.SECTIONS[_sec] || "") + "</h2>"; }
@@ -2272,6 +2321,8 @@ if (document.body.classList.contains("admin")) {
         var effModel = c.source === "bank" ? (c.bankId ? "bank-" + c.bankId : "bank") : c.model;
         var tested = {}; res.forEach(function (x) { if (x.grade === g && x.model === effModel && x.type === "اختبار") tested[x.id] = 1; });
         var nt = Object.keys(tested).length;
+        if (c.open && n > 0 && nt / n < 0.5) lowPart.push({ g: g, nt: nt, n: n });
+        if (!c.open && n > 0 && c.source !== "bank" && !m) noExamSet.push(g);
         return _head + '<div class="kcard"><h3>' + U.GRADES[g] + "</h3><div class=\"kline\"><span>الطلاب</span><b>" + ar(n) + "</b></div>" +
           '<div class="kline"><span>الاختبار</span><b>' + (c.source === "bank" ? esc(c.title || "اختبار مولّد من بنك الأسئلة") : m ? esc(c.title || m.title) : "لم يُحدَّد") + "</b></div>" +
           '<div class="kline"><span>الحالة</span><b class="' + (c.open ? "st-open" : "st-closed") + '">' + (c.open ? "● مفتوح" : "○ مغلق") + "</b></div>" +
@@ -2284,13 +2335,86 @@ if (document.body.classList.contains("admin")) {
       var noPinIds = {}; st.forEach(function (s) { if (!s.hasPin) noPinIds[s.id] = 1; });
       var noPin = Object.keys(noPinIds).length;
       var uniqueStudents = {}; st.forEach(function (s) { uniqueStudents[s.id] = 1; });
+      var nUnique = Object.keys(uniqueStudents).length;
+      /* ---- v27: مؤشرات من نفس بيانات اللوحة، مقصورة على نطاق المستخدم ---- */
+      var scopeGrades = myGrades(), scopeSet = {};
+      scopeGrades.forEach(function (g) { scopeSet[g] = 1; });
+      var examRes = res.filter(function (x) { return (x.type === "اختبار" || !x.type) && scopeSet[x.grade]; });
+      var testedIds = {}; examRes.forEach(function (x) { testedIds[x.id] = 1; });
+      var nTested = Object.keys(testedIds).length;
+      var partPct = nUnique ? Math.round(nTested / nUnique * 100) : 0;
+      var avgPct = examRes.length ? Math.round(examRes.reduce(function (a, x) { return a + (+x.pct || 0); }, 0) / examRes.length) : 0;
+      var openGrades = scopeGrades.filter(function (g) { return cfg[g] && cfg[g].open; }).length;
+      var pinPct = nUnique ? Math.round((nUnique - noPin) / nUnique * 100) : 0;
+      var lvAll = { "متقدم": 0, "متمكن": 0, "بحاجة إلى دعم": 0 };
+      examRes.forEach(function (x) { lvAll[U.levelOf(+x.pct || 0).t]++; });
+      var secRows = mySections().map(function (sec) {
+        var gs = U.SECTION_GRADES[sec].filter(function (g) { return scopeSet[g]; });
+        var regs = st.filter(function (s) { return gs.indexOf(s.grade) >= 0; });
+        var uq = {}; regs.forEach(function (s) { uq[s.id] = 1; });
+        var sres = examRes.filter(function (x) { return gs.indexOf(x.grade) >= 0; });
+        var tu = {}; sres.forEach(function (x) { tu[x.id] = 1; });
+        var nu = Object.keys(uq).length, nt2 = Object.keys(tu).length;
+        var av = sres.length ? Math.round(sres.reduce(function (a, x) { return a + (+x.pct || 0); }, 0) / sres.length) : null;
+        var op = gs.filter(function (g) { return cfg[g] && cfg[g].open; }).length;
+        return "<tr><td>" + esc(U.SECTIONS[sec]) + "</td><td>" + ar(regs.length) + "</td><td>" + ar(nu) + "</td><td>" +
+          ar(nt2) + (nu ? ' <span class="muted">(' + ar(Math.round(nt2 / nu * 100)) + "٪)</span>" : "") + "</td><td>" +
+          (av === null ? "—" : ar(av) + "٪") + "</td><td>" + ar(op) + " / " + ar(gs.length) + "</td></tr>";
+      }).join("");
+      var subjAgg = {};
+      examRes.forEach(function (x) {
+        var a = subjAgg[x.subject] || (subjAgg[x.subject] = { n: 0, sum: 0, ok: 0, uq: {} });
+        a.n++; a.sum += (+x.pct || 0); if ((+x.pct || 0) >= 65) a.ok++; a.uq[x.id] = 1;
+      });
+      var subjRows = Object.keys(subjAgg).sort().map(function (s) {
+        var a = subjAgg[s];
+        return "<tr><td>" + esc(U.SUBJECTS[s] || s) + "</td><td>" + ar(a.n) + "</td><td>" + ar(Object.keys(a.uq).length) +
+          "</td><td>" + ar(Math.round(a.sum / a.n)) + "٪</td><td>" + ar(Math.round(a.ok / a.n * 100)) + "٪</td></tr>";
+      }).join("");
+      var krItems = keyReviewItems(), krState = krLoad();
+      var krDone = krItems.filter(function (it) { return (krState[it.key] || {}).status === "done"; }).length;
+      var krFix = krItems.filter(function (it) { return (krState[it.key] || {}).status === "fix"; }).length;
+      var alerts = [];
+      lowPart.forEach(function (x) {
+        alerts.push("⚠ " + esc(U.GRADE_SHORT[x.g] || x.g) + ": مشاركة منخفضة في اختبار مفتوح (" + ar(x.nt) + " من " + ar(x.n) + ') — <a href="#/reports">التقارير</a>');
+      });
+      noExamSet.forEach(function (g) {
+        alerts.push("ℹ " + esc(U.GRADE_SHORT[g] || g) + ': لم يُحدَّد اختبار لهذا الصف بعد وفيه طلاب مسجلون — <a href="#/exams">إعداد الاختبارات</a>');
+      });
+      if (krItems.length && krDone < krItems.length)
+        alerts.push("🔑 مراجعة مفاتيح الإجابة: اكتملت " + ar(krDone) + " من " + ar(krItems.length) + " بندًا في نطاقك" +
+          (krFix ? "، و" + ar(krFix) + " تحتاج تصحيحًا" : "") + ' — <a href="#/keys">افتح قائمة المراجعة</a>');
+      var metricsHTML =
+        '<h2 class="section-title">📈 مؤشرات المنصة</h2>' +
+        '<div class="kpis">' +
+        '<div class="kpi"><small>الطلاب المسجلون</small><b>' + ar(nUnique) + "</b><span>" + ar(st.length) + " تسجيلًا</span></div>" +
+        '<div class="kpi"><small>المعلمون</small><b>' + ar(users.filter(function (u) { return u.role === "teacher"; }).length) + "</b></div>" +
+        '<div class="kpi"><small>نتائج مسجلة</small><b>' + ar(res.length) + "</b><span>" + ar(examRes.length) + " محاولات الاختبار</span></div>" +
+        '<div class="kpi"><small>نسبة المشاركة في الاختبارات</small><b>' + ar(partPct) + "٪</b><span>" + ar(nTested) + " أدّوا اختبارًا واحدًا على الأقل</span></div>" +
+        '<div class="kpi"><small>متوسط نتائج الاختبارات</small><b>' + (examRes.length ? ar(avgPct) + "٪" : "—") + "</b><span>" + (examRes.length ? U.levelOf(avgPct).t : "") + "</span></div>" +
+        '<div class="kpi"><small>اختبارات مفتوحة الآن</small><b>' + ar(openGrades) + "</b><span>من " + ar(scopeGrades.length) + " من صفوف نطاقك</span></div>" +
+        '<div class="kpi"><small>تغطية الأرقام السرية</small><b>' + ar(pinPct) + "٪</b><span>" + ar(nUnique - noPin) + " لديهم رقم سري مفعّل</span></div>" +
+        "</div>" +
+        '<div class="panel" style="margin-top:14px"><h2 class="ptitle">🔔 يحتاج انتباهك</h2>' +
+        (alerts.length ? '<ul class="alert-list">' + alerts.map(function (a) { return "<li>" + a + "</li>"; }).join("") + "</ul>"
+                       : '<p class="muted">✔ لا تنبيهات حاليًا في نطاقك.</p>') + "</div>" +
+        (secRows ? '<div class="panel" style="margin-top:14px"><h2 class="ptitle">مؤشرات الأقسام</h2><div class="tbl-wrap"><table class="tbl"><thead><tr><th>القسم</th><th>التسجيلات</th><th>الطلاب المسجلون</th><th>أدّوا الاختبار (المشاركة)</th><th>المتوسط</th><th>اختبارات مفتوحة الآن</th></tr></thead><tbody>' + secRows + "</tbody></table></div></div>" : "") +
+        (subjRows ? '<div class="panel" style="margin-top:14px"><h2 class="ptitle">مؤشرات المواد</h2><div class="tbl-wrap"><table class="tbl"><thead><tr><th>المادة</th><th>المحاولات</th><th>الطلاب</th><th>متوسط النسبة</th><th>متمكن فأعلى</th></tr></thead><tbody>' + subjRows + "</tbody></table></div></div>" : "") +
+        (examRes.length ? '<div class="panel" style="margin-top:14px"><h2 class="ptitle">توزيع نتائج الاختبارات على المستويات</h2><p class="muted small">كل محاولات الاختبار المسجلة في نطاقك</p><div class="stack" role="img" aria-label="توزيع المستويات">' +
+          [["متقدم", "l1"], ["متمكن", "l2"], ["بحاجة إلى دعم", "l3"]].map(function (p) {
+            var n = lvAll[p[0]], w = examRes.length ? n / examRes.length * 100 : 0;
+            return '<span class="seg ' + p[1] + '" style="flex:' + n + '" title="' + p[0] + ": " + ar(n) + " (" + ar(Math.round(w)) + '٪)">' + (w >= 12 ? ar(n) : "") + "</span>";
+          }).join("") + '</div><div class="legend">' +
+          [["متقدم", "l1"], ["متمكن", "l2"], ["بحاجة إلى دعم", "l3"]].map(function (p) {
+            return '<span><i class="sw ' + p[1] + '"></i>' + p[0] + ": <b>" + ar(lvAll[p[0]]) + "</b> · " + ar(Math.round(lvAll[p[0]] / examRes.length * 100)) + "٪</span>";
+          }).join("") + "</div></div>" : "");
       el.innerHTML = '<h1 class="dtitle">' + (isSupervisor() ? "لوحة مشرف القسم" : "لوحة المشرف") + "</h1>" +
         (isSupervisor() ? '<p class="muted">أقسامك: <b>' + esc(sectionText(ME.scope)) + "</b> — تظهر لك بياناتها فقط.</p>" : "") +
         (noPin ? '<div class="notice bad" style="margin:12px 0">⚠ يوجد <b>' + ar(noPin) + '</b> طالبًا بلا رقم سري في نطاقك، والرقم السري إلزامي فلن يستطيعوا الدخول. <a href="#/students">اذهب إلى الطلاب لتوليد أرقامهم السرية</a>.</div>' : "") +
-        '<div class="kpis"><div class="kpi"><small>الطلاب المسجلون</small><b>' + ar(Object.keys(uniqueStudents).length) + '</b></div><div class="kpi"><small>المعلمون</small><b>' + ar(users.filter(function (u) { return u.role === "teacher"; }).length) + '</b></div><div class="kpi"><small>نتائج مسجلة</small><b>' + ar(res.length) + "</b></div></div>" +
+        metricsHTML +
         cards +
         '<div class="panel"><h2 class="ptitle">آخر النتائج</h2>' + (last ? '<div class="tbl-wrap"><table class="tbl"><thead><tr><th>الطالب</th><th>الصف</th><th>المادة</th><th>الدرجة</th><th>المستوى</th><th>التاريخ</th></tr></thead><tbody>' + last + "</tbody></table></div>" : '<p class="muted">لا توجد نتائج بعد.</p>') + "</div>" +
-        '<div class="quick"><a class="btn btn-primary" href="#/students">➕ إضافة طلاب</a><a class="btn btn-light" href="#/teachers">➕ إضافة حساب</a><a class="btn btn-light" href="#/exams">⚙️ فتح أو إغلاق اختبار</a><a class="btn btn-light" href="#/reports">📊 التقارير</a></div>';
+        '<div class="quick"><a class="btn btn-primary" href="#/students">➕ إضافة طلاب</a><a class="btn btn-light" href="#/teachers">➕ إضافة حساب</a><a class="btn btn-light" href="#/exams">⚙️ فتح أو إغلاق اختبار</a><a class="btn btn-light" href="#/reports">📊 التقارير</a><a class="btn btn-light" href="#/keys">🔑 مراجعة المفاتيح</a><a class="btn btn-light" href="showcase.html">🏫 صفحة عرض المنصة</a></div>';
     }).catch(function (e) { el.innerHTML = '<div class="panel form-error">' + esc(e.message) + "</div>"; });
   }
 
@@ -2420,7 +2544,7 @@ if (document.body.classList.contains("admin")) {
         try { im.src = new URL(im.getAttribute("src") || "", location.href).href; } catch (e) { }
       });
       var cssUrl, fontUrl = "https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap";
-      try { cssUrl = new URL("style.css?v=26", location.href).href; } catch (e) { cssUrl = "style.css?v=26"; }
+      try { cssUrl = new URL("style.css?v=27", location.href).href; } catch (e) { cssUrl = "style.css?v=27"; }
       var html = '<!DOCTYPE html><html lang="' + U.lang() + '" dir="' + (U.lang() === "en" ? "ltr" : "rtl") + '"><head><meta charset="utf-8">' +
         '<meta name="viewport" content="width=device-width, initial-scale=1"><title>' + esc(reportFileName()) + '</title>' +
         '<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>' +
@@ -3559,6 +3683,176 @@ if (document.body.classList.contains("admin")) {
     };
   }
 
+
+  /* ---------- مراجعة مفاتيح الإجابة (v27) ----------
+     تتبّع حالة مراجعة المعلمين للمفاتيح التي حُلّت اجتهادًا: Model 2 وModel 3
+     في العالمي، ونماذج كانجارو. لا تُجلب أي مفاتيح هنا ولا تُعرض؛ المراجعة
+     تتم من نسخة المعلم (طباعة الاختبار) أو تحليل الأسئلة، وتُسجَّل الحالة فقط.
+     الحفظ على هذا الجهاز (localStorage) مع تصدير/استيراد JSON للتجميع. */
+  var KR_STATUSES = [["todo", "لم تبدأ"], ["doing", "قيد المراجعة"], ["done", "تمت المراجعة"], ["fix", "تحتاج تصحيحًا"]];
+  var KRF = { group: "", status: "" };
+  function krLoad() { var s = U.load("nafs:keyReview:v1", {}); return (s && typeof s === "object") ? s : {}; }
+  function krSave(s) { U.save("nafs:keyReview:v1", s); }
+  function keyReviewItems() {
+    var seen = {}, items = [];
+    myGrades().forEach(function (g) {
+      var dg = U.dataGrade(g), gm = grade(g);
+      if (!gm) return;
+      gm.models.forEach(function (m) {
+        var group = null;
+        if (m.id === "m2") group = "Model 2 – عالمي";
+        else if (m.id === "m3") group = "Model 3 – عالمي";
+        else if (U.isKangaroo(g)) group = U.isIntl(g) ? "كانجارو عالمي" : "كانجارو أهلي";
+        if (!group) return;
+        m.sections.forEach(function (s) {
+          if (mySubjects(g).indexOf(s.id) < 0) return;
+          var key = dg + ":" + m.id + ":" + s.id;
+          if (seen[key]) return;
+          seen[key] = 1;
+          var label;
+          if (U.isKangaroo(g)) {
+            var base = parseInt(String(dg).replace(/\D/g, ""), 10);
+            label = group + " – صفوف " + base + "–" + (base + 1);
+          } else label = U.GRADES[dg] || dg;
+          items.push({ key: key, group: group, grade: dg, gradeTitle: label,
+            model: m.id, modelTitle: m.title, subject: s.id,
+            subjectTitle: s.title || U.SUBJECTS[s.id] || s.id,
+            questions: (s.questions || []).length });
+        });
+      });
+    });
+    var order = { "Model 2 – عالمي": 0, "Model 3 – عالمي": 1, "كانجارو أهلي": 2, "كانجارو عالمي": 3 };
+    return items.sort(function (a, b) {
+      return (order[a.group] - order[b.group]) || a.grade.localeCompare(b.grade) ||
+        a.model.localeCompare(b.model) || a.subject.localeCompare(b.subject);
+    });
+  }
+  function renderKeyReview() {
+    var el = shell("keys", "");
+    var items = keyReviewItems(), state = krLoad();
+    var groups = [];
+    items.forEach(function (it) { if (groups.indexOf(it.group) < 0) groups.push(it.group); });
+    if (KRF.group && groups.indexOf(KRF.group) < 0) KRF.group = "";
+    var counts = { todo: 0, doing: 0, done: 0, fix: 0 };
+    items.forEach(function (it) {
+      var st = (state[it.key] || {}).status;
+      counts[counts[st] !== undefined ? st : "todo"]++;
+    });
+    var shown = items.filter(function (it) {
+      var st = (state[it.key] || {}).status || "todo";
+      return (!KRF.group || it.group === KRF.group) && (!KRF.status || st === KRF.status);
+    });
+    var pct = items.length ? Math.round(counts.done / items.length * 100) : 0;
+    el.innerHTML = '<h1 class="dtitle">🔑 قائمة مراجعة مفاتيح الإجابة</h1>' +
+      '<p class="muted">تتبّع مراجعة المعلمين لمفاتيح النماذج التي حُلّت اجتهادًا (Model 2 وModel 3 عالمي، وكانجارو) قبل اعتمادها نهائيًا. هذه الصفحة لا تعرض أي مفتاح إجابة؛ المراجعة نفسها تتم من نسخة المعلم في «طباعة الاختبار» أو تحليل الأسئلة في التقارير، وتُسجَّل هنا الحالة فقط.</p>' +
+      '<div class="notice" style="margin:12px 0">💾 تُحفظ الحالات على هذا الجهاز والمتصفح فقط، ولا تُرسل إلى الخادم. صدّر نسخة JSON وشاركها مع المشرف، أو استورد نسخة وصلتك، حتى تتجمع المراجعات في مكان واحد.</div>' +
+      '<p class="muted small">تظهر لك بنود صفوفك وموادك فقط.</p>' +
+      '<div class="kpis">' +
+      '<div class="kpi"><small>اكتملت</small><b>' + ar(counts.done) + " / " + ar(items.length) + "</b><span>" + ar(pct) + "٪ من بنود نطاقك</span></div>" +
+      '<div class="kpi"><small>قيد المراجعة</small><b>' + ar(counts.doing) + "</b></div>" +
+      '<div class="kpi"><small>تحتاج تصحيحًا</small><b>' + ar(counts.fix) + "</b></div>" +
+      '<div class="kpi"><small>لم تبدأ</small><b>' + ar(counts.todo) + "</b></div></div>" +
+      '<div class="bar" style="height:12px;margin:12px 0"><span style="width:' + pct + '%"></span></div>' +
+      '<div class="filters panel">' +
+      '<div class="field"><label>المجموعة</label><select id="krg">' + opt("", "كل المجموعات", KRF.group) +
+        groups.map(function (g) { return opt(g, g, KRF.group); }).join("") + "</select></div>" +
+      '<div class="field"><label>الحالة</label><select id="krs">' + opt("", "كل الحالات", KRF.status) +
+        KR_STATUSES.map(function (p) { return opt(p[0], p[1], KRF.status); }).join("") + "</select></div>" +
+      '<div class="field grow"><label>بحث</label><input id="krq" class="inp" placeholder="بحث في القائمة"></div>' +
+      '<button class="btn btn-light" id="krXlsx">⬇ تصدير القائمة إكسل</button>' +
+      '<button class="btn btn-light" id="krExport">⬇ تصدير نسخة JSON</button>' +
+      '<button class="btn btn-light" id="krImportBtn">⬆ استيراد نسخة JSON</button>' +
+      '<input type="file" id="krImport" accept=".json,application/json" hidden></div>' +
+      (items.length
+        ? '<div class="panel" style="margin-top:14px"><div class="tbl-wrap"><table class="tbl kr-tbl"><thead><tr>' +
+          "<th>المجموعة</th><th>الصف</th><th>النموذج</th><th>المادة</th><th>عدد الأسئلة</th><th>الحالة</th><th>المراجع</th><th>تاريخ المراجعة</th><th>ملحوظات</th></tr></thead><tbody>" +
+          shown.map(function (it) {
+            var r = state[it.key] || {}, st = counts[r.status] !== undefined ? r.status : "todo";
+            return '<tr data-kr="' + esc(it.key) + '" data-search="' + esc((it.group + " " + it.gradeTitle + " " + it.modelTitle + " " + it.subjectTitle + " " + (r.reviewer || "")).toLowerCase()) + '">' +
+              "<td>" + esc(it.group) + "</td><td>" + esc(it.gradeTitle) + "</td><td>" + esc(it.modelTitle) + "</td><td>" + esc(it.subjectTitle) + "</td><td>" + ar(it.questions) + "</td>" +
+              '<td><select class="inp kr-status kr-' + st + '" aria-label="الحالة">' +
+                KR_STATUSES.map(function (p) { return opt(p[0], p[1], st); }).join("") + "</select></td>" +
+              '<td><input class="inp kr-reviewer" value="' + esc(r.reviewer || "") + '" placeholder="اسم المعلم المراجع"></td>' +
+              '<td><input type="date" class="inp kr-date" value="' + esc(r.date || "") + '"></td>' +
+              '<td><input class="inp kr-notes" value="' + esc(r.notes || "") + '" placeholder="ملحوظة قصيرة (اختياري)"></td></tr>';
+          }).join("") + "</tbody></table></div></div>"
+        : '<div class="panel empty-state"><p>لا بنود مراجعة في نطاقك.</p></div>');
+    $("#krg").onchange = function () { KRF.group = this.value; renderKeyReview(); };
+    $("#krs").onchange = function () { KRF.status = this.value; renderKeyReview(); };
+    $("#krq").oninput = function () {
+      var q = this.value.trim().toLowerCase();
+      $all("[data-kr]", el).forEach(function (row) {
+        row.style.display = (!q || row.getAttribute("data-search").indexOf(q) >= 0) ? "" : "none";
+      });
+    };
+    $all("[data-kr]", el).forEach(function (row) {
+      var saveRow = function () {
+        var st2 = krLoad(), key = row.getAttribute("data-kr");
+        var status = $(".kr-status", row).value;
+        var reviewer = $(".kr-reviewer", row).value.trim().slice(0, 80);
+        var date = $(".kr-date", row).value;
+        var notes = $(".kr-notes", row).value.trim().slice(0, 200);
+        if (status !== "todo" && !reviewer) reviewer = ME.name || ME.username || "";
+        if (status === "done" && !date) date = new Date().toISOString().slice(0, 10);
+        st2[key] = { status: status, reviewer: reviewer, date: date, notes: notes,
+          updatedAt: Date.now(), updatedBy: ME.username || "" };
+        krSave(st2);
+        U.toast("تم حفظ حالة المراجعة على هذا الجهاز");
+        renderKeyReview();
+      };
+      $all("select, input", row).forEach(function (inp) { inp.onchange = saveRow; });
+    });
+    $("#krXlsx").onclick = function () {
+      var st3 = krLoad();
+      download("قائمة مراجعة المفاتيح", [["المجموعة", "الصف", "النموذج", "المادة", "عدد الأسئلة", "الحالة", "المراجع", "تاريخ المراجعة", "ملحوظات"]]
+        .concat(items.map(function (it) {
+          var r = st3[it.key] || {};
+          var stt = KR_STATUSES.filter(function (p) { return p[0] === r.status; })[0];
+          return [it.group, it.gradeTitle, it.modelTitle, it.subjectTitle, it.questions,
+            stt ? stt[1] : "لم تبدأ", r.reviewer || "", r.date || "", r.notes || ""];
+        })));
+    };
+    $("#krExport").onclick = function () {
+      var payload = { app: "nafs-key-review", version: 1, exportedAt: new Date().toISOString(), items: krLoad() };
+      var a = document.createElement("a");
+      a.href = URL.createObjectURL(new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" }));
+      a.download = "nafs-key-review.json";
+      a.click();
+      setTimeout(function () { URL.revokeObjectURL(a.href); }, 2000);
+    };
+    $("#krImportBtn").onclick = function () { $("#krImport").click(); };
+    $("#krImport").onchange = function () {
+      var f = this.files && this.files[0];
+      if (!f) return;
+      var reader = new FileReader();
+      reader.onload = function () {
+        try {
+          var data = JSON.parse(String(reader.result || ""));
+          var incoming = (data && data.items && typeof data.items === "object") ? data.items : data;
+          if (!incoming || typeof incoming !== "object") throw new Error("bad");
+          var cur = krLoad(), n = 0;
+          Object.keys(incoming).forEach(function (k) {
+            var r = incoming[k];
+            if (!r || typeof r !== "object") return;
+            if (!KR_STATUSES.some(function (p) { return p[0] === r.status; })) return;
+            if (cur[k] && (+cur[k].updatedAt || 0) > (+r.updatedAt || 0)) return;
+            cur[k] = { status: r.status,
+              reviewer: String(r.reviewer || "").slice(0, 80),
+              date: /^\d{4}-\d{2}-\d{2}$/.test(r.date || "") ? r.date : "",
+              notes: String(r.notes || "").slice(0, 200),
+              updatedAt: +r.updatedAt || Date.now(),
+              updatedBy: String(r.updatedBy || "").slice(0, 40) };
+            n++;
+          });
+          krSave(cur);
+          U.toast("تم استيراد " + ar(n) + " بندًا من النسخة");
+          renderKeyReview();
+        } catch (e) { U.toast("ملف الاستيراد غير صالح", true); }
+      };
+      reader.readAsText(f);
+    };
+  }
+
   /* ---------- روابط الطلاب ---------- */
   function renderLinks() {
     var el = shell("links", "");
@@ -3598,7 +3892,7 @@ if (document.body.classList.contains("admin")) {
     var t = location.hash.replace(/^#\/?/, "") || (isAdmin() ? "home" : "reports");
     var tab = TABS.find(function (x) { return x.id === t; });
     if (!tab || (tab.admin && !isAdmin())) { location.hash = "#/" + (isAdmin() ? "home" : "reports"); return; }
-    ({ home: renderHome, reports: renderReports, students: renderStudents, teachers: renderTeachers, exams: renderExams, bank: renderBank, print: renderPrint, links: renderLinks, account: renderAccount })[t]();
+    ({ home: renderHome, reports: renderReports, students: renderStudents, teachers: renderTeachers, exams: renderExams, bank: renderBank, keys: renderKeyReview, print: renderPrint, links: renderLinks, account: renderAccount })[t]();
     window.scrollTo(0, 0);
   }
   window.addEventListener("hashchange", route);
