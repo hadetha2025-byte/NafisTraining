@@ -4,7 +4,7 @@
 window.NAFS_CONFIG = {
   API_URL: "https://script.google.com/macros/s/AKfycbyy9RtH4mTSctOVALLZrLNgyZ4JtNcLxR8sSVg6-XFHSAYW8hquoTEIQa99pogBmxzDpQ/exec",
   SCHOOL: "مدارس أجيال الحديثة الأهلية",
-  AUTHOR: "السعيد البيلي",
+  AUTHOR: "فاتن للحلول البرمجية",
   AUTHOR_ROLE: "مشرف القدرات والتحصيل الدراسي"
 };
 
@@ -263,8 +263,8 @@ window.NAFS_CONFIG = {
     "مدارس أجيال الحديثة المتطورة": "Modern Generations Advanced Schools",
     "منصة نافس للاختبارات والتدريب": "NAFS Exam & Training Platform",
     "لوحة المعلمين والمشرف": "Teachers & Supervisor Panel",
-    "إعداد: السعيد البيلي": "Prepared by Elsaid Elbeyaly",
-    "إعداد:": "Prepared by:", "السعيد البيلي": "Elsaid Elbeyaly",
+    "فاتن للحلول البرمجية": "Faten Software Solutions",
+    "إعداد:": "Prepared by:", "المهندسة فاتن السعيد البيلي": "Eng. Faten Elsaid Elbeyaly",
     "مشرف القدرات والتحصيل الدراسي": "Supervisor of Qudrat and Academic Achievement",
     "أهلي بنين": "National Boys", "أهلي بنات": "National Girls",
     "عالمي بنين": "International Boys", "عالمي بنات": "International Girls",
@@ -1149,7 +1149,7 @@ if (document.body.getAttribute("data-grade")) {
       ruleTrain: "<li>في النهاية ستظهر نتيجتك ومراجعة كل سؤال مع الإجابة الصحيحة.</li>",
       rulePractice: "<li><b>وضع التدريب مفعَّل:</b> تظهر الإجابة الصحيحة بعد كل اختيار.</li>",
       practiceNote: "نموذج تدريبي من إعداد المدرسة، وليس الاختبار الرسمي.",
-      preparedBy: "إعداد: السعيد البيلي – مشرف القدرات والتحصيل الدراسي",
+      preparedBy: "فاتن للحلول البرمجية · إدارة: المهندسة فاتن السعيد البيلي",
       option: "الخيار ", correctFb: "✔ إجابة صحيحة، أحسنت!", wrongFb: "✘ إجابة غير صحيحة. الإجابة الصحيحة: (",
       question: "السؤال ", hideText: "إخفاء النص", showText: "📖 عرض النص: ",
       flagged: "⚐ معلَّم للمراجعة", flag: "⚐ علّم للمراجعة",
@@ -1164,7 +1164,7 @@ if (document.body.getAttribute("data-grade")) {
       reviewLater: "تُعرض مراجعة الإجابات بعد اعتمادها من المدرسة.",
       tagOk: "✔ صحيحة", tagNo: "✘ خاطئة", tagSkip: "— لم يُجب", noInFilter: "لا توجد أسئلة في هذا التصنيف.",
       retryTraining: "إعادة التدريب", schoolName: "مدارس أجيال الحديثة الأهلية", reportTitle: "تقرير نتيجة اختبار نافس التجريبي",
-      preparedBy2: "إعداد: السعيد البيلي", role: "مشرف القدرات والتحصيل الدراسي", result: "النتيجة",
+      preparedBy2: "فاتن للحلول البرمجية", role: "إدارة: المهندسة فاتن السعيد البيلي", result: "النتيجة",
       pctSign: "٪", studentResult: "نتيجة الطالب/ة", level: "المستوى: ", timeTaken: " · الزمن المستغرق: ",
       modeExam: "اختبار", modePractice: "تدريب", modeTimed: "تدريب بوقت",
       backHome: "🏠 العودة إلى الصفحة الرئيسية", printReport: "🖨 طباعة التقرير", reviewAnswers: "مراجعة الإجابات",
@@ -1217,7 +1217,7 @@ if (document.body.getAttribute("data-grade")) {
       ruleTrain: "<li>At the end you will see your result and a review of every question with the correct answer.</li>",
       rulePractice: "<li><b>Practice mode is on:</b> the correct answer is shown after each choice.</li>",
       practiceNote: "A practice model prepared by the school; this is not the official exam.",
-      preparedBy: "Prepared by: Elsaid Elbeyaly (السعيد البيلي) – Supervisor of Aptitude & Academic Achievement",
+      preparedBy: "Faten Software Solutions · Management: Eng. Faten Elsaid Elbeyaly",
       option: "Option ", correctFb: "✔ Correct answer, well done!", wrongFb: "✘ Incorrect. The correct answer is (",
       question: "Question ", hideText: "Hide the text", showText: "📖 Show the text: ",
       flagged: "⚐ Flagged for review", flag: "⚐ Flag for review",
@@ -1232,7 +1232,7 @@ if (document.body.getAttribute("data-grade")) {
       reviewLater: "Answer review will be shown after it is approved by the school.",
       tagOk: "✔ Correct", tagNo: "✘ Incorrect", tagSkip: "— Not answered", noInFilter: "No questions in this category.",
       retryTraining: "Practice again", schoolName: "Ajyal Alhaditha Schools (مدارس أجيال الحديثة الأهلية)", reportTitle: "NAFS Mock Exam Result Report",
-      preparedBy2: "Prepared by: Elsaid Elbeyaly (السعيد البيلي)", role: "Supervisor of Aptitude & Academic Achievement", result: "Result",
+      preparedBy2: "Faten Software Solutions", role: "Management: Eng. Faten Elsaid Elbeyaly", result: "Result",
       pctSign: "%", studentResult: "Student result", level: "Level: ", timeTaken: " · Time taken: ",
       modeExam: "Exam", modePractice: "Practice", modeTimed: "Timed practice",
       backHome: "🏠 Back to the home page", printReport: "🖨 Print report", reviewAnswers: "Review answers",
@@ -2577,7 +2577,7 @@ if (document.body.classList.contains("admin")) {
       /* عنوان النموذج محفوظ في RF عند رسم التقرير؛ لا تعتمد على متغيرات داخل وعد التحميل */
       node.innerHTML = '<div class="print-head"><img src="emblem.jpg" alt=""><div style="text-align:center"><b>مدارس أجيال الحديثة الأهلية</b><br>' +
         esc(reportFileName()) + '<br><small>' + esc(RF.modelTitle || "") + " · " + ar(new Date().toLocaleDateString("en-GB")) + '</small></div>' +
-        '<div style="text-align:left">إعداد: السعيد البيلي<br><small>مشرف القدرات والتحصيل الدراسي</small></div></div>';
+        '<div style="text-align:left">فاتن للحلول البرمجية<br><small>إدارة: المهندسة فاتن السعيد البيلي</small></div></div>';
       Array.prototype.forEach.call(el.children, function (child) {
         if (child.classList.contains("filters") || child.classList.contains("report-tools") || child.classList.contains("dtitle")) return;
         node.appendChild(child.cloneNode(true));
@@ -3261,7 +3261,7 @@ if (document.body.classList.contains("admin")) {
     var lines = ["السلام عليكم ورحمة الله", (isNew ? "تمت إضافتك في" : "تم تحديث بيانات دخولك إلى") + " منصة نافس – مدارس أجيال الحديثة الأهلية.", "",
       "رابط الدخول: " + U.siteBase() + "admin.html", "اسم المستخدم: " + user.username, "كلمة المرور: " + pass];
     lines.push("صلاحياتك: " + userPermText(user));
-    lines.push("", "يُرجى تغيير كلمة المرور من «حسابي» بعد أول دخول.", "إعداد: السعيد البيلي – مشرف القدرات والتحصيل الدراسي");
+    lines.push("", "يُرجى تغيير كلمة المرور من «حسابي» بعد أول دخول.", "فاتن للحلول البرمجية · إدارة: المهندسة فاتن السعيد البيلي");
     var msg = lines.join("\n");
     return U.lang() === "en" ? U.trAdminText(msg) : msg;
   }
@@ -3627,8 +3627,8 @@ if (document.body.classList.contains("admin")) {
     return '<article class="exam-paper ' + (en ? "digits-lat" : "digits-ar") + '" dir="' + (en ? "ltr" : "rtl") +
       '" lang="' + (en ? "en" : "ar") + '">' + head + body +
       '<footer class="paper-foot">' + (en
-        ? "Prepared by Elsaid Elbeyaly – Supervisor of Qudrat and Academic Achievement"
-        : "إعداد: السعيد البيلي – مشرف القدرات والتحصيل الدراسي") + "</footer></article>";
+        ? "Faten Software Solutions · Management: Eng. Faten Elsaid Elbeyaly"
+        : "فاتن للحلول البرمجية · إدارة: المهندسة فاتن السعيد البيلي") + "</footer></article>";
   }
   function renderPrint() {
     var el = shell("print", "");
@@ -4112,7 +4112,7 @@ if (document.body.classList.contains("admin")) {
     node.innerHTML = '<div class="print-head"><img src="emblem.jpg" alt=""><div style="text-align:center"><b>مدارس أجيال الحديثة الأهلية</b><br>' +
       "خطة تدخل – " + esc(U.GRADES[p.grade] || p.grade) + " · " + esc(U.SUBJECTS[p.subject] || p.subject) +
       '<br><small>' + ar(new Date().toLocaleDateString("en-GB")) + "</small></div>" +
-      '<div style="text-align:left">إعداد: السعيد البيلي<br><small>مشرف القدرات والتحصيل الدراسي</small></div></div>' +
+      '<div style="text-align:left">فاتن للحلول البرمجية<br><small>إدارة: المهندسة فاتن السعيد البيلي</small></div></div>' +
       '<div class="panel"><h2 class="ptitle">المهارة المستهدفة: ' + esc(p.skill) + "</h2>" +
       '<p>القسم: <b>' + esc(U.SECTIONS[p.section] || "") + "</b>" + (p.modelTitle ? " · الاختبار: <b>" + esc(p.modelTitle) + "</b>" : "") +
       (p.cls ? " · الفصل: <b>" + ar(p.cls) + "</b>" : "") + " · إتقان المهارة: <b>" + ar(p.mastery) + "٪</b>" +

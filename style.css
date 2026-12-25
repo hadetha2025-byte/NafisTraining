@@ -798,3 +798,6 @@ main,.hero,.entry-cards,.entry-card{min-width:0}
   .brand-text{text-align:start}
   .crumbs{align-items:flex-start}
 }
+
+/* هوية فاتن للحلول البرمجية */
+.vendor-credit{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.vendor-credit img{width:42px;height:42px;object-fit:contain}.vendor-credit b{color:#e5862f}
