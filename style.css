@@ -747,3 +747,18 @@ body.admin-en .pmatrix th[style]{text-align:left!important}
 .iv-plan details{margin:10px 0}
 .iv-plan summary{cursor:pointer;font-weight:700;color:var(--brown)}
 @media print{.iv-plan{break-inside:auto}}
+
+/* v28.1: منع قصّ البطاقات والنص عند حواف الشاشة في صفحات الصفوف */
+html,body{max-width:100%;overflow-x:hidden}
+main,.hero,.entry-cards,.entry-card{min-width:0}
+.hero{grid-template-columns:minmax(0,1.2fr) minmax(0,1fr)}
+.hero>div{min-width:0;overflow-wrap:break-word}
+.entry-cards{grid-template-columns:repeat(auto-fit,minmax(min(280px,100%),1fr))}
+.entry-card{overflow-wrap:break-word}
+.entry-card p{min-width:0}
+.site-header{flex-wrap:wrap}
+.brand{min-width:0}
+.brand-text{min-width:0}
+.auth-top{min-width:0;max-width:100%}
+@media(max-width:860px){.hero{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:640px){.entry-cards{grid-template-columns:minmax(0,1fr)}.entry-card{padding:20px}}
