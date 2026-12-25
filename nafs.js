@@ -626,6 +626,51 @@ window.NAFS_CONFIG = {
     "اكتملت": "Completed", "من بنود نطاقك": "of items in your scope",
     "بحث في القائمة": "Search the checklist",
     "قائمة مراجعة المفاتيح": "Key review checklist",
+    /* v28: خطة التدخل التلقائية */
+    "خطة التدخل": "Intervention plan", "خطة التدخل التلقائية": "Automatic intervention plan",
+    "🧭 خطة التدخل التلقائية": "🧭 Automatic intervention plan",
+    "تُولَّد من نتائج الاختبار وتحليل الأسئلة والمهارات داخل نطاقك فقط: مهارات ضعيفة، ومجموعات طلاب (يحتاج دعمًا / قيد المتابعة / متمكن / إتقان)، وخطوات علاجية وموعد إعادة قياس. راجع المسودة وعدّلها قبل الحفظ.":
+      "Generated from exam results and item/skill analysis within your scope only: weak skills, student groups (needs support / watch / proficient / mastery), remedial steps and a reassessment date. Review and edit the draft before saving.",
+    "تُحفظ الخطط في جدول المنصة (ورقة «خطط التدخل») وتظهر لكل من له صلاحية على الصف والمادة فقط.":
+      "Plans are saved in the platform spreadsheet (the “Intervention plans” sheet) and are visible only to staff authorised for that grade and subject.",
+    "الخادم لم يُحدَّث بعد بنسخة خطط التدخل، فتُحفظ الخطط على هذا الجهاز والمتصفح فقط الآن. صدّر نسخة JSON للاحتفاظ بها، وبعد لصق السكريبت الجديد ونشره ستُحفظ في الجدول ويمكن رفع الخطط المحلية إليه من هذه الصفحة.":
+      "The server has not been updated with the intervention-plan version yet, so plans are currently saved on this device and browser only. Export a JSON backup to keep them; after the new script is pasted and deployed, plans will be saved in the spreadsheet and local plans can be uploaded to it from this page.",
+    "رفع الخطط المحلية إلى الخادم": "Upload local plans to the server",
+    "خطط محفوظة على هذا الجهاز": "plans saved on this device",
+    "يحتاج دعمًا": "Needs support", "قيد المتابعة": "Watch", "متمكن": "Proficient", "إتقان": "Mastery",
+    "أقل من ٥٠٪": "Below 50%", "٥٠٪ – ٦٤٪": "50% – 64%", "٦٥٪ – ٨٤٪": "65% – 84%", "٨٥٪ فأعلى": "85% and above",
+    "مجموعات الطلاب حسب نتيجة الاختبار": "Student groups by exam result",
+    "المهارات الأضعف": "Weakest skills", "إتقان المهارة": "Skill mastery",
+    "طلاب مستهدفون": "Target students", "لا مهارات ضعيفة (أقل من ٦٥٪) في هذه النتائج": "No weak skills (below 65%) in these results",
+    "أسئلة هذا النموذج بلا وسم مهارة، فستُبنى الخطة على المادة كاملة وأصعب أسئلتها. أضف وسم المهارة في بنك الأسئلة لتظهر خطط لكل مهارة.":
+      "This model's questions have no skill tags, so the plan will be built for the whole subject and its hardest questions. Add skill tags in the question bank to get a plan per skill.",
+    "توليد مسودة الخطة": "Generate draft plan", "مسودة الخطة (قابلة للتعديل قبل الحفظ)": "Draft plan (editable before saving)",
+    "حفظ كل المسودات": "Save all drafts", "حفظ الخطة": "Save plan", "الخطط المحفوظة": "Saved plans",
+    "لا خطط محفوظة في نطاقك بعد": "No saved plans in your scope yet",
+    "المهارة المستهدفة": "Target skill", "النشاط العلاجي المقترح": "Suggested remedial activity",
+    "عدد الحصص": "Sessions", "مدة الحصة (دقيقة)": "Session length (minutes)",
+    "تاريخ إعادة القياس": "Reassessment date", "اختبار إعادة القياس المقترح": "Suggested reassessment test",
+    "المسؤول عن التنفيذ": "Owner", "اسم المعلم المسؤول": "Responsible teacher's name",
+    "حالة التنفيذ": "Status", "جارية": "In progress", "اكتملت": "Completed", "مؤجلة": "Postponed",
+    "ملاحظات المتابعة": "Follow-up notes", "طباعة الخطة": "Print plan",
+    "تصدير الخطط إكسل": "Export plans to Excel", "حذف الخطة": "Delete plan",
+    "تم حفظ خطة التدخل": "Intervention plan saved", "تم حذف الخطة": "Plan deleted",
+    "حذف هذه الخطة نهائيًا؟": "Delete this plan permanently?",
+    "قائمة الطلاب المستهدفين": "Target student list", "نسبة المهارة": "Skill %", "نتيجة الاختبار": "Exam %",
+    "إزالة من القائمة": "Remove from list", "طالبًا مستهدفًا": "target students",
+    "من أدّوا الاختبار": "of those who took the exam",
+    "أُدخلوا في الخطة لأن إتقانهم للمهارة دون الحد المطلوب": "Included because their skill mastery is below the required threshold (65%)",
+    "آخر محاولة لكل طالب": "Latest attempt per student",
+    "اختر صفًا ومادة واختبارًا فيه نتائج أولًا": "Choose a grade, subject and exam with results first",
+    "لا نتائج لهذا الاختيار بعد، فلا يمكن توليد خطة": "No results for this selection yet, so no plan can be generated",
+    "خطة تدخل": "Intervention plan", "تاريخ الإنشاء": "Created", "آخر تحديث": "Last updated",
+    "أنشأها": "Created by", "المادة كاملة": "Whole subject",
+    "أصعب الأسئلة": "Hardest questions", "سؤال": "question",
+    "طلاب بحاجة إلى دعم في نتائج الاختبارات": "students needing support in exam results",
+    "افتح خطة التدخل التلقائية": "Open the automatic intervention plan",
+    "تم استيراد الخطط": "Plans imported", "تم رفع الخطط المحلية إلى الخادم": "Local plans uploaded to the server",
+    "ملف خطط التدخل غير صالح": "The intervention-plan file is not valid",
+    "من نافذة الطباعة اختر الطابعة، أو «حفظ كـ PDF» لحفظ الخطة ملفًا": "In the print dialog choose the printer, or “Save as PDF” to save the plan as a file",
   };
   var ADMIN_I18N_KEYS = Object.keys(ADMIN_I18N).sort(function (a, b) { return b.length - a.length; });
   U.trAdminText = function (s) {
@@ -2282,6 +2327,7 @@ if (document.body.classList.contains("admin")) {
   var TABS = [
     { id: "home", t: "الرئيسية", i: "🏠", admin: true },
     { id: "reports", t: "التقارير", i: "📊" },
+    { id: "intervention", t: "خطة التدخل", i: "🧭" },
     { id: "students", t: "الطلاب", i: "👥" },
     { id: "teachers", t: "المعلمون", i: "🧑‍🏫", admin: true },
     { id: "exams", t: "إعداد الاختبارات", i: "⚙️", admin: true },
@@ -2375,6 +2421,13 @@ if (document.body.classList.contains("admin")) {
       var krDone = krItems.filter(function (it) { return (krState[it.key] || {}).status === "done"; }).length;
       var krFix = krItems.filter(function (it) { return (krState[it.key] || {}).status === "fix"; }).length;
       var alerts = [];
+      /* v28: تنبيه خطة التدخل — طلاب آخر محاولاتهم في نطاقك دون ٦٥٪ */
+      var _lastByStu = {};
+      examRes.forEach(function (x) { _lastByStu[x.grade + ":" + x.subject + ":" + x.id] = x; });
+      var _weakIds = {};
+      Object.keys(_lastByStu).forEach(function (k) { var x = _lastByStu[k]; if ((+x.pct || 0) < 65) _weakIds[x.id] = 1; });
+      var _weakN = Object.keys(_weakIds).length;
+      if (_weakN) alerts.push("🧭 " + ar(_weakN) + ' طالبًا بحاجة إلى دعم في نتائج الاختبارات — <a href="#/intervention">افتح خطة التدخل التلقائية</a>');
       lowPart.forEach(function (x) {
         alerts.push("⚠ " + esc(U.GRADE_SHORT[x.g] || x.g) + ": مشاركة منخفضة في اختبار مفتوح (" + ar(x.nt) + " من " + ar(x.n) + ') — <a href="#/reports">التقارير</a>');
       });
@@ -2414,7 +2467,7 @@ if (document.body.classList.contains("admin")) {
         metricsHTML +
         cards +
         '<div class="panel"><h2 class="ptitle">آخر النتائج</h2>' + (last ? '<div class="tbl-wrap"><table class="tbl"><thead><tr><th>الطالب</th><th>الصف</th><th>المادة</th><th>الدرجة</th><th>المستوى</th><th>التاريخ</th></tr></thead><tbody>' + last + "</tbody></table></div>" : '<p class="muted">لا توجد نتائج بعد.</p>') + "</div>" +
-        '<div class="quick"><a class="btn btn-primary" href="#/students">➕ إضافة طلاب</a><a class="btn btn-light" href="#/teachers">➕ إضافة حساب</a><a class="btn btn-light" href="#/exams">⚙️ فتح أو إغلاق اختبار</a><a class="btn btn-light" href="#/reports">📊 التقارير</a><a class="btn btn-light" href="#/keys">🔑 مراجعة المفاتيح</a><a class="btn btn-light" href="showcase.html">🏫 صفحة عرض المنصة</a></div>';
+        '<div class="quick"><a class="btn btn-primary" href="#/students">➕ إضافة طلاب</a><a class="btn btn-light" href="#/teachers">➕ إضافة حساب</a><a class="btn btn-light" href="#/exams">⚙️ فتح أو إغلاق اختبار</a><a class="btn btn-light" href="#/reports">📊 التقارير</a><a class="btn btn-light" href="#/intervention">🧭 خطة التدخل</a><a class="btn btn-light" href="#/keys">🔑 مراجعة المفاتيح</a><a class="btn btn-light" href="showcase.html">🏫 صفحة عرض المنصة</a></div>';
     }).catch(function (e) { el.innerHTML = '<div class="panel form-error">' + esc(e.message) + "</div>"; });
   }
 
@@ -2544,7 +2597,7 @@ if (document.body.classList.contains("admin")) {
         try { im.src = new URL(im.getAttribute("src") || "", location.href).href; } catch (e) { }
       });
       var cssUrl, fontUrl = "https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap";
-      try { cssUrl = new URL("style.css?v=27", location.href).href; } catch (e) { cssUrl = "style.css?v=27"; }
+      try { cssUrl = new URL("style.css?v=28", location.href).href; } catch (e) { cssUrl = "style.css?v=28"; }
       var html = '<!DOCTYPE html><html lang="' + U.lang() + '" dir="' + (U.lang() === "en" ? "ltr" : "rtl") + '"><head><meta charset="utf-8">' +
         '<meta name="viewport" content="width=device-width, initial-scale=1"><title>' + esc(reportFileName()) + '</title>' +
         '<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>' +
@@ -3774,7 +3827,7 @@ if (document.body.classList.contains("admin")) {
                 KR_STATUSES.map(function (p) { return opt(p[0], p[1], st); }).join("") + "</select></td>" +
               '<td><input class="inp kr-reviewer" value="' + esc(r.reviewer || "") + '" placeholder="اسم المعلم المراجع"></td>' +
               '<td><input type="date" class="inp kr-date" value="' + esc(r.date || "") + '"></td>' +
-              '<td><input class="inp kr-notes" value="' + esc(r.notes || "") + '" placeholder="ملحوظة قصيرة (اختياري)"></td></tr>';
+              '<td><input class="inp kr-notes" value="' + esc(r.notes || "") + '" placeholder="' + (U.lang() === "en" ? "Short note (optional)" : "ملحوظة قصيرة (اختياري)") + '"></td></tr>';
           }).join("") + "</tbody></table></div></div>"
         : '<div class="panel empty-state"><p>لا بنود مراجعة في نطاقك.</p></div>');
     $("#krg").onchange = function () { KRF.group = this.value; renderKeyReview(); };
@@ -3853,6 +3906,466 @@ if (document.body.classList.contains("admin")) {
     };
   }
 
+
+  /* ---------- خطة التدخل التلقائية (v28) ----------
+     تُبنى من نتائج الاختبار وتحليل الأسئلة/المهارات داخل نطاق المستخدم فقط
+     (نفس بيانات التقارير وصلاحياتها). الحفظ في جدول المنصة عبر الخادم
+     (ورقة «خطط التدخل») مع فرض النطاق خادميًا؛ وإن لم يُلصق سكريبت v28 بعد
+     تُحفظ على الجهاز مع تصدير/استيراد JSON وزر رفعها للخادم لاحقًا.
+     المجموعات: يحتاج دعمًا <٥٠٪، قيد المتابعة ٥٠–٦٤٪، متمكن ٦٥–٨٤٪، إتقان ≥٨٥٪.
+     المستهدفون في خطة المهارة: إتقانهم لها <٦٥٪. */
+  var IV_STATUSES = ["لم تبدأ", "جارية", "اكتملت", "مؤجلة"];
+  var IVF = { grade: "", subject: "", model: "", cls: "", year: "" };
+  var IV = { server: null, plans: [], drafts: [], analysis: null, list: [], modelTitle: "" };
+  function ivLocalLoad() { var v = U.load("nafs:interventions:v1", []); return Array.isArray(v) ? v : []; }
+  function ivLocalSave(plans) { U.save("nafs:interventions:v1", plans); }
+  function ivLoadPlans() {
+    return api("listInterventions").then(function (plans) {
+      IV.server = true; return Array.isArray(plans) ? plans : [];
+    }).catch(function (e) {
+      if (/إجراء غير معروف|SESSION/.test(e.message || "") && !/SESSION/.test(e.message || "")) {
+        IV.server = false; return ivLocalLoad();
+      }
+      if (/إجراء غير معروف/.test(e.message || "")) { IV.server = false; return ivLocalLoad(); }
+      throw e;
+    });
+  }
+  function ivSavePlan(plan) {
+    if (IV.server) return api("saveIntervention", { plan: plan }).then(function (saved) { return saved; });
+    var plans = ivLocalLoad(), i = plans.findIndex(function (p) { return p.id === plan.id; });
+    plan.updated = new Date().toISOString().slice(0, 16).replace("T", " ");
+    if (i >= 0) plans[i] = plan; else plans.push(plan);
+    ivLocalSave(plans); return Promise.resolve(plan);
+  }
+  function ivDeletePlan(id) {
+    if (IV.server) return api("deleteIntervention", { id: id });
+    ivLocalSave(ivLocalLoad().filter(function (p) { return p.id !== id; }));
+    return Promise.resolve(true);
+  }
+  function ivGroup(pct) {
+    return pct < 50 ? "يحتاج دعمًا" : pct < 65 ? "قيد المتابعة" : pct < 85 ? "متمكن" : "إتقان";
+  }
+  function ivStrip(h) {
+    return String(h || "").replace(/<[^>]+>/g, " ").replace(/\[\[([^\]\/]+)\/([^\]]+)\]\]/g, "$1/$2").replace(/\s+/g, " ").trim();
+  }
+  /* تحليل مهارات: لكل مهارة إتقان عام وقائمة طلابها المستهدفين، وأصعب الأسئلة */
+  function ivAnalyze(list, keysStr, bankQs) {
+    var skills = {}, qstats = [];
+    function addQ(skill, qi, okByStu) {
+      var n = 0, ok = 0;
+      list.forEach(function (x) {
+        var r = okByStu(x); if (r === null) return;
+        n++; if (r) ok++;
+        if (skill) {
+          var sk = skills[skill] || (skills[skill] = { skill: skill, ok: 0, n: 0, stu: {} });
+          sk.n++; if (r) sk.ok++;
+          var st = sk.stu[x.id] || (sk.stu[x.id] = { id: x.id, name: x.name, cls: x.cls || "", ok: 0, n: 0, pct: x.pct });
+          st.n++; if (r) st.ok++;
+        }
+      });
+      if (n) qstats.push({ i: qi, skill: skill || "", n: n, p: Math.round(ok / n * 100) });
+    }
+    if (IVF.model === "bank" || String(IVF.model).indexOf("bank-") === 0) {
+      var byId = {}; (bankQs || []).forEach(function (q) { byId[q.id] = q; });
+      var seen = {};
+      list.forEach(function (x) {
+        String(x.qids || "").split(",").filter(Boolean).forEach(function (qid, i) {
+          if (seen[qid]) return; seen[qid] = 1;
+          var q = byId[qid]; if (!q) return;
+          addQ(String(q.skill || "").trim(), i, function (y) {
+            var ids = String(y.qids || "").split(",").filter(Boolean), j = ids.indexOf(qid);
+            if (j < 0) return null;
+            var c = (y.answers || "").charAt(j); if (!c) return null;
+            return "ABCDE".indexOf(c) === q.a;
+          });
+        });
+      });
+    } else {
+      var gm = grade(IVF.grade), m = gm && gm.models.find(function (x) { return x.id === IVF.model; });
+      var sec = m && m.sections.find(function (x) { return x.id === IVF.subject; });
+      if (sec && keysStr) sec.questions.forEach(function (q, i) {
+        addQ(String(q.skill || "").trim(), i, function (y) {
+          var c = (y.answers || "").charAt(i); if (!c) return null;
+          return "ABCDE".indexOf(c) === "ABCDE".indexOf(keysStr.charAt(i));
+        });
+      });
+    }
+    var skillList = Object.keys(skills).map(function (k) {
+      var sk = skills[k];
+      var targets = Object.keys(sk.stu).map(function (id) {
+        var t = sk.stu[id]; t.skillPct = t.n ? Math.round(t.ok / t.n * 100) : 0; return t;
+      }).filter(function (t) { return t.skillPct < 65; })
+        .sort(function (a, b) { return a.skillPct - b.skillPct || a.pct - b.pct; });
+      return { skill: sk.skill, ok: sk.ok, n: sk.n, pct: sk.n ? Math.round(sk.ok / sk.n * 100) : 0, targets: targets };
+    }).sort(function (a, b) { return a.pct - b.pct; });
+    return { skills: skillList, hard: qstats.slice().sort(function (a, b) { return a.p - b.p; }).slice(0, 5),
+      hasSkill: skillList.length > 0 };
+  }
+  function ivActivity(subject, skill, hardQs) {
+    var en = U.lang() === "en";
+    var subjName = en ? (U.SUBJECTS_EN[subject] || subject) : (U.SUBJECTS[subject] || subject);
+    var hard = hardQs && hardQs.length ? hardQs.map(function (q) { return q.i + 1; }).join(en ? ", " : "، ") : "";
+    if (en) return [
+      "1) Diagnose: review the hardest questions together (" + (hard ? "questions " + hard : "from the item analysis") + ") and name the common error in “" + skill + "”.",
+      "2) Guided practice: teacher models two " + subjName + " examples on this skill, thinking aloud step by step.",
+      "3) Paired practice: target students solve graded exercises on the skill (easy → medium), teacher circulates and corrects immediately.",
+      "4) Independent check: short exit ticket (5 questions on the skill); students below 65% join the next session's support group.",
+      "5) Homework: one training set on the skill from the platform training page before the reassessment."
+    ].join("\n");
+    return [
+      "١) تشخيص: مراجعة أصعب الأسئلة مع الطلاب (" + (hard ? "الأسئلة " + hard : "من تحليل الأسئلة") + ") وتسمية الخطأ الشائع في «" + skill + "».",
+      "٢) شرح موجّه: يعرض المعلم مثالين في " + subjName + " على المهارة خطوة بخطوة مع التفكير بصوت مرتفع.",
+      "٣) تدريب ثنائي: يحل الطلاب المستهدفون تمارين متدرجة على المهارة (سهل ← متوسط) والمعلم يتنقل ويصحح فورًا.",
+      "٤) تحقق مستقل: بطاقة خروج قصيرة (٥ أسئلة على المهارة)؛ ومن دون ٦٥٪ ينضم لمجموعة دعم الحصة التالية.",
+      "٥) واجب: مجموعة تدريب واحدة على المهارة من صفحة التدريب بالمنصة قبل إعادة القياس."
+    ].join("\n");
+  }
+  function ivReassess(subject, skill) {
+    var en = U.lang() === "en";
+    var base = U.siteBase() + U.gradePage(IVF.grade) + "#/train";
+    if (en) return "Short reassessment (10 questions) on “" + skill + "” — created by the general supervisor from Exam setup (question-bank exam filtered by this skill when available), or the same model section in training: " + base + " — target: at least 65% skill mastery.";
+    return "إعادة قياس قصيرة (١٠ أسئلة) على «" + skill + "» — ينشئها المشرف العام من «إعداد الاختبارات» (اختبار بنك أسئلة مصفّى بهذه المهارة إن توفرت)، أو قسم النموذج نفسه في التدريب: " + base + " — الهدف: إتقان مهارة ٦٥٪ على الأقل.";
+  }
+  function ivMakeDrafts() {
+    var a = IV.analysis, list = IV.list;
+    var weak = a.skills.filter(function (sk) { return sk.pct < 65 && sk.targets.length; });
+    var drafts = [];
+    function dose(pct) {
+      return pct < 40 ? { sessions: 4, minutes: 45, days: 14 }
+        : pct < 55 ? { sessions: 3, minutes: 40, days: 12 } : { sessions: 2, minutes: 35, days: 10 };
+    }
+    function mk(skill, pct, targets) {
+      var d = dose(pct), date = new Date(); date.setDate(date.getDate() + d.days);
+      return { id: "IV" + Date.now().toString(36).toUpperCase() + Math.floor(Math.random() * 10000),
+        created: new Date().toISOString().slice(0, 16).replace("T", " "), updated: "",
+        createdBy: ME.name || ME.username, grade: IVF.grade, subject: IVF.subject,
+        section: U.gradeSection(IVF.grade), model: IVF.model, modelTitle: IV.modelTitle,
+        cls: IVF.cls || "", year: IVF.year || "", skill: skill, mastery: pct,
+        targets: targets.map(function (t) { return { id: t.id, name: t.name, cls: t.cls || "", skillPct: t.skillPct, pct: t.pct }; }),
+        activity: ivActivity(IVF.subject, skill, a.hard), sessions: d.sessions, minutes: d.minutes,
+        reassessDate: date.toISOString().slice(0, 10), reassess: ivReassess(IVF.subject, skill),
+        owner: ME.name || "", status: "لم تبدأ", notes: "" };
+    }
+    if (weak.length) weak.forEach(function (sk) { drafts.push(mk(sk.skill, sk.pct, sk.targets)); });
+    else if (list.length) {
+      var avg = Math.round(list.reduce(function (x, y) { return x + y.pct; }, 0) / list.length);
+      var targets = list.filter(function (x) { return x.pct < 65; })
+        .sort(function (x, y) { return x.pct - y.pct; })
+        .map(function (x) { return { id: x.id, name: x.name, cls: x.cls || "", skillPct: x.pct, pct: x.pct }; });
+      if (targets.length) drafts.push(mk((U.SUBJECTS[IVF.subject] || IVF.subject) + " – المادة كاملة", avg, targets));
+    }
+    return drafts;
+  }
+  function ivPlanCard(p, isDraft) {
+    var targets = (p.targets || []).map(function (t, i) {
+      return "<tr><td>" + ar(i + 1) + "</td><td><b>" + esc(t.name) + '</b><br><small class="muted no-digits" dir="ltr">' + esc(t.id) + "</small></td><td>" +
+        ar(t.cls || "—") + "</td><td>" + ar(t.skillPct) + "٪</td><td>" + ar(t.pct) + "٪</td><td>" + ivGroup(t.skillPct) + "</td>" +
+        (isDraft ? '<td><button type="button" class="btn btn-light btn-xs" data-iv-remove="' + esc(p.id) + ":" + esc(t.id) + '">إزالة من القائمة</button></td>' : "") + "</tr>";
+    }).join("");
+    var f = function (label, inner) { return '<div class="field"><label>' + label + "</label>" + inner + "</div>"; };
+    var inp = function (key, val, type) {
+      return '<input class="inp" type="' + (type || "text") + '" data-iv="' + key + '" value="' + esc(val == null ? "" : val) + '">';
+    };
+    return '<div class="panel iv-plan" data-iv-plan="' + esc(p.id) + '">' +
+      '<h2 class="ptitle">🧭 ' + esc(U.GRADE_SHORT[p.grade] || p.grade) + " · " + esc(U.SUBJECTS[p.subject] || p.subject) +
+      " · " + esc(p.skill) + "</h2>" +
+      '<p class="muted small">' + esc(U.SECTIONS[p.section] || "") + (p.modelTitle ? " · " + esc(p.modelTitle) : "") +
+      (p.cls ? " · الفصل " + ar(p.cls) : "") + " · إتقان المهارة " + ar(p.mastery) + "٪ · " +
+      ar((p.targets || []).length) + " طالبًا مستهدفًا" +
+      (p.created ? " · تاريخ الإنشاء " + ar(p.created) : "") + (p.createdBy ? " · أنشأها " + esc(p.createdBy) : "") + "</p>" +
+      '<details><summary><b>قائمة الطلاب المستهدفين (' + ar((p.targets || []).length) + ")</b></summary>" +
+      '<div class="tbl-wrap"><table class="tbl"><thead><tr><th>#</th><th>الطالب</th><th>الفصل</th><th>نسبة المهارة</th><th>نتيجة الاختبار</th><th>المجموعة</th>' +
+      (isDraft ? "<th></th>" : "") + "</tr></thead><tbody>" + targets + "</tbody></table></div></details>" +
+      f("النشاط العلاجي المقترح", '<textarea class="inp" rows="6" data-iv="activity">' + esc(p.activity || "") + "</textarea>") +
+      '<div class="form-grid">' +
+      f("عدد الحصص", inp("sessions", p.sessions, "number")) +
+      f("مدة الحصة (دقيقة)", inp("minutes", p.minutes, "number")) +
+      f("تاريخ إعادة القياس", inp("reassessDate", p.reassessDate, "date")) +
+      f("المسؤول عن التنفيذ", '<input class="inp" data-iv="owner" placeholder="' + (U.lang() === "en" ? "Responsible teacher's name" : "اسم المعلم المسؤول") + '" value="' + esc(p.owner || "") + '">') +
+      f("حالة التنفيذ", '<select class="inp" data-iv="status">' + IV_STATUSES.map(function (st) { return opt(st, st, p.status || "لم تبدأ"); }).join("") + "</select>") +
+      "</div>" +
+      f("اختبار إعادة القياس المقترح", '<textarea class="inp" rows="3" data-iv="reassess">' + esc(p.reassess || "") + "</textarea>") +
+      f("ملاحظات المتابعة", '<textarea class="inp" rows="2" data-iv="notes" placeholder="' + (U.lang() === "en" ? "Short note (optional)" : "ملحوظة قصيرة (اختياري)") + '">' + esc(p.notes || "") + "</textarea>") +
+      '<div class="quick"><button type="button" class="btn btn-primary" data-iv-save="' + esc(p.id) + '">حفظ الخطة</button>' +
+      '<button type="button" class="btn btn-light" data-iv-print="' + esc(p.id) + '">🖨 طباعة الخطة</button>' +
+      (isDraft ? "" : '<button type="button" class="btn btn-light" data-iv-delete="' + esc(p.id) + '">حذف الخطة</button>') +
+      "</div></div>";
+  }
+  function ivReadCard(id) {
+    var card = document.querySelector('[data-iv-plan="' + id + '"]');
+    var src = IV.drafts.find(function (p) { return p.id === id; }) ||
+      IV.plans.find(function (p) { return p.id === id; });
+    if (!card || !src) return null;
+    var p = JSON.parse(JSON.stringify(src));
+    card.querySelectorAll("[data-iv]").forEach(function (el) { p[el.dataset.iv] = el.value; });
+    p.sessions = parseInt(U.latin(p.sessions), 10) || 0;
+    p.minutes = parseInt(U.latin(p.minutes), 10) || 0;
+    return p;
+  }
+  function ivPrint(p) {
+    var en = U.lang() === "en";
+    var rows = (p.targets || []).map(function (t, i) {
+      return "<tr><td>" + ar(i + 1) + "</td><td>" + esc(t.name) + "</td><td>" + ar(t.cls || "—") +
+        "</td><td>" + ar(t.skillPct) + "٪</td><td>" + ar(t.pct) + "٪</td><td>" + ivGroup(t.skillPct) + "</td></tr>";
+    }).join("");
+    var node = document.createElement("div"); node.className = "print-report";
+    node.innerHTML = '<div class="print-head"><img src="emblem.jpg" alt=""><div style="text-align:center"><b>مدارس أجيال الحديثة الأهلية</b><br>' +
+      "خطة تدخل – " + esc(U.GRADES[p.grade] || p.grade) + " · " + esc(U.SUBJECTS[p.subject] || p.subject) +
+      '<br><small>' + ar(new Date().toLocaleDateString("en-GB")) + "</small></div>" +
+      '<div style="text-align:left">إعداد: السعيد البيلي<br><small>مشرف القدرات والتحصيل الدراسي</small></div></div>' +
+      '<div class="panel"><h2 class="ptitle">المهارة المستهدفة: ' + esc(p.skill) + "</h2>" +
+      '<p>القسم: <b>' + esc(U.SECTIONS[p.section] || "") + "</b>" + (p.modelTitle ? " · الاختبار: <b>" + esc(p.modelTitle) + "</b>" : "") +
+      (p.cls ? " · الفصل: <b>" + ar(p.cls) + "</b>" : "") + " · إتقان المهارة: <b>" + ar(p.mastery) + "٪</b>" +
+      " · الطلاب المستهدفون: <b>" + ar((p.targets || []).length) + "</b></p>" +
+      "<p>المسؤول عن التنفيذ: <b>" + esc(p.owner || "—") + "</b> · حالة التنفيذ: <b>" + esc(p.status || "") + "</b>" +
+      " · عدد الحصص: <b>" + ar(p.sessions) + "</b> · مدة الحصة (دقيقة): <b>" + ar(p.minutes) + "</b>" +
+      " · تاريخ إعادة القياس: <b>" + ar(p.reassessDate || "—") + "</b></p>" +
+      '<h3 class="subt">النشاط العلاجي المقترح</h3><p style="white-space:pre-line">' + esc(p.activity || "") + "</p>" +
+      '<h3 class="subt">اختبار إعادة القياس المقترح</h3><p style="white-space:pre-line">' + esc(p.reassess || "") + "</p>" +
+      (p.notes ? '<h3 class="subt">ملاحظات المتابعة</h3><p style="white-space:pre-line">' + esc(p.notes) + "</p>" : "") +
+      '<h3 class="subt">قائمة الطلاب المستهدفين</h3><div class="tbl-wrap"><table class="tbl"><thead><tr><th>#</th><th>الطالب</th><th>الفصل</th><th>نسبة المهارة</th><th>نتيجة الاختبار</th><th>المجموعة</th></tr></thead><tbody>' +
+      rows + "</tbody></table></div></div>";
+    var stale = document.getElementById("printRoot"); if (stale) stale.remove();
+    var root = document.createElement("div"); root.id = "printRoot"; root.appendChild(node);
+    document.body.appendChild(root); document.body.classList.add("printing-report");
+    var oldTitle = document.title;
+    document.title = (en ? "Intervention plan" : "خطة تدخل") + " - " + (U.GRADE_SHORT[p.grade] || p.grade);
+    var cleaned = false;
+    var cleanup = function () {
+      if (cleaned) return; cleaned = true;
+      document.body.classList.remove("printing-report"); document.title = oldTitle;
+      if (root.parentNode) root.remove();
+      window.removeEventListener("afterprint", cleanup);
+    };
+    window.addEventListener("afterprint", cleanup);
+    setTimeout(function () { try { window.print(); } catch (e) { } setTimeout(cleanup, 30000); }, 250);
+  }
+  function renderIntervention() {
+    var el = loading("intervention");
+    Promise.all([getStudents(), getResults(), ivLoadPlans()]).then(function (r) {
+      var st = r[0], res = r[1].filter(function (x) { return x.type === "اختبار" || !x.type; });
+      IV.plans = r[2];
+      var gs = myGrades();
+      if (!gs.length) { el.innerHTML = '<div class="panel">لم تُحدَّد لك صفوف أو مواد بعد. تواصل مع مشرف المنصة.</div>'; return; }
+      if (!IVF.grade) {
+        /* أول فتح: أحدث صف ومادة فيهما نتائج داخل النطاق، حتى لا تفتح على صف فارغ */
+        for (var _i = res.length - 1; _i >= 0; _i--) {
+          if (gs.indexOf(res[_i].grade) >= 0 && mySubjects(res[_i].grade).indexOf(res[_i].subject) >= 0) {
+            IVF.grade = res[_i].grade; IVF.subject = res[_i].subject; IVF.model = res[_i].model; break;
+          }
+        }
+      }
+      if (gs.indexOf(IVF.grade) < 0) IVF.grade = gs[0];
+      var subs = mySubjects(IVF.grade);
+      if (subs.indexOf(IVF.subject) < 0) IVF.subject = subs[0];
+      var years = {}; res.forEach(function (x) { if (x.year) years[x.year] = 1; });
+      var yearList = Object.keys(years).sort().reverse();
+      if (!IVF.year && yearList.length) IVF.year = yearList[0];
+      var base = res.filter(function (x) {
+        return x.grade === IVF.grade && x.subject === IVF.subject && (IVF.year === "all" || !IVF.year || x.year === IVF.year);
+      });
+      var models = {}; base.forEach(function (x) { models[x.model] = x.modelTitle || x.model; });
+      var mids = Object.keys(models);
+      if (mids.indexOf(IVF.model) < 0) IVF.model = mids.length ? mids[mids.length - 1] : "";
+      IV.modelTitle = models[IVF.model] || "";
+      var rows = base.filter(function (x) { return x.model === IVF.model; });
+      var classes = {}; st.forEach(function (s) { if (s.grade === IVF.grade && s.cls) classes[s.cls] = 1; });
+      rows.forEach(function (x) { if (x.cls) classes[x.cls] = 1; });
+      var clsList = Object.keys(classes).sort();
+      if (IVF.cls && clsList.indexOf(IVF.cls) < 0) IVF.cls = "";
+      if (IVF.cls) rows = rows.filter(function (x) { return x.cls === IVF.cls; });
+      var byStu = {}; rows.forEach(function (x) { byStu[x.id || x.name] = x; });
+      var list = Object.keys(byStu).map(function (k) { return byStu[k]; });
+      IV.list = list;
+      var groups = { "يحتاج دعمًا": [], "قيد المتابعة": [], "متمكن": [], "إتقان": [] };
+      list.forEach(function (x) { groups[ivGroup(x.pct)].push(x); });
+      var filters = '<div class="filters panel">' +
+        '<div class="field"><label>الصف</label><select id="ivg">' + gradeOptions(gs, IVF.grade) + "</select></div>" +
+        '<div class="field"><label>المادة</label><select id="ivs">' + subs.map(function (s) { return opt(s, U.SUBJECTS[s], IVF.subject); }).join("") + "</select></div>" +
+        '<div class="field"><label>الاختبار</label><select id="ivm">' + (mids.length ? mids.map(function (m) { return opt(m, models[m], IVF.model); }).join("") : opt("", "لا توجد نتائج", "")) + "</select></div>" +
+        '<div class="field"><label>الفصل</label><select id="ivc">' + opt("", "جميع الفصول", IVF.cls) + clsList.map(function (c) { return opt(c, ar(c), IVF.cls); }).join("") + "</select></div>" +
+        '<div class="field"><label>العام الدراسي</label><select id="ivyear">' + yearList.map(function (y) { return opt(y, ar(y), IVF.year); }).join("") + opt("all", "كل الأعوام", IVF.year) + "</select></div>" +
+        '<button class="btn btn-light" id="ivRefresh">⟳ تحديث</button></div>';
+      var localPlans = ivLocalLoad();
+      var localOnly = IV.server ? localPlans.filter(function (p) {
+        return !IV.plans.some(function (q) { return q.id === p.id; });
+      }) : [];
+      var groupHTML = list.length ? '<div class="panel"><h2 class="ptitle">مجموعات الطلاب حسب نتيجة الاختبار</h2>' +
+        '<p class="muted small">آخر محاولة لكل طالب · ' + ar(list.length) + " من أدّوا الاختبار</p>" +
+        '<div class="kpis">' + [["يحتاج دعمًا", "أقل من ٥٠٪"], ["قيد المتابعة", "٥٠٪ – ٦٤٪"], ["متمكن", "٦٥٪ – ٨٤٪"], ["إتقان", "٨٥٪ فأعلى"]].map(function (g) {
+          return '<div class="kpi"><small>' + g[0] + "</small><b>" + ar(groups[g[0]].length) + "</b><span>" + g[1] + "</span></div>";
+        }).join("") + "</div>" +
+        ["يحتاج دعمًا", "قيد المتابعة"].map(function (g) {
+          return groups[g].length ? '<details><summary><b>' + g + " (" + ar(groups[g].length) + ')</b></summary><div class="chips">' +
+            groups[g].slice().sort(function (a, b) { return a.pct - b.pct; }).map(function (x) {
+              return '<span class="pill">' + esc(x.name) + (x.cls ? " · " + ar(x.cls) : "") + " · " + ar(x.pct) + "٪</span>";
+            }).join("") + "</div></details>" : "";
+        }).join("") + "</div>" : "";
+      el.innerHTML = '<h1 class="dtitle">🧭 خطة التدخل التلقائية</h1>' +
+        '<p class="muted">تُولَّد من نتائج الاختبار وتحليل الأسئلة والمهارات داخل نطاقك فقط: مهارات ضعيفة، ومجموعات طلاب (يحتاج دعمًا / قيد المتابعة / متمكن / إتقان)، وخطوات علاجية وموعد إعادة قياس. راجع المسودة وعدّلها قبل الحفظ.</p>' +
+        (IV.server
+          ? '<div class="notice" style="margin:12px 0">💾 تُحفظ الخطط في جدول المنصة (ورقة «خطط التدخل») وتظهر لكل من له صلاحية على الصف والمادة فقط.</div>'
+          : '<div class="notice bad" style="margin:12px 0">⚠ الخادم لم يُحدَّث بعد بنسخة خطط التدخل، فتُحفظ الخطط على هذا الجهاز والمتصفح فقط الآن. صدّر نسخة JSON للاحتفاظ بها، وبعد لصق السكريبت الجديد ونشره ستُحفظ في الجدول ويمكن رفع الخطط المحلية إليه من هذه الصفحة.</div>') +
+        (localOnly.length ? '<div class="notice" style="margin:12px 0">' + ar(localOnly.length) +
+          ' خطط محفوظة على هذا الجهاز <button type="button" class="btn btn-primary btn-sm" id="ivUploadLocal">رفع الخطط المحلية إلى الخادم</button></div>' : "") +
+        filters + groupHTML +
+        '<div id="ivAnalysis"><div class="panel muted">⏳ جارٍ التحميل…</div></div>' +
+        '<div class="quick"><button type="button" class="btn btn-primary" id="ivGenerate">🧭 توليد مسودة الخطة</button>' +
+        '<span class="muted small">من نافذة الطباعة اختر الطابعة، أو «حفظ كـ PDF» لحفظ الخطة ملفًا</span></div>' +
+        '<div id="ivDrafts"></div>' +
+        '<h2 class="section-title">الخطط المحفوظة</h2>' +
+        '<div class="quick"><button type="button" class="btn btn-light" id="ivExportX">⬇ تصدير الخطط إكسل</button>' +
+        '<button type="button" class="btn btn-light" id="ivExportJ">⬇ تصدير نسخة JSON</button>' +
+        '<label class="btn btn-light" style="cursor:pointer">⬆ استيراد نسخة JSON<input type="file" id="ivImport" accept=".json,application/json" hidden></label></div>' +
+        '<div id="ivSaved"></div>';
+      function drawSaved() {
+        var host = $("#ivSaved"); if (!host) return;
+        var mine = IV.plans.filter(function (p) {
+          return gs.indexOf(p.grade) >= 0 && mySubjects(p.grade).indexOf(p.subject) >= 0;
+        }).slice().sort(function (a, b) { return String(b.created || "").localeCompare(String(a.created || "")); });
+        host.innerHTML = mine.length ? mine.map(function (p) { return ivPlanCard(p, false); }).join("")
+          : '<div class="panel"><p class="muted">لا خطط محفوظة في نطاقك بعد</p></div>';
+        bindPlanButtons(host);
+      }
+      function drawDrafts() {
+        var host = $("#ivDrafts"); if (!host) return;
+        host.innerHTML = IV.drafts.length
+          ? '<h2 class="section-title">مسودة الخطة (قابلة للتعديل قبل الحفظ)</h2>' +
+            IV.drafts.map(function (p) { return ivPlanCard(p, true); }).join("") +
+            '<div class="quick"><button type="button" class="btn btn-primary" id="ivSaveAll">حفظ كل المسودات</button></div>'
+          : "";
+        bindPlanButtons(host);
+        var all = $("#ivSaveAll");
+        if (all) all.onclick = function () {
+          busy(all, true);
+          var chain = Promise.resolve();
+          IV.drafts.slice().forEach(function (d) {
+            chain = chain.then(function () { return ivSavePlan(ivReadCard(d.id) || d); });
+          });
+          chain.then(function () {
+            IV.drafts = []; U.toast("تم حفظ خطة التدخل"); renderIntervention();
+          }).catch(function (e) { busy(all, false); fail(e); });
+        };
+      }
+      function bindPlanButtons(host) {
+        $all("[data-iv-save]", host).forEach(function (b) {
+          b.onclick = function () {
+            var p = ivReadCard(b.dataset.ivSave); if (!p) return;
+            busy(b, true);
+            ivSavePlan(p).then(function () {
+              IV.drafts = IV.drafts.filter(function (d) { return d.id !== p.id; });
+              U.toast("تم حفظ خطة التدخل"); renderIntervention();
+            }).catch(function (e) { busy(b, false); fail(e); });
+          };
+        });
+        $all("[data-iv-print]", host).forEach(function (b) {
+          b.onclick = function () { var p = ivReadCard(b.dataset.ivPrint); if (p) ivPrint(p); };
+        });
+        $all("[data-iv-delete]", host).forEach(function (b) {
+          b.onclick = function () {
+            U.modal("حذف الخطة", "حذف هذه الخطة نهائيًا؟", [{ t: "إلغاء" },
+              { t: "حذف", cls: "btn-primary", fn: function () {
+                ivDeletePlan(b.dataset.ivDelete).then(function () {
+                  U.toast("تم حذف الخطة"); renderIntervention();
+                }).catch(fail);
+              } }]);
+          };
+        });
+        $all("[data-iv-remove]", host).forEach(function (b) {
+          b.onclick = function () {
+            var parts = b.dataset.ivRemove.split(":");
+            var d = IV.drafts.find(function (p) { return p.id === parts[0]; });
+            if (d) { d.targets = d.targets.filter(function (t) { return String(t.id) !== parts[1]; }); drawDrafts(); }
+          };
+        });
+      }
+      $("#ivg").onchange = function () { IVF.grade = this.value; IVF.subject = ""; IVF.model = ""; IVF.cls = ""; IV.drafts = []; renderIntervention(); };
+      $("#ivs").onchange = function () { IVF.subject = this.value; IVF.model = ""; IV.drafts = []; renderIntervention(); };
+      $("#ivm").onchange = function () { IVF.model = this.value; IV.drafts = []; renderIntervention(); };
+      $("#ivc").onchange = function () { IVF.cls = this.value; IV.drafts = []; renderIntervention(); };
+      $("#ivyear").onchange = function () { IVF.year = this.value; IVF.model = ""; IV.drafts = []; renderIntervention(); };
+      $("#ivRefresh").onclick = function () { cache.results = null; cache.students = null; renderIntervention(); };
+      var up = $("#ivUploadLocal");
+      if (up) up.onclick = function () {
+        busy(up, true);
+        var chain = Promise.resolve(), done = [];
+        localOnly.forEach(function (p) {
+          chain = chain.then(function () { return ivSavePlan(p).then(function () { done.push(p.id); }); });
+        });
+        chain.then(function () {
+          ivLocalSave(ivLocalLoad().filter(function (p) { return done.indexOf(p.id) < 0; }));
+          U.toast("تم رفع الخطط المحلية إلى الخادم"); renderIntervention();
+        }).catch(function (e) { busy(up, false); fail(e); });
+      };
+      $("#ivExportX").onclick = function () {
+        download("خطط التدخل", [["القسم", "الصف", "المادة", "الاختبار", "الفصل", "المهارة المستهدفة", "إتقان المهارة ٪",
+          "عدد الطلاب المستهدفين", "الطلاب المستهدفون", "النشاط العلاجي المقترح", "عدد الحصص", "مدة الحصة (دقيقة)",
+          "تاريخ إعادة القياس", "اختبار إعادة القياس المقترح", "المسؤول عن التنفيذ", "حالة التنفيذ", "ملاحظات المتابعة", "تاريخ الإنشاء"]]
+          .concat(IV.plans.map(function (p) {
+            return [U.SECTIONS[p.section] || p.section, U.GRADES[p.grade] || p.grade, U.SUBJECTS[p.subject] || p.subject,
+              p.modelTitle || p.model, p.cls || "", p.skill, p.mastery, (p.targets || []).length,
+              (p.targets || []).map(function (t) { return t.name + " (" + t.id + ")"; }).join("؛ "),
+              p.activity, p.sessions, p.minutes, p.reassessDate, p.reassess, p.owner, p.status, p.notes, p.created];
+          })));
+      };
+      $("#ivExportJ").onclick = function () {
+        var a = document.createElement("a");
+        a.href = URL.createObjectURL(new Blob([JSON.stringify({ plans: IV.plans }, null, 2)], { type: "application/json" }));
+        a.download = "nafs-intervention-plans.json"; a.click();
+      };
+      $("#ivImport").onchange = function () {
+        var file = this.files[0]; if (!file) return;
+        file.text().then(function (txt) {
+          var data; try { data = JSON.parse(txt); } catch (e) { U.toast("ملف خطط التدخل غير صالح", true); return; }
+          var plans = Array.isArray(data) ? data : data.plans;
+          if (!Array.isArray(plans)) { U.toast("ملف خطط التدخل غير صالح", true); return; }
+          var chain = Promise.resolve(), ok = 0;
+          plans.forEach(function (p) {
+            if (!p || gs.indexOf(p.grade) < 0 || mySubjects(p.grade).indexOf(p.subject) < 0) return;
+            chain = chain.then(function () { return ivSavePlan(p).then(function () { ok++; }); });
+          });
+          chain.then(function () { U.toast("تم استيراد الخطط: " + ar(ok)); renderIntervention(); }).catch(fail);
+        });
+      };
+      drawSaved(); drawDrafts();
+      var drawAnalysis = function (keysStr, bankQs) {
+        IV.analysis = ivAnalyze(list, keysStr, bankQs);
+        var a = IV.analysis, host = $("#ivAnalysis"); if (!host) return;
+        if (!list.length) {
+          host.innerHTML = '<div class="panel empty-state"><p>لا نتائج لهذا الاختيار بعد، فلا يمكن توليد خطة</p></div>';
+          return;
+        }
+        var weak = a.skills.filter(function (sk) { return sk.pct < 65; });
+        host.innerHTML = '<div class="panel"><h2 class="ptitle">المهارات الأضعف</h2>' +
+          (a.hasSkill
+            ? (weak.length ? '<div class="skills">' + weak.map(function (sk) {
+                return '<div class="skill"><span>' + esc(sk.skill) + ' <small class="muted">· ' + ar(sk.targets.length) +
+                  ' طالبًا مستهدفًا</small></span><div class="hbar ' + U.levelOf(sk.pct).cls + '"><span style="width:' + sk.pct +
+                  '%"></span><b>' + ar(sk.pct) + "٪</b></div></div>";
+              }).join("") + "</div>"
+              : '<p class="muted">✔ لا مهارات ضعيفة (أقل من ٦٥٪) في هذه النتائج</p>') +
+              '<p class="muted small">أُدخلوا في الخطة لأن إتقانهم للمهارة دون الحد المطلوب</p>'
+            : '<p class="muted">أسئلة هذا النموذج بلا وسم مهارة، فستُبنى الخطة على المادة كاملة وأصعب أسئلتها. أضف وسم المهارة في بنك الأسئلة لتظهر خطط لكل مهارة.</p>') +
+          (a.hard.length ? '<h3 class="subt">أصعب الأسئلة</h3><p class="muted">' + a.hard.map(function (q) {
+            return "سؤال " + ar(q.i + 1) + " (" + ar(q.p) + "٪" + (q.skill ? " · " + esc(q.skill) : "") + ")";
+          }).join(" · ") + "</p>" : "") + "</div>";
+      };
+      if (!IVF.model) drawAnalysis(null, null);
+      else if (IVF.model === "bank" || String(IVF.model).indexOf("bank-") === 0)
+        api("listBank").then(function (bank) { drawAnalysis(null, bank); }, function () { drawAnalysis(null, []); });
+      else getKeys(IVF.grade, IVF.model, IVF.subject).then(drawAnalysis, function () { drawAnalysis(null); });
+      $("#ivGenerate").onclick = function () {
+        if (!list.length) { U.toast("اختر صفًا ومادة واختبارًا فيه نتائج أولًا", true); return; }
+        if (!IV.analysis) { U.toast("جارٍ التحميل…", true); return; }
+        IV.drafts = ivMakeDrafts();
+        if (!IV.drafts.length) U.toast("لا مهارات ضعيفة (أقل من ٦٥٪) في هذه النتائج");
+        drawDrafts();
+        var host = $("#ivDrafts");
+        if (host && IV.drafts.length) host.scrollIntoView({ behavior: "smooth" });
+      };
+    }).catch(function (e) { el.innerHTML = '<div class="panel form-error">' + esc(e.message) + "</div>"; });
+  }
+
   /* ---------- روابط الطلاب ---------- */
   function renderLinks() {
     var el = shell("links", "");
@@ -3892,7 +4405,7 @@ if (document.body.classList.contains("admin")) {
     var t = location.hash.replace(/^#\/?/, "") || (isAdmin() ? "home" : "reports");
     var tab = TABS.find(function (x) { return x.id === t; });
     if (!tab || (tab.admin && !isAdmin())) { location.hash = "#/" + (isAdmin() ? "home" : "reports"); return; }
-    ({ home: renderHome, reports: renderReports, students: renderStudents, teachers: renderTeachers, exams: renderExams, bank: renderBank, keys: renderKeyReview, print: renderPrint, links: renderLinks, account: renderAccount })[t]();
+    ({ home: renderHome, reports: renderReports, intervention: renderIntervention, students: renderStudents, teachers: renderTeachers, exams: renderExams, bank: renderBank, keys: renderKeyReview, print: renderPrint, links: renderLinks, account: renderAccount })[t]();
     window.scrollTo(0, 0);
   }
   window.addEventListener("hashchange", route);

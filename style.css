@@ -740,3 +740,10 @@ body.admin-en .pmatrix th[style]{text-align:left!important}
 .show-card p[dir="ltr"]{color:var(--muted);font-size:.93rem;text-align:left}
 .show-steps{line-height:2.05;padding-inline-start:22px;margin:8px 0}
 @media print{.show-stats,.show-grid{break-inside:avoid}}
+
+/* v28: خطة التدخل التلقائية */
+.iv-plan .field{margin:10px 0}
+.iv-plan textarea.inp{width:100%;line-height:1.8;resize:vertical}
+.iv-plan details{margin:10px 0}
+.iv-plan summary{cursor:pointer;font-weight:700;color:var(--brown)}
+@media print{.iv-plan{break-inside:auto}}
