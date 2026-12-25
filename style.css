@@ -762,3 +762,39 @@ main,.hero,.entry-cards,.entry-card{min-width:0}
 .auth-top{min-width:0;max-width:100%}
 @media(max-width:860px){.hero{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:640px){.entry-cards{grid-template-columns:minmax(0,1fr)}.entry-card{padding:20px}}
+
+/* v28.2: شريط الأقسام والترويسة وزر الأرقام دون قصّ في العربية والإنجليزية */
+.section-switch{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));align-items:stretch;width:100%;max-width:100%}
+.section-switch a{min-width:0;max-width:none;overflow-wrap:break-word;line-height:1.45;padding:10px 6px;font-size:clamp(.88rem,1.35vw,1.05rem)}
+.section-switch a small{overflow-wrap:break-word;line-height:1.35}
+.site-header{display:grid;grid-template-columns:minmax(250px,1fr) auto minmax(190px,auto);align-items:center;width:100%;max-width:100%}
+.site-header>.brand,.site-header>.auth-top,.site-header>.header-credit{min-width:0;max-width:100%}
+.site-header>.brand{overflow-wrap:break-word}
+.site-header>.auth-top{justify-content:center}
+.site-header>.header-credit{text-align:end;overflow-wrap:break-word}
+.auth-who{max-width:100%;min-width:0;flex-wrap:wrap;justify-content:center;text-align:center}
+.auth-who b,.auth-who small{overflow-wrap:anywhere}
+.crumbs{display:flex;align-items:center;gap:8px;flex-wrap:wrap;width:100%;min-width:0}
+.crumbs .digits-toggle{float:none;flex:0 0 auto;margin-inline-start:auto}
+@media(max-width:1150px){
+  .site-header{grid-template-columns:minmax(0,1fr) minmax(180px,auto)}
+  .site-header>.brand{grid-column:1;grid-row:1}
+  .site-header>.header-credit{grid-column:2;grid-row:1}
+  .site-header>.auth-top{grid-column:1/-1;grid-row:2;width:100%}
+}
+@media(max-width:900px){
+  .section-switch{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .section-switch a{padding:9px 5px}
+}
+@media(max-width:640px){
+  .section-switch{grid-template-columns:repeat(2,minmax(0,1fr));padding:6px}
+  .section-switch a{font-size:.88rem;padding:8px 4px}
+  .section-switch a:last-child{grid-column:1/-1}
+  .site-header{grid-template-columns:minmax(0,1fr);justify-items:center;text-align:center;padding:10px 12px}
+  .site-header>.brand,.site-header>.header-credit,.site-header>.auth-top{grid-column:1;width:100%;justify-content:center}
+  .site-header>.brand{grid-row:1}
+  .site-header>.auth-top{grid-row:2}
+  .site-header>.header-credit{display:block;grid-row:3;text-align:center}
+  .brand-text{text-align:start}
+  .crumbs{align-items:flex-start}
+}
