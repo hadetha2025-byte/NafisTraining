@@ -58,7 +58,7 @@
     return '<div class="school-tools"><div class="school-tabs">' + tabs + '</div>' +
       '<input id="schoolQ" type="search" placeholder="ابحث في الدروس والواجبات…" value="' + esc(state.q) + '">' +
       '<select id="schoolSubject">' + subjects + '</select>' +
-      (state.role === "staff" ? '<button class="btn btn-primary" id="newItem">➕ نشر محتوى</button>' : "") + '</div>';
+      (state.role === "staff" ? '<button class="btn btn-primary" id="newItem">➕ نشر محتوى</button><button class="btn btn-light" id="seedLessons">📚 إضافة دروس بداية</button>' : "") + '</div>';
   }
   function itemCard(x) {
     var sub = state.role === "student" && x.type === "assignment" ? submissionFor(x.id) : null;
@@ -110,6 +110,15 @@
     if (sub) sub.onchange = function () { state.subject = sub.value; render(); };
     var nw = document.getElementById("newItem");
     if (nw) nw.onclick = function () { itemForm(null); };
+    var seed = document.getElementById("seedLessons");
+    if (seed) seed.onclick = function () {
+      if (!confirm("إضافة دروس بداية للصفوف والمواد داخل نطاقك؟ لن تتكرر الدروس الموجودة.")) return;
+      seed.disabled = true; seed.textContent = "جارٍ إضافة الدروس…";
+      api("seedLearningLessons", {}).then(function (r) {
+        U.toast("أُضيف " + r.created + " درسًا، وتخطينا " + r.skipped + " موجودًا");
+        return load();
+      }).catch(function (e) { seed.disabled = false; alert(e.message); });
+    };
     Array.prototype.forEach.call(app.querySelectorAll("[data-edit]"), function (b) {
       b.onclick = function () { itemForm(state.items.filter(function (x) { return x.id === b.dataset.edit; })[0]); };
     });
