@@ -176,6 +176,15 @@
       state.grades = d.grades || []; state.subjects = d.subjects || {};
       render();
     }).catch(function (e) {
+      if (String(e.message || "").indexOf("SESSION_EXPIRED") >= 0 || String(e.message || "").indexOf("انتهت جلستك") >= 0) {
+        U.clearAuthLocal();
+        app.innerHTML = '<section class="school-hero"><div><h1>🏫 منصة أجيال التعليمية</h1><p>انتهت جلستك السابقة. سجّل دخولك مرة أخرى بحسابك الحالي.</p></div></section><div id="schoolLogin"></div>';
+        U.unifiedLoginForm(document.getElementById("schoolLogin"), {
+          onStaff: function () { location.reload(); },
+          onStudent: function () { location.reload(); }
+        });
+        return;
+      }
       app.innerHTML = '<div class="school-panel"><h2>تعذر فتح المنصة التعليمية</h2><div class="school-error">' + esc(e.message) + '</div>' +
         '<p>إن كانت هذه أول مرة، يحتاج المشرف لصق سكريبت v29 في Apps Script ونشر نسخة جديدة من نفس النشر، ثم تحديث الصفحة.</p>' +
         '<button class="btn btn-primary" onclick="location.reload()">إعادة المحاولة</button></div>';
