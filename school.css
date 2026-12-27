@@ -1,0 +1,25 @@
+.school-page main{max-width:1180px;margin:0 auto;padding:18px 14px 42px}
+.school-hero{background:linear-gradient(135deg,#4b2a17,#7a3d16 58%,#e5862f);color:#fff;border-radius:24px;padding:26px;box-shadow:0 16px 38px rgba(75,42,23,.2);display:flex;justify-content:space-between;gap:20px;align-items:center}
+.school-hero h1{margin:0 0 8px;font-size:clamp(1.7rem,4vw,2.6rem)}
+.school-hero p{margin:0;line-height:1.9;max-width:760px}
+.school-hero .who{background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.35);border-radius:16px;padding:14px 16px;min-width:210px}
+.school-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:16px 0}
+.school-stat{background:#fff;border:1px solid #ead9c2;border-radius:16px;padding:16px;text-align:center;box-shadow:0 6px 18px rgba(75,42,23,.06)}
+.school-stat b{display:block;font-size:1.7rem;color:#7a3d16}.school-stat span{color:#6b5544}
+.school-tools{display:flex;flex-wrap:wrap;gap:10px;align-items:center;background:#fff;border:1px solid #ead9c2;border-radius:16px;padding:12px;margin:14px 0}
+.school-tools input,.school-tools select,.school-form input,.school-form select,.school-form textarea{font:inherit;border:1px solid #d8c3aa;border-radius:10px;padding:10px 12px;background:#fff;min-width:0}
+.school-tools input{flex:1 1 220px}
+.school-tabs{display:flex;gap:8px;flex-wrap:wrap}.school-tab{border:1px solid #d8c3aa;background:#fff;border-radius:999px;padding:9px 15px;font:inherit;font-weight:700;cursor:pointer}.school-tab.on{background:#4b2a17;color:#fff;border-color:#4b2a17}
+.school-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:14px}
+.school-card{background:#fff;border:1px solid #ead9c2;border-radius:18px;padding:18px;box-shadow:0 8px 22px rgba(75,42,23,.07);display:flex;flex-direction:column;gap:10px}
+.school-card h3{margin:0;color:#4b2a17}.school-card p{margin:0;line-height:1.85;white-space:pre-wrap}
+.school-meta{display:flex;flex-wrap:wrap;gap:6px}.school-chip{background:#f7ead9;color:#6b3a16;border-radius:999px;padding:4px 10px;font-size:.86rem;font-weight:700}
+.school-chip.due{background:#fff0d6}.school-chip.done{background:#e5f4e8;color:#22612f}.school-chip.late{background:#fde8e8;color:#8a1f1f}
+.school-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:auto}
+.school-panel{background:#fff;border:1px solid #ead9c2;border-radius:18px;padding:20px;margin:16px 0;box-shadow:0 8px 22px rgba(75,42,23,.06)}
+.school-form{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}.school-form label{display:flex;flex-direction:column;gap:6px;font-weight:700;color:#4b2a17}.school-form .full{grid-column:1/-1}
+.school-empty{background:#fff;border:1px dashed #d8c3aa;border-radius:18px;padding:34px;text-align:center;color:#6b5544}
+.school-error{background:#fde8e8;color:#8a1f1f;border-radius:12px;padding:12px;margin:12px 0}
+.submission{border-top:1px solid #ead9c2;padding:14px 0}.submission:first-child{border-top:0}
+.grade-form{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}.grade-form input{flex:1 1 180px}
+@media(max-width:760px){.school-hero{flex-direction:column;align-items:stretch}.school-stats{grid-template-columns:repeat(2,1fr)}.school-form{grid-template-columns:1fr}.school-grid{grid-template-columns:1fr}}
