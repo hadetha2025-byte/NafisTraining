@@ -23,3 +23,8 @@
 .submission{border-top:1px solid #ead9c2;padding:14px 0}.submission:first-child{border-top:0}
 .grade-form{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}.grade-form input{flex:1 1 180px}
 @media(max-width:760px){.school-hero{flex-direction:column;align-items:stretch}.school-stats{grid-template-columns:repeat(2,1fr)}.school-form{grid-template-columns:1fr}.school-grid{grid-template-columns:1fr}}
+
+.announcement-board{background:linear-gradient(135deg,#fff8ec,#fff);border:2px solid #f0c13a;border-radius:20px;padding:18px;margin:16px 0;box-shadow:0 10px 26px rgba(75,42,23,.08)}
+.board-head{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}.board-head h2{margin:0;color:#4b2a17}
+.board-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px;margin-top:14px}
+.board-item{background:#fff;border:1px solid #ead9c2;border-right:5px solid #e5862f;border-radius:14px;padding:14px}.board-item h3{margin:0 0 8px;color:#4b2a17}.board-item p{line-height:1.8;white-space:pre-wrap}.board-empty{color:#6b5544}

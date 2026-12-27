@@ -42,6 +42,20 @@
       '<p>دروسك وواجباتك وإعلانات مدرستك ومواعيدك في مكان واحد، وبجانبها نافس وكانجارو بنفس حسابك.</p></div>' +
       '<div class="who">' + who + '</div></section>';
   }
+  function announcementBoard() {
+    var anns = state.items.filter(function (x) { return x.type === "announcement"; })
+      .sort(function (a, b) { return String(b.createdAt || "").localeCompare(String(a.createdAt || "")); }).slice(0, 5);
+    return '<section class="announcement-board"><div class="board-head"><h2>📣 لوحة الإعلانات</h2>' +
+      (state.role === "staff" ? '<button class="btn btn-primary" id="newAnnouncement">➕ إضافة إعلان</button>' : "") + '</div>' +
+      (anns.length ? '<div class="board-list">' + anns.map(function (x) {
+        return '<article class="board-item"><h3>' + esc(x.title) + '</h3>' +
+          (x.body ? '<p>' + esc(x.body) + '</p>' : "") +
+          '<small>' + esc(U.GRADE_SHORT[x.grade] || U.GRADES[x.grade] || x.grade) +
+          (x.cls ? ' · فصل ' + esc(x.cls) : ' · كل الفصول') + ' · ' + esc(fmtDate(x.createdAt)) + '</small>' +
+          (x.url ? '<p><a href="' + esc(x.url) + '" target="_blank" rel="noopener">فتح رابط الإعلان</a></p>' : "") + '</article>';
+      }).join("") + '</div>' : '<p class="board-empty">لا توجد إعلانات بعد.' +
+        (state.role === "staff" ? ' اضغط «إضافة إعلان» لنشر أول إعلان.' : "") + '</p>') + '</section>';
+  }
   function stats() {
     var c = { lesson: 0, assignment: 0, announcement: 0, schedule: 0 };
     state.items.forEach(function (x) { if (c[x.type] != null) c[x.type]++; });
@@ -94,7 +108,7 @@
   }
   function render() {
     var items = visibleItems();
-    app.innerHTML = hero() + stats() + tools() +
+    app.innerHTML = hero() + announcementBoard() + stats() + tools() +
       (items.length ? '<div class="school-grid">' + items.map(itemCard).join("") + '</div>'
         : '<div class="school-empty"><h2>لا يوجد محتوى هنا بعد</h2><p>' +
           (state.role === "staff" ? "اضغط «نشر محتوى» لإضافة أول درس أو واجب أو إعلان أو موعد." : "عندما ينشر معلمك درسًا أو واجبًا سيظهر هنا.") + '</p></div>');
@@ -110,6 +124,11 @@
     if (sub) sub.onchange = function () { state.subject = sub.value; render(); };
     var nw = document.getElementById("newItem");
     if (nw) nw.onclick = function () { itemForm(null); };
+    var na = document.getElementById("newAnnouncement");
+    if (na) na.onclick = function () {
+      itemForm({ type: "announcement", subject: "general", grade: state.grades[0] || "", cls: "",
+        title: "", body: "", url: "", dueAt: "", eventAt: "" });
+    };
     var seed = document.getElementById("seedLessons");
     if (seed) seed.onclick = function () {
       if (!confirm("إضافة دروس بداية للصفوف والمواد داخل نطاقك؟ لن تتكرر الدروس الموجودة.")) return;
