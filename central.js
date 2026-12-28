@@ -70,30 +70,33 @@
     var m = String(a.student.student.grade || "").match(/(\d{1,2})f?$/);
     return m ? +m[1] : 0;
   }
-  /* إسناد المعلم المركزي: أزواج قسم:صف:مادة. مصدره صلاحيات نافس الحالية
-     (g6:math = عربي بنين سادس رياضيات، g6f:reading = عربي بنات سادس لغتي،
-     ig6:reading = عالمي بنين سادس إنجليزي) مضافًا إليها إسناد الاختبارات
-     المركزية الصريح centralPerms من لوحة الحسابات (كل الصفوف ١–٩ والمواد
-     الأربع والأقسام الأربعة). لا إسناد = لا دخول مركزي للمعلم. */
+  /* إسناد المعلم المركزي: قسم:صف:مادة[:فصل]، وغياب الفصل = كل فصول الصف.
+     مصدره صلاحيات نافس الحالية (كل الفصول) وإسناد المركزية الصريح
+     centralPerms من لوحة الحسابات؛ والصريح لقسم وصف ومادة يحكم وحده ذلك
+     الثلاثي حتى يُقيَّد المعلم بفصوله. لا إسناد = لا دخول مركزي للمعلم. */
   function teacherAssignments(u) {
     var out = [], seen = {};
-    function add(sec, grade, subject) {
+    function add(sec, grade, subject, cls) {
       if (!SECTIONS[sec] || !(grade >= 1 && grade <= 9) || !SUBJECTS[subject]) return;
-      var k = sec + ":" + grade + ":" + subject;
-      if (!seen[k]) { seen[k] = 1; out.push({ section: sec, grade: grade, subject: subject }); }
+      cls = String(cls || "*").trim() || "*";
+      var k = sec + ":" + grade + ":" + subject + ":" + cls;
+      if (!seen[k]) { seen[k] = 1; out.push({ section: sec, grade: grade, subject: subject, cls: cls }); }
     }
+    var explicit = (Array.isArray(u.centralPerms) ? u.centralPerms : String(u.centralPerms || "").split(","))
+      .filter(Boolean), explicitTuples = {};
+    explicit.forEach(function (p) { explicitTuples[String(p).split(":").slice(0, 3).join(":")] = 1; });
     String(u.perms || "").split(",").forEach(function (p) {
       var parts = p.split(":"), m = String(parts[0] || "").match(/^(ig|g)(\d{1,2})(f?)$/);
       if (!m) return;
       var sec = (m[1] === "ig" ? "intl-" : "national-") + (m[3] ? "girls" : "boys");
       var sub = parts[1] === "reading" ? (m[1] === "ig" ? "english" : "arabic") : parts[1];
-      add(sec, +m[2], sub);
+      if (explicitTuples[sec + ":" + (+m[2]) + ":" + sub]) return;
+      add(sec, +m[2], sub, "*");
     });
-    (Array.isArray(u.centralPerms) ? u.centralPerms : String(u.centralPerms || "").split(","))
-      .forEach(function (p) {
-        var parts = String(p).split(":");
-        add(parts[0], +parts[1], parts[2]);
-      });
+    explicit.forEach(function (p) {
+      var parts = String(p).split(":");
+      add(parts[0], +parts[1], parts[2], parts[3] || "*");
+    });
     return out;
   }
   /* نطاق الموظف المركزي: المشرف العام كل الأقسام والصفوف والمواد، مشرف القسم
@@ -181,7 +184,7 @@
     if (a.staff && a.staff.user.role === "teacher" && !staffScope().assignments.length) {
       app.innerHTML = hero() + crumbs([]) +
         '<div class="central-empty"><h2>لم يُسند إليك صف ومادة بعد</h2>' +
-        "<p>الاختبارات المركزية للمعلمين والمعلمات بحسب إسناد القسم والصف والمادة. " +
+        "<p>الاختبارات المركزية للمعلمين والمعلمات بحسب إسناد القسم والصف والفصل والمادة. " +
         "اطلب من المشرف إسنادك من لوحة الحسابات ← تعديل الحساب ← إسناد الاختبارات المركزية.</p></div>";
       return;
     }
@@ -413,33 +416,44 @@
       }
       var secMap = {}; secs.forEach(function (sec) { secMap[sec] = SECTIONS[sec]; });
       var subMap = {}; Object.keys(SUBJECTS).forEach(function (k) { subMap[k] = SUBJECTS[k].replace(/^\S+\s/, ""); });
+      var clsSet = {};
+      all.forEach(function (x) { if (x.cls) clsSet[x.cls] = x.cls; });
+      Object.keys(r.classes || {}).forEach(function (sec) {
+        Object.keys(r.classes[sec] || {}).forEach(function (g) {
+          (r.classes[sec][g] || []).forEach(function (c) { clsSet[c] = c; });
+        });
+      });
+      var clsMap = {}; Object.keys(clsSet).sort().forEach(function (c) { clsMap[c] = "فصل " + c; });
       app.innerHTML = hero() + crumbs([{ label: "نتائج الاختبارات المركزية" }]) +
         '<section class="central-panel"><h2>📊 نتائج الاختبارات المركزية</h2>' +
         '<p>تظهر نتائج نطاقك فقط: ' + esc(secs.map(function (sec) { return SECTIONS[sec]; }).join("، ") || "لا قسم مسند") + "</p>" +
         '<div class="central-filters">' +
         '<label>القسم <select id="cfSection">' + opts(secMap, "كل أقسامي") + "</select></label>" +
         '<label>الصف <select id="cfGrade">' + opts(SHORT, "كل الصفوف") + "</select></label>" +
-        '<label>المادة <select id="cfSubject">' + opts(subMap, "كل المواد") + "</select></label></div>" +
+        '<label>المادة <select id="cfSubject">' + opts(subMap, "كل المواد") + "</select></label>" +
+        '<label>الفصل <select id="cfClass">' + opts(clsMap, "كل فصولي") + "</select></label></div>" +
         '<div id="centralResultsBody"></div></section>';
       function draw() {
         var fs = document.getElementById("cfSection").value;
         var fg = document.getElementById("cfGrade").value;
         var fu = document.getElementById("cfSubject").value;
+        var fc = document.getElementById("cfClass").value;
         var rows = all.filter(function (x) {
-          return (!fs || x.section === fs) && (!fg || +x.grade === +fg) && (!fu || x.subject === fu);
+          return (!fs || x.section === fs) && (!fg || +x.grade === +fg) &&
+            (!fu || x.subject === fu) && (!fc || String(x.cls || "") === fc);
         }).map(function (x) {
           return "<tr><td>" + esc(x.date) + "</td><td>" + esc(x.studentName) + "</td><td>" +
             esc(SECTIONS[x.section] || x.section || "—") + "</td><td>" +
-            esc(SHORT[x.grade] || x.grade) + (x.cls ? " · " + esc(x.cls) : "") + "</td><td>" +
+            esc(SHORT[x.grade] || x.grade) + "</td><td>" + esc(x.cls || "—") + "</td><td>" +
             esc((SUBJECTS[x.subject] || x.subject).replace(/^\S+\s/, "")) + "</td><td>" + esc(x.title) +
             "</td><td>" + ar(x.score) + "/" + ar(x.total) + "</td><td>" + ar(x.pct) + "٪</td></tr>";
         }).join("");
         document.getElementById("centralResultsBody").innerHTML = rows
-          ? '<div class="central-table-wrap"><table class="central-table"><thead><tr><th>التاريخ</th><th>الطالب</th><th>القسم</th><th>الصف</th><th>المادة</th><th>الاختبار</th><th>الدرجة</th><th>النسبة</th></tr></thead><tbody>' +
+          ? '<div class="central-table-wrap"><table class="central-table"><thead><tr><th>التاريخ</th><th>الطالب</th><th>القسم</th><th>الصف</th><th>الفصل</th><th>المادة</th><th>الاختبار</th><th>الدرجة</th><th>النسبة</th></tr></thead><tbody>' +
             rows + "</tbody></table></div>"
           : "<p>لا توجد نتائج مسلّمة بعد داخل نطاقك ومرشحاتك. ستظهر هنا نتائج الطلاب فور تسليم أول اختبار مركزي.</p>";
       }
-      ["cfSection", "cfGrade", "cfSubject"].forEach(function (id) {
+      ["cfSection", "cfGrade", "cfSubject", "cfClass"].forEach(function (id) {
         document.getElementById(id).onchange = draw;
       });
       draw();
