@@ -2364,40 +2364,12 @@ if (document.body.classList.contains("admin")) {
   function centralDistPanel() {
     var secs = mySections().filter(function (sec) { return CENTRAL_SECTIONS[sec]; });
     if (!secs.length) return "";
-    return '<div class="panel" style="margin:14px 0"><h3 style="margin:0 0 6px">🏫 فصول الطلاب وتوزيعها</h3>' +
-      '<p class="muted">الفصول مأخوذة من قاعدة بيانات الطلاب نفسها، لا قائمة منفصلة. ' +
-      'لربط طالب بفصله: تبويب «الطلاب» ← حدّد الطلاب ← اكتب الفصل ← «إسناد المحددين لهذا الفصل» ' +
-      '(اسم فصل جديد ينشئه)، أو عدّل طالبًا واحدًا من زر «تعديل». ثم أسند كل معلم لفصوله من تعديل حسابه.</p>' +
-      '<div class="form-grid">' +
-      '<div class="field"><label>القسم</label><select id="cdSec">' +
-        secs.map(function (sec) { return opt(sec, CENTRAL_SECTIONS[sec], secs[0]); }).join("") + "</select></div>" +
-      '<div class="field"><label>الصف</label><select id="cdGrade">' +
-        Object.keys(CENTRAL_GRADES).map(function (g) { return opt(g, CENTRAL_GRADES[g], 6); }).join("") + "</select></div></div>" +
-      '<div id="cdCurrent" style="margin-top:8px"></div></div>';
+    return '<div class="panel" style="margin:14px 0"><h3 style="margin:0 0 6px">🏫 فصول الطلاب</h3>' +
+      '<p class="muted">الفصول من قاعدة بيانات الطلاب نفسها. اربط الطلاب الحاليين بفصولهم من شاشة واحدة بسيطة، ' +
+      'ثم أسند كل معلم لفصوله من تعديل حسابه أسفل.</p>' +
+      '<a class="btn btn-primary" href="#/classes">فتح توزيع الفصول</a></div>';
   }
-  function wireCentralDist(el) {
-    var secEl = $("#cdSec", el), gEl = $("#cdGrade", el);
-    if (!secEl) return;
-    function show() {
-      var d = cache.centralClasses || {};
-      var slot = d[secEl.value] && d[secEl.value][+gEl.value];
-      var head = "<b>" + esc(CENTRAL_SECTIONS[secEl.value]) + " – " + esc(CENTRAL_GRADES[gEl.value]) + "</b>: ";
-      if (!slot || !slot.total) {
-        $("#cdCurrent", el).innerHTML = head + '<span class="muted">لا طلاب مسجلين في هذا الصف بعد.</span>';
-        return;
-      }
-      $("#cdCurrent", el).innerHTML = head +
-        (slot.classes.length
-          ? slot.classes.map(function (c) {
-              return '<span class="pill">فصل ' + esc(c.cls) + ": <b>" + ar(c.count) + "</b> طالبًا</span>";
-            }).join(" ")
-          : '<span class="muted">لا فصول بعد</span>') +
-        (slot.noClass ? ' <span class="pill">⚠ بلا فصل: <b>' + ar(slot.noClass) + "</b> طالبًا</span>" : "") +
-        ' <span class="muted">(المجموع ' + ar(slot.total) + ")</span>";
-    }
-    secEl.onchange = show; gEl.onchange = show;
-    loadCentralClasses().then(show);
-  }
+  function wireCentralDist(el) { }
   function grade(id) { return NAFS.grades.find(function (g) { return g.id === id; }) || NAFS.grades.find(function (g) { return g.id === U.dataGrade(id); }); }
   function getStudents(force) {
     if (cache.students && !force && Date.now() - cache.studentsAt < 60000) return Promise.resolve(cache.students);
@@ -2481,6 +2453,7 @@ if (document.body.classList.contains("admin")) {
     { id: "reports", t: "التقارير", i: "📊" },
     { id: "intervention", t: "خطة التدخل", i: "🧭" },
     { id: "students", t: "الطلاب", i: "👥" },
+    { id: "classes", t: "توزيع الفصول", i: "🏫", admin: true },
     { id: "teachers", t: "المعلمون", i: "🧑‍🏫", admin: true },
     { id: "exams", t: "إعداد الاختبارات", i: "⚙️", admin: true },
     { id: "bank", t: "بنك الأسئلة", i: "📚" },
@@ -3332,6 +3305,142 @@ if (document.body.classList.contains("admin")) {
         previewImport(rowsToStudents(rows, defG));
         return false;
       } }], { wide: true });
+  }
+
+  /* ---------- توزيع الفصول: شاشة واحدة بسيطة ----------
+     مشرف القسم يرى أقسامه فقط والمشرف العام الكل. اختر القسم والصف،
+     وغيّر فصل أي طالب من قائمته، أو حدّد مجموعة وانقلها لفصل واحد،
+     ثم «حفظ». الفصول من بيانات الطلاب، والجديد ينشأ بكتابة اسمه. */
+  var CDF = { sec: "", grade: 6, q: "" };
+  function centralGradeCode(sec, g) {
+    return (sec.indexOf("intl-") === 0 ? "ig" : "g") + g + (sec.indexOf("girls") >= 0 ? "f" : "");
+  }
+  function renderClassDist() {
+    var el = loading("classes");
+    var secs = mySections().filter(function (sec) { return CENTRAL_SECTIONS[sec]; });
+    if (!secs.length) { el.innerHTML = '<div class="panel">لا أقسام في نطاقك.</div>'; return; }
+    if (secs.indexOf(CDF.sec) < 0) CDF.sec = secs[0];
+    getStudents().then(function (st) {
+      var code = centralGradeCode(CDF.sec, CDF.grade);
+      var mine = st.filter(function (x) { return x.grade === code; });
+      var classes = [];
+      mine.forEach(function (x) { if (x.cls && classes.indexOf(String(x.cls)) < 0) classes.push(String(x.cls)); });
+      classes.sort();
+      var noClass = mine.filter(function (x) { return !x.cls; }).length;
+      var list = mine.filter(function (x) { return !CDF.q || (x.name + " " + x.id).indexOf(CDF.q) >= 0; });
+      function clsOptions(cur) {
+        return opt("", "⚠ بلا فصل", cur || "") +
+          classes.map(function (c) { return opt(c, "فصل " + c, cur || ""); }).join("") +
+          opt("__new", "➕ فصل جديد…", "");
+      }
+      el.innerHTML = '<h1 class="dtitle">🏫 توزيع الفصول</h1>' +
+        '<div class="panel"><div class="filters">' +
+        '<div class="field"><label>القسم</label><select id="cdSec">' +
+          secs.map(function (sec) { return opt(sec, CENTRAL_SECTIONS[sec], CDF.sec); }).join("") + "</select></div>" +
+        '<div class="field"><label>الصف</label><select id="cdGrade">' +
+          Object.keys(CENTRAL_GRADES).map(function (g) { return opt(g, CENTRAL_GRADES[g], CDF.grade); }).join("") + "</select></div>" +
+        '<div class="field grow"><label>بحث بالاسم أو الرقم</label><input id="cdQ" class="inp" value="' + esc(CDF.q) + '"></div></div>' +
+        '<div class="chips" style="margin:10px 0">' +
+          classes.map(function (c) {
+            return '<span class="pill">فصل ' + esc(c) + ": <b>" +
+              ar(mine.filter(function (x) { return String(x.cls) === c; }).length) + "</b></span>";
+          }).join(" ") +
+          (noClass ? ' <span class="pill">⚠ بلا فصل: <b>' + ar(noClass) + "</b></span>" : "") +
+          ' <span class="muted">المجموع ' + ar(mine.length) + " طالبًا</span></div>" +
+        (mine.length
+          ? '<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:end;margin-bottom:10px">' +
+            '<div class="field"><label>انقل المحددين إلى فصل</label><select id="cdBulk">' +
+              opt("", "اختر الفصل…", "") +
+              classes.map(function (c) { return opt(c, "فصل " + c, ""); }).join("") +
+              opt("__new", "➕ فصل جديد…", "") + "</select></div>" +
+            '<div class="field" id="cdBulkNewBox" hidden><label>اسم الفصل الجديد</label><input id="cdBulkNew" placeholder="مثال: 4 أو د"></div>' +
+            '<button class="btn btn-light" id="cdBulkBtn">نقل المحددين</button>' +
+            '<button class="btn btn-primary" id="cdSave">💾 حفظ التوزيع</button></div>' +
+            '<div class="tbl-wrap"><table class="tbl"><thead><tr>' +
+            '<th><input type="checkbox" id="cdAll" aria-label="تحديد الكل"></th>' +
+            "<th>الطالب</th><th>رقم الطالب</th><th>الفصل</th></tr></thead><tbody>" +
+            list.map(function (x) {
+              return "<tr" + (x.cls ? "" : ' style="background:#fff4e0"') + ">" +
+                '<td><input type="checkbox" class="cdchk" value="' + esc(x.id) + '"></td>' +
+                "<td><b>" + esc(x.name) + '</b></td><td class="no-digits" dir="ltr">' + esc(x.id) + "</td>" +
+                '<td><select class="cdcls" data-id="' + esc(x.id) + '" data-old="' + esc(x.cls || "") + '">' +
+                clsOptions(x.cls) + "</select> " +
+                '<input class="cdnew" data-id="' + esc(x.id) + '" hidden placeholder="اسم الفصل الجديد" style="max-width:130px"></td></tr>';
+            }).join("") + "</tbody></table></div>" +
+            '<p class="muted small">غيّر فصل أي طالب من قائمته أو حدّد مجموعة وانقلها، ثم اضغط «حفظ التوزيع». ' +
+            "الطالب بلا فصل مظلل، ولن يراه معلم فصل بعينه في نتائج المركزية حتى يُربط بفصله.</p>"
+          : '<p class="muted">لا طلاب مسجلين في ' + esc(CENTRAL_SECTIONS[CDF.sec]) + " – " +
+            esc(CENTRAL_GRADES[CDF.grade]) + " بعد. أضفهم من تبويب «الطلاب» وسيظهرون هنا لفصولهم.</p>") +
+        "</div>";
+      $("#cdSec").onchange = function () { CDF.sec = this.value; renderClassDist(); };
+      $("#cdGrade").onchange = function () { CDF.grade = +this.value; renderClassDist(); };
+      var t; $("#cdQ").oninput = function () {
+        var v = this.value; clearTimeout(t);
+        t = setTimeout(function () { CDF.q = U.latin(v.trim()); renderClassDist();
+          setTimeout(function () { var i = $("#cdQ"); i.focus(); i.setSelectionRange(i.value.length, i.value.length); }); }, 350);
+      };
+      if (!mine.length) return;
+      $("#cdAll").onchange = function () {
+        var on = this.checked;
+        $all(".cdchk").forEach(function (c) { c.checked = on; });
+      };
+      $all(".cdcls").forEach(function (sel) {
+        sel.onchange = function () {
+          var inp = $all(".cdnew").filter(function (x) { return x.dataset.id === sel.dataset.id; })[0];
+          if (inp) { inp.hidden = sel.value !== "__new"; if (!inp.hidden) inp.focus(); }
+        };
+      });
+      $("#cdBulk").onchange = function () {
+        $("#cdBulkNewBox").hidden = this.value !== "__new";
+        if (this.value === "__new") $("#cdBulkNew").focus();
+      };
+      $("#cdBulkBtn").onclick = function () {
+        var target = $("#cdBulk").value;
+        if (target === "__new") target = U.latin($("#cdBulkNew").value.trim());
+        if (!target) { U.toast("اختر فصلًا أو اكتب اسم فصل جديد", true); return; }
+        var ids = $all(".cdchk:checked").map(function (c) { return c.value; });
+        if (!ids.length) { U.toast("حدّد طالبًا واحدًا على الأقل", true); return; }
+        $all(".cdcls").forEach(function (sel) {
+          if (ids.indexOf(sel.dataset.id) < 0) return;
+          var inp = $all(".cdnew").filter(function (x) { return x.dataset.id === sel.dataset.id; })[0];
+          if (classes.indexOf(target) >= 0) { sel.value = target; if (inp) inp.hidden = true; }
+          else { sel.value = "__new"; if (inp) { inp.hidden = false; inp.value = target; } }
+        });
+        U.toast("تم النقل في الشاشة — اضغط «حفظ التوزيع» للتثبيت");
+      };
+      $("#cdSave").onclick = function () {
+        var groups = {}, bad = false;
+        $all(".cdcls").forEach(function (sel) {
+          var target = sel.value;
+          if (target === "__new") {
+            var inp = $all(".cdnew").filter(function (x) { return x.dataset.id === sel.dataset.id; })[0];
+            target = U.latin((inp ? inp.value : "").trim());
+            if (!target) bad = true;
+          }
+          if (target === (sel.dataset.old || "")) return;
+          (groups[target] = groups[target] || []).push({ id: sel.dataset.id, grade: code });
+        });
+        if (bad) { U.toast("اكتب اسم الفصل الجديد أو اختر فصلًا قائمًا", true); return; }
+        var keys = Object.keys(groups);
+        if (!keys.length) { U.toast("لا تغييرات لحفظها"); return; }
+        var btn = this; busy(btn, true, "جارٍ الحفظ…");
+        var chain = Promise.resolve(), updated = 0;
+        keys.forEach(function (cls) {
+          chain = chain.then(function () {
+            return api("assignStudentClass", { items: groups[cls], cls: cls }).then(function (r) {
+              updated += r.updated || 0; cache.centralClasses = r.classes || null;
+            });
+          });
+        });
+        chain.then(function () {
+          cache.students = null;
+          U.toast("تم حفظ توزيع " + ar(updated) + " طالبًا");
+          renderClassDist();
+        }).catch(function (e) { busy(btn, false); fail(e); });
+      };
+    }).catch(function (e) {
+      el.innerHTML = '<div class="panel form-error">' + esc(e.message) + "</div>";
+    });
   }
 
   /* ---------- المعلمون ---------- */
@@ -4655,7 +4764,7 @@ if (document.body.classList.contains("admin")) {
     var t = location.hash.replace(/^#\/?/, "") || (isAdmin() ? "home" : "reports");
     var tab = TABS.find(function (x) { return x.id === t; });
     if (!tab || (tab.admin && !isAdmin())) { location.hash = "#/" + (isAdmin() ? "home" : "reports"); return; }
-    ({ home: renderHome, reports: renderReports, intervention: renderIntervention, students: renderStudents, teachers: renderTeachers, exams: renderExams, bank: renderBank, keys: renderKeyReview, print: renderPrint, links: renderLinks, account: renderAccount })[t]();
+    ({ home: renderHome, reports: renderReports, intervention: renderIntervention, students: renderStudents, classes: renderClassDist, teachers: renderTeachers, exams: renderExams, bank: renderBank, keys: renderKeyReview, print: renderPrint, links: renderLinks, account: renderAccount })[t]();
     window.scrollTo(0, 0);
   }
   window.addEventListener("hashchange", route);
