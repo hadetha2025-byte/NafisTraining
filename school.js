@@ -69,7 +69,7 @@
     var subjects = '<option value="">كل المواد</option>' + Object.keys(state.subjects).map(function (k) {
       return '<option value="' + k + '"' + (state.subject === k ? " selected" : "") + '>' + esc(state.subjects[k]) + '</option>';
     }).join("");
-    return '<div class="school-tools"><div class="school-tabs">' + tabs + '</div>' +
+    return '<div class="school-tools"><div class="school-tabs">' + tabs + '<a class="school-tab" href="central.html" style="text-decoration:none;color:inherit">📝 الاختبارات المركزية</a></div>' +
       '<input id="schoolQ" type="search" placeholder="ابحث في الدروس والواجبات…" value="' + esc(state.q) + '">' +
       '<select id="schoolSubject">' + subjects + '</select>' +
       (state.role === "staff" ? '<button class="btn btn-primary" id="newItem">➕ نشر محتوى</button><button class="btn btn-light" id="seedLessons">📚 إضافة دروس بداية</button>' : "") + '</div>';

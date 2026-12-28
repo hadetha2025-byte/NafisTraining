@@ -922,6 +922,7 @@ window.NAFS_CONFIG = {
         chips += '<span class="auth-who">👤 <b>' + U.esc(info.staff.user.name || info.staff.user.username) +
           '</b><small>' + U.esc(U.roleText(info.staff.user, en)) + '</small></span>' +
           '<a class="auth-link" href="school.html">' + (en ? "School platform" : "المنصة التعليمية") + '</a>' +
+          '<a class="auth-link" href="central.html">' + (en ? "Central exams" : "الاختبارات المركزية") + '</a>' +
           (document.body.classList.contains("admin") ? "" :
             '<a class="auth-link" href="admin.html">' + (en ? "My panel" : "لوحتي") + '</a>');
       }
@@ -930,6 +931,7 @@ window.NAFS_CONFIG = {
         chips += '<span class="auth-who">🎓 <b>' + U.esc(info.student.student.name) + '</b><small>' +
           U.esc(en && U.isIntl(g) ? (U.GRADES[g] || g) : (U.GRADE_SHORT[g] || U.GRADES[g] || g)) + '</small></span>' +
           '<a class="auth-link" href="school.html">' + (en ? "My lessons" : "دروسي وواجباتي") + '</a>' +
+          '<a class="auth-link" href="central.html">' + (en ? "Central exams" : "الاختبارات المركزية") + '</a>' +
           '<a class="auth-link" href="' + U.gradePage(g) + '#/">' + (en ? "My page" : "صفحتي") + '</a>';
       }
       bar.innerHTML = chips + '<button type="button" class="auth-out" id="auth-logout">↩ ' +
