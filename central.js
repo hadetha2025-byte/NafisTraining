@@ -10,6 +10,13 @@
   var SHORT = { 1: "أول ابتدائي", 2: "ثاني ابتدائي", 3: "ثالث ابتدائي", 4: "رابع ابتدائي",
     5: "خامس ابتدائي", 6: "سادس ابتدائي", 7: "أول متوسط", 8: "ثاني متوسط", 9: "ثالث متوسط" };
   var SUBJECTS = { arabic: "📖 لغتي", math: "➗ رياضيات", science: "🔬 علوم", english: "🔤 إنجليزي" };
+  /* أقسام الاختبارات المركزية: لكل اختبار حقل sections اختياري في data-central.js
+     (قيمه من هذه الأربعة)؛ غيابه يعني القسم العربي بنين وبنات، وهو حال الاختبارات
+     الحالية. اختبارات العالمي مستقبلًا تُوسم intl-boys / intl-girls فتظهر لأهلها
+     فقط دون أي تغيير في الكود. */
+  var SECTIONS = { "national-boys": "القسم العربي بنين", "national-girls": "القسم العربي بنات",
+    "intl-boys": "القسم العالمي بنين", "intl-girls": "القسم العالمي بنات" };
+  var ALL_SECTIONS = Object.keys(SECTIONS);
   function subjectsOf(grade) {
     return grade <= 3 ? ["arabic", "math"] : ["arabic", "math", "science", "english"];
   }
@@ -35,72 +42,122 @@
   }
   function ar(n) { return U.ar(n); }
   function info() { return U.authInfo(); }
+  function examSections(x) {
+    var list = Array.isArray(x.sections) ? x.sections.filter(function (sec) { return SECTIONS[sec]; }) : [];
+    return list.length ? list : ["national-boys", "national-girls"];
+  }
   function examsOf(grade, term, subject) {
     return EXAMS.filter(function (x) {
-      return +x.grade === +grade && +x.term === +term && x.subject === subject;
+      return +x.grade === +grade && +x.term === +term && x.subject === subject && canExam(x);
     });
   }
   function countOf(grade) {
-    return EXAMS.filter(function (x) { return +x.grade === +grade; }).length;
+    return EXAMS.filter(function (x) { return +x.grade === +grade && canExam(x); }).length;
   }
-  /* رقم صف الطالب من رمز تسجيله: g3 / g6f / ig9 / k7 كلها تعطي الرقم */
+  /* قسم الطالب وصفه من رمز تسجيله: g6 عربي بنين، g6f عربي بنات،
+     ig6 عالمي بنين، ig6f عالمي بنات. رموز كانجارو ليست قسمًا مركزيًا. */
+  function studentSection() {
+    var a = info();
+    if (!a.student) return "";
+    var code = String(a.student.student.grade || "");
+    var m = code.match(/^(ig|g)(\d{1,2})(f?)$/);
+    if (!m) return "";
+    return (m[1] === "ig" ? "intl-" : "national-") + (m[3] ? "girls" : "boys");
+  }
   function studentGradeNum() {
     var a = info();
-    if (!a.student) return 0;
+    if (!a.student || !studentSection()) return 0;
     var m = String(a.student.student.grade || "").match(/(\d{1,2})f?$/);
     return m ? +m[1] : 0;
   }
-  /* نطاق الموظف: المشرف العام الكل، مشرف القسم صفوف أقسامه،
-     المعلم صفوف ومواد صلاحياته (reading في نافس تقابل لغتي هنا) */
+  /* إسناد المعلم المركزي: أزواج قسم:صف:مادة. مصدره صلاحيات نافس الحالية
+     (g6:math = عربي بنين سادس رياضيات، g6f:reading = عربي بنات سادس لغتي،
+     ig6:reading = عالمي بنين سادس إنجليزي) مضافًا إليها إسناد الاختبارات
+     المركزية الصريح centralPerms من لوحة الحسابات (كل الصفوف ١–٩ والمواد
+     الأربع والأقسام الأربعة). لا إسناد = لا دخول مركزي للمعلم. */
+  function teacherAssignments(u) {
+    var out = [], seen = {};
+    function add(sec, grade, subject) {
+      if (!SECTIONS[sec] || !(grade >= 1 && grade <= 9) || !SUBJECTS[subject]) return;
+      var k = sec + ":" + grade + ":" + subject;
+      if (!seen[k]) { seen[k] = 1; out.push({ section: sec, grade: grade, subject: subject }); }
+    }
+    String(u.perms || "").split(",").forEach(function (p) {
+      var parts = p.split(":"), m = String(parts[0] || "").match(/^(ig|g)(\d{1,2})(f?)$/);
+      if (!m) return;
+      var sec = (m[1] === "ig" ? "intl-" : "national-") + (m[3] ? "girls" : "boys");
+      var sub = parts[1] === "reading" ? (m[1] === "ig" ? "english" : "arabic") : parts[1];
+      add(sec, +m[2], sub);
+    });
+    (Array.isArray(u.centralPerms) ? u.centralPerms : String(u.centralPerms || "").split(","))
+      .forEach(function (p) {
+        var parts = String(p).split(":");
+        add(parts[0], +parts[1], parts[2]);
+      });
+    return out;
+  }
+  /* نطاق الموظف المركزي: المشرف العام كل الأقسام والصفوف والمواد، مشرف القسم
+     أقسامه فقط بكل صفوفها وموادها، المعلم إسناده قسمًا وصفًا ومادة. */
   function staffScope() {
     var a = info();
     if (!a.staff) return null;
-    var u = a.staff.user, grades = {}, subjects = {};
-    if (u.perms === "*" || u.role === "admin") {
-      for (var g = 1; g <= 9; g++) grades[g] = 1;
-      Object.keys(SUBJECTS).forEach(function (s) { subjects[s] = 1; });
-      return { grades: grades, subjects: subjects, all: true };
-    }
+    var u = a.staff.user;
+    if (u.perms === "*" || u.role === "admin")
+      return { all: true, sections: ALL_SECTIONS.slice(), assignments: null };
     if (u.role === "supervisor") {
-      var secs = Array.isArray(u.scope) ? u.scope : String(u.scope || "").split(",");
-      secs.forEach(function (sec) {
-        (U.SECTION_GRADES[sec] || []).forEach(function (code) {
-          var m = String(code).match(/(\d{1,2})f?$/);
-          if (m && +m[1] <= 9) grades[+m[1]] = 1;
-        });
-      });
-      Object.keys(SUBJECTS).forEach(function (s) { subjects[s] = 1; });
-      return { grades: grades, subjects: subjects, all: false };
+      var secs = (Array.isArray(u.scope) ? u.scope : String(u.scope || "").split(","))
+        .filter(function (sec) { return SECTIONS[sec]; });
+      return { all: false, supervisor: true, sections: secs, assignments: null };
     }
-    String(u.perms || "").split(",").forEach(function (p) {
-      var parts = p.split(":"), m = String(parts[0] || "").match(/(\d{1,2})f?$/);
-      if (!m || +m[1] > 9) return;
-      grades[+m[1]] = 1;
-      var sub = parts[1] === "reading" ? "arabic" : parts[1];
-      if (SUBJECTS[sub]) subjects[sub] = 1;
-    });
-    return { grades: grades, subjects: subjects, all: false };
+    var asg = teacherAssignments(u), secs2 = [];
+    asg.forEach(function (x) { if (secs2.indexOf(x.section) < 0) secs2.push(x.section); });
+    return { all: false, supervisor: false, sections: secs2, assignments: asg };
+  }
+  function accountSections() {
+    var a = info();
+    if (a.student) { var sec = studentSection(); return sec ? [sec] : []; }
+    var sc = staffScope();
+    return sc ? sc.sections : [];
+  }
+  function canGradeSubject(grade, subject) {
+    var a = info();
+    if (a.student) return !!studentSection() && studentGradeNum() === +grade;
+    var sc = staffScope();
+    if (!sc || !sc.sections.length) return false;
+    if (sc.all || sc.supervisor) return true;
+    return sc.assignments.some(function (x) { return x.grade === +grade && x.subject === subject; });
   }
   function canGrade(grade) {
-    var a = info();
-    if (a.student) return studentGradeNum() === +grade;
-    var sc = staffScope();
-    return !!(sc && sc.grades[grade]);
+    return subjectsOf(grade).some(function (s) { return canGradeSubject(grade, s); });
   }
-  function canSubject(subject) {
+  function canSubject(grade, subject) { return canGradeSubject(grade, subject); }
+  function canExam(x) {
+    var secs = accountSections();
+    if (!examSections(x).some(function (sec) { return secs.indexOf(sec) >= 0; })) return false;
     var a = info();
-    if (a.student) return true;
+    if (a.student) return studentGradeNum() === +x.grade;
     var sc = staffScope();
-    return !!(sc && sc.subjects[subject]);
+    if (!sc) return false;
+    if (sc.all || sc.supervisor) return true;
+    return sc.assignments.some(function (asg) {
+      return asg.grade === +x.grade && asg.subject === x.subject &&
+        examSections(x).indexOf(asg.section) >= 0;
+    });
+  }
+  function visibleExams() { return EXAMS.filter(canExam); }
+  function isIntlOnly() {
+    var secs = accountSections();
+    return secs.length > 0 && secs.every(function (sec) { return sec.indexOf("intl-") === 0; });
   }
   function hero() {
     var a = info(), who = "";
     if (a.staff) who = "<b>" + esc(a.staff.user.name || a.staff.user.username) + "</b><br><small>" + esc(U.roleText(a.staff.user)) + "</small>";
     else if (a.student) who = "<b>" + esc(a.student.student.name) + "</b><br><small>" +
+      esc(SECTIONS[studentSection()] || "") + " · " +
       esc(U.GRADE_SHORT[a.student.student.grade] || "") +
       (a.student.student.cls ? " · فصل " + esc(a.student.student.cls) : "") + "</small>";
     return '<section class="central-hero"><div><h1>📝 الاختبارات المركزية</h1>' +
-      '<p>اختبارات مركزية تفاعلية لكل صف من أول ابتدائي إلى ثالث متوسط، في الفصلين الدراسيين الأول والثاني، وكل مادة مستقلة باختباراتها. اختر صفك ثم الفصل ثم المادة وابدأ.</p></div>' +
+      '<p>اختبارات مركزية تفاعلية مرتبطة بقسمك وصفك ومادتك، من أول ابتدائي إلى ثالث متوسط، في الفصلين الدراسيين الأول والثاني. اختر الصف ثم الفصل ثم المادة وابدأ.</p></div>' +
       (who ? '<div class="who">' + who + "</div>" : "") + "</section>";
   }
   function crumbs(parts) {
@@ -121,6 +178,22 @@
   }
   function homeView() {
     var a = info(), my = studentGradeNum();
+    if (a.staff && a.staff.user.role === "teacher" && !staffScope().assignments.length) {
+      app.innerHTML = hero() + crumbs([]) +
+        '<div class="central-empty"><h2>لم يُسند إليك صف ومادة بعد</h2>' +
+        "<p>الاختبارات المركزية للمعلمين والمعلمات بحسب إسناد القسم والصف والمادة. " +
+        "اطلب من المشرف إسنادك من لوحة الحسابات ← تعديل الحساب ← إسناد الاختبارات المركزية.</p></div>";
+      return;
+    }
+    if (!visibleExams().length && isIntlOnly()) {
+      app.innerHTML = hero() + crumbs([]) +
+        '<div class="central-empty"><h2>لا توجد اختبارات للعالمي بعد</h2>' +
+        "<p>الاختبارات المركزية المرفوعة حاليًا للقسم العربي بنين وبنات. " +
+        "عند رفع اختبارات القسم العالمي ستظهر هنا تلقائيًا لقسمك وصفك.</p>" +
+        "<p dir=\"ltr\">No central exams for the International section yet.</p></div>" +
+        (a.staff ? '<p style="margin-top:18px"><a class="btn btn-light" href="#/results">📊 نتائج الاختبارات المركزية</a></p>' : "");
+      return;
+    }
     var cards = "";
     for (var g = 1; g <= 9; g++) {
       var ok = canGrade(g), n = countOf(g);
@@ -142,9 +215,9 @@
   function gradeView(g) {
     if (!GRADES[g]) return homeView();
     if (!canGrade(g)) { app.innerHTML = hero() + crumbs([{ label: GRADES[g] }]) +
-      '<div class="central-empty"><h2>هذا الصف خارج نطاقك</h2><p>الطالب يرى اختبارات صفه فقط، والمعلم والمشرف يريان صفوف نطاقهما.</p></div>'; return; }
+      '<div class="central-empty"><h2>هذا الصف خارج نطاقك</h2><p>الطالب يرى اختبارات قسمه وصفه فقط، والمعلم يرى إسناده قسمًا وصفًا ومادة، ومشرف القسم يرى أقسامه.</p></div>'; return; }
     var cards = [1, 2].map(function (t) {
-      var n = EXAMS.filter(function (x) { return +x.grade === g && +x.term === t; }).length;
+      var n = EXAMS.filter(function (x) { return +x.grade === g && +x.term === t && canExam(x); }).length;
       return '<a class="central-card" href="#/g' + g + "/t" + t + '"><span class="ico">' + (t === 1 ? "🍂" : "🌸") +
         "</span><h3>الفصل الدراسي " + (t === 1 ? "الأول" : "الثاني") + "</h3><p>" +
         subjectsOf(g).map(function (s) { return SUBJECTS[s].replace(/^\S+\s/, ""); }).join(" · ") +
@@ -157,7 +230,7 @@
     if (!GRADES[g] || (t !== 1 && t !== 2)) return homeView();
     if (!canGrade(g)) return gradeView(g);
     var cards = subjectsOf(g).map(function (s) {
-      var n = examsOf(g, t, s).length, ok = canSubject(s);
+      var n = examsOf(g, t, s).length, ok = canSubject(g, s);
       var inner = '<span class="ico">' + SUBJECTS[s].split(" ")[0] + "</span><h3>" +
         SUBJECTS[s].replace(/^\S+\s/, "") + '</h3><p>' + SHORT[g] + " · الفصل " + (t === 1 ? "الأول" : "الثاني") +
         '</p><span><span class="central-chip">' + (n ? ar(n) + " اختبارًا مركزيًا" : "لا اختبارات بعد") + "</span></span>";
@@ -170,7 +243,7 @@
   }
   function subjectView(g, t, s) {
     if (!GRADES[g] || !SUBJECTS[s]) return homeView();
-    if (!canGrade(g) || !canSubject(s)) return termView(g, t);
+    if (!canSubject(g, s)) return termView(g, t);
     var list = examsOf(g, t, s);
     var body = list.length
       ? '<div class="central-grid">' + list.map(function (x) {
@@ -208,7 +281,7 @@
   function examView(id) {
     var exam = EXAMS.filter(function (x) { return x.id === id; })[0];
     if (!exam) { app.innerHTML = hero() + '<div class="central-empty"><h2>الاختبار غير موجود</h2></div>'; return; }
-    if (!canGrade(exam.grade) || !canSubject(exam.subject)) { subjectView(+exam.grade, +exam.term, exam.subject); return; }
+    if (!canExam(exam)) { homeView(); return; }
     var draft = loadDraft(id);
     examState = { exam: exam, cur: draft ? Math.min(draft.cur || 0, exam.questions.length - 1) : 0,
       answers: draft && Array.isArray(draft.answers) ? draft.answers : exam.questions.map(function () { return null; }),
@@ -331,22 +404,49 @@
     app.innerHTML = hero() + crumbs([{ label: "نتائج الاختبارات المركزية" }]) +
       '<section class="central-panel"><h2>📊 نتائج الاختبارات المركزية</h2><p>⏳ جارٍ تحميل النتائج…</p></section>';
     U.api("centralResults", {}, a.staff.token).then(function (r) {
-      var rows = (r.results || []).map(function (x) {
-        return "<tr><td>" + esc(x.date) + "</td><td>" + esc(x.studentName) + "</td><td>" +
-          esc(SHORT[x.grade] || x.grade) + (x.cls ? " · " + esc(x.cls) : "") + "</td><td>" +
-          esc((SUBJECTS[x.subject] || x.subject).replace(/^\S+\s/, "")) + "</td><td>" + esc(x.title) +
-          "</td><td>" + ar(x.score) + "/" + ar(x.total) + "</td><td>" + ar(x.pct) + "٪</td></tr>";
-      }).join("");
+      var all = r.results || [];
+      var secs = accountSections();
+      function opts(map, allLabel) {
+        return '<option value="">' + allLabel + "</option>" + Object.keys(map).map(function (k) {
+          return '<option value="' + esc(k) + '">' + esc(map[k]) + "</option>";
+        }).join("");
+      }
+      var secMap = {}; secs.forEach(function (sec) { secMap[sec] = SECTIONS[sec]; });
+      var subMap = {}; Object.keys(SUBJECTS).forEach(function (k) { subMap[k] = SUBJECTS[k].replace(/^\S+\s/, ""); });
       app.innerHTML = hero() + crumbs([{ label: "نتائج الاختبارات المركزية" }]) +
         '<section class="central-panel"><h2>📊 نتائج الاختبارات المركزية</h2>' +
-        (rows ? '<div class="central-table-wrap"><table class="central-table"><thead><tr><th>التاريخ</th><th>الطالب</th><th>الصف</th><th>المادة</th><th>الاختبار</th><th>الدرجة</th><th>النسبة</th></tr></thead><tbody>' +
-          rows + "</tbody></table></div>"
-          : "<p>لا توجد نتائج مسلّمة بعد داخل نطاقك. ستظهر هنا نتائج الطلاب فور تسليم أول اختبار مركزي.</p>") +
-        "</section>";
+        '<p>تظهر نتائج نطاقك فقط: ' + esc(secs.map(function (sec) { return SECTIONS[sec]; }).join("، ") || "لا قسم مسند") + "</p>" +
+        '<div class="central-filters">' +
+        '<label>القسم <select id="cfSection">' + opts(secMap, "كل أقسامي") + "</select></label>" +
+        '<label>الصف <select id="cfGrade">' + opts(SHORT, "كل الصفوف") + "</select></label>" +
+        '<label>المادة <select id="cfSubject">' + opts(subMap, "كل المواد") + "</select></label></div>" +
+        '<div id="centralResultsBody"></div></section>';
+      function draw() {
+        var fs = document.getElementById("cfSection").value;
+        var fg = document.getElementById("cfGrade").value;
+        var fu = document.getElementById("cfSubject").value;
+        var rows = all.filter(function (x) {
+          return (!fs || x.section === fs) && (!fg || +x.grade === +fg) && (!fu || x.subject === fu);
+        }).map(function (x) {
+          return "<tr><td>" + esc(x.date) + "</td><td>" + esc(x.studentName) + "</td><td>" +
+            esc(SECTIONS[x.section] || x.section || "—") + "</td><td>" +
+            esc(SHORT[x.grade] || x.grade) + (x.cls ? " · " + esc(x.cls) : "") + "</td><td>" +
+            esc((SUBJECTS[x.subject] || x.subject).replace(/^\S+\s/, "")) + "</td><td>" + esc(x.title) +
+            "</td><td>" + ar(x.score) + "/" + ar(x.total) + "</td><td>" + ar(x.pct) + "٪</td></tr>";
+        }).join("");
+        document.getElementById("centralResultsBody").innerHTML = rows
+          ? '<div class="central-table-wrap"><table class="central-table"><thead><tr><th>التاريخ</th><th>الطالب</th><th>القسم</th><th>الصف</th><th>المادة</th><th>الاختبار</th><th>الدرجة</th><th>النسبة</th></tr></thead><tbody>' +
+            rows + "</tbody></table></div>"
+          : "<p>لا توجد نتائج مسلّمة بعد داخل نطاقك ومرشحاتك. ستظهر هنا نتائج الطلاب فور تسليم أول اختبار مركزي.</p>";
+      }
+      ["cfSection", "cfGrade", "cfSubject"].forEach(function (id) {
+        document.getElementById(id).onchange = draw;
+      });
+      draw();
     }).catch(function (e) {
       var msg = String(e.message || "");
       if (msg.indexOf("إجراء غير معروف") >= 0)
-        msg = "خادم المنصة لم يُحدَّث بعد بنتائج الاختبارات المركزية (سكريبت v29.4).";
+        msg = "خادم المنصة لم يُحدَّث بعد بنتائج الاختبارات المركزية.";
       app.innerHTML = hero() + crumbs([{ label: "نتائج الاختبارات المركزية" }]) +
         '<section class="central-panel"><h2>📊 نتائج الاختبارات المركزية</h2><div class="central-error">' + esc(msg) + "</div></section>";
     });
@@ -382,5 +482,17 @@
     return subjectView(g, t, parts[2]);
   }
   window.addEventListener("hashchange", route);
+  /* تحديث بيانات الموظف من الخادم مرة عند الفتح حتى يصل إسناد الاختبارات
+     المركزية الجديد دون إعادة تسجيل دخول */
+  (function refreshStaff() {
+    var a = info();
+    if (!a.staff || !U.hasApi || !U.hasApi()) return;
+    U.api("me", {}, a.staff.token).then(function (u) {
+      if (!u || !u.username) return;
+      var old = JSON.stringify(a.staff.user.centralPerms || "");
+      try { localStorage.setItem("nafs:me", JSON.stringify(u)); } catch (e) { }
+      if (JSON.stringify(u.centralPerms || "") !== old) route();
+    }).catch(function () { });
+  })();
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", route); else route();
 })();

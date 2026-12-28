@@ -61,3 +61,8 @@ a.central-card:hover{border-color:#2e86c1;transform:translateY(-2px)}
 .cfrac-den{padding:0 .22em}
 .cfrac-whole{font-weight:700}
 .central-qtext u,.central-opt u{text-decoration-thickness:.12em;text-underline-offset:.18em}
+
+/* مرشحات نتائج الاختبارات المركزية: قسم / صف / مادة داخل نطاق العارض */
+.central-filters{display:flex;flex-wrap:wrap;gap:12px;margin:14px 0}
+.central-filters label{font-weight:700;color:#123a5c;display:flex;gap:8px;align-items:center}
+.central-filters select{font:inherit;padding:8px 12px;border:1px solid #b9cfe0;border-radius:10px;background:#fff}

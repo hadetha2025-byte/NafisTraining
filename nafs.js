@@ -2310,6 +2310,26 @@ if (document.body.classList.contains("admin")) {
     if (u.role === "supervisor") return "مشرف قسم: " + sectionText(u.scope);
     return permText(u.perms);
   }
+  /* إسناد الاختبارات المركزية الصريح: قسم:صف:مادة (يُضاف إلى المشتق من صلاحيات نافس) */
+  var CENTRAL_SECTIONS = { "national-boys": "القسم العربي بنين", "national-girls": "القسم العربي بنات",
+    "intl-boys": "القسم العالمي بنين", "intl-girls": "القسم العالمي بنات" };
+  var CENTRAL_SUBJECTS = { arabic: "لغتي", math: "رياضيات", science: "علوم", english: "إنجليزي" };
+  var CENTRAL_GRADES = { 1: "أول ابتدائي", 2: "ثاني ابتدائي", 3: "ثالث ابتدائي", 4: "رابع ابتدائي",
+    5: "خامس ابتدائي", 6: "سادس ابتدائي", 7: "أول متوسط", 8: "ثاني متوسط", 9: "ثالث متوسط" };
+  function centralPermList(u) {
+    return (Array.isArray(u.centralPerms) ? u.centralPerms : String(u.centralPerms || "").split(",")).filter(Boolean);
+  }
+  function centralPermText(u) {
+    if (u.role !== "teacher") return "";
+    var list = centralPermList(u);
+    if (!list.length) return "من صلاحيات نافس الحالية";
+    var bySec = {};
+    list.forEach(function (x) { var a = x.split(":");
+      (bySec[a[0]] = bySec[a[0]] || []).push((CENTRAL_GRADES[a[1]] || a[1]) + " " + (CENTRAL_SUBJECTS[a[2]] || a[2])); });
+    return Object.keys(bySec).map(function (sec) {
+      return (CENTRAL_SECTIONS[sec] || sec) + ": " + bySec[sec].join("، ");
+    }).join(" | ");
+  }
   function grade(id) { return NAFS.grades.find(function (g) { return g.id === id; }) || NAFS.grades.find(function (g) { return g.id === U.dataGrade(id); }); }
   function getStudents(force) {
     if (cache.students && !force && Date.now() - cache.studentsAt < 60000) return Promise.resolve(cache.students);
@@ -3244,6 +3264,7 @@ if (document.body.classList.contains("admin")) {
           var canManage = !mine && (isSuper() || u.role === "teacher" || u.role === "supervisor");
           return '<div class="tcard' + (u.active ? "" : " off") + '"><div class="who"><span class="avatar">' + esc((u.name || u.username).charAt(0)) + "</span><div><b>" + esc(u.name || u.username) + '</b><small dir="ltr">' + esc(u.username) + "</small></div>" + '<span class="pill">' + esc(roleText(u)) + "</span>" + (u.active ? "" : '<span class="pill">موقوف</span>') + "</div>" +
             '<div class="kline"><span>الصلاحيات</span><b>' + esc(userPermText(u)) + "</b></div>" +
+            (u.role === "teacher" ? '<div class="kline"><span>إسناد المركزية</span><b>' + esc(centralPermText(u)) + "</b></div>" : "") +
             '<div class="kline"><span>الجوال</span><b dir="ltr">' + (u.phone ? esc(u.phone) : "—") + "</b></div>" +
             '<div class="kline"><span>آخر دخول</span><b>' + (u.lastLogin ? ar(esc(u.lastLogin)) : "لم يدخل بعد") + "</b></div>" +
             (canManage ? '<div class="tact"><button class="btn btn-light btn-xs" data-e="' + esc(u.username) + '">تعديل</button><button class="btn btn-light btn-xs" data-r="' + esc(u.username) + '">🔑 كلمة مرور جديدة وإرسالها</button>' +
@@ -3279,8 +3300,32 @@ if (document.body.classList.contains("admin")) {
         }).join("") + "</tr>";
       }).join(""); })() + "</tbody></table></div>";
   }
+  /* مصفوفة إسناد الاختبارات المركزية: قسم × صف ١–٩ × مادة.
+     مشرف القسم يرى أقسامه فقط، والمشرف العام الأقسام الأربعة. */
+  function centralPermMatrix(selected) {
+    var sel = centralPermList({ centralPerms: selected });
+    var secs = mySections().filter(function (sec) { return CENTRAL_SECTIONS[sec]; });
+    if (!secs.length) return '<p class="muted">لا أقسام في نطاقك لإسناد الاختبارات المركزية.</p>';
+    return secs.map(function (sec, idx) {
+      var open = sel.some(function (x) { return x.indexOf(sec + ":") === 0; }) || idx === 0;
+      var rows = "";
+      for (var g = 1; g <= 9; g++) {
+        rows += "<tr><td>" + CENTRAL_GRADES[g] + "</td>" + Object.keys(CENTRAL_SUBJECTS).map(function (sub) {
+          var ok = g > 3 || sub === "arabic" || sub === "math";
+          var v = sec + ":" + g + ":" + sub;
+          return ok ? '<td><input type="checkbox" class="cchk" value="' + v + '"' +
+            (sel.indexOf(v) >= 0 ? " checked" : "") + ' aria-label="' + CENTRAL_SECTIONS[sec] + " " +
+            CENTRAL_GRADES[g] + " " + CENTRAL_SUBJECTS[sub] + '"></td>' : '<td class="muted">—</td>';
+        }).join("") + "</tr>";
+      }
+      return '<details' + (open ? " open" : "") + '><summary style="cursor:pointer;font-weight:800;color:#123a5c;padding:8px 0">' +
+        esc(CENTRAL_SECTIONS[sec]) + '</summary><div class="pmatrix"><table class="tbl mini"><thead><tr><th>الصف</th>' +
+        Object.keys(CENTRAL_SUBJECTS).map(function (sub) { return "<th>" + CENTRAL_SUBJECTS[sub] + "</th>"; }).join("") +
+        "</tr></thead><tbody>" + rows + "</tbody></table></div></details>";
+    }).join("");
+  }
   function teacherForm(u) {
-    var isNew = !u; u = u || { role: "teacher", perms: "", scope: [], active: true };
+    var isNew = !u; u = u || { role: "teacher", perms: "", centralPerms: [], scope: [], active: true };
     var roleOpts = opt("teacher", "معلم", u.role) + opt("supervisor", "مشرف قسم", u.role) +
       (isSuper() ? opt("admin", "مشرف عام (جميع الأقسام)", u.role) : "");
     var scopeChecks = mySections().map(function (sec) {
@@ -3293,15 +3338,20 @@ if (document.body.classList.contains("admin")) {
       '<div class="field"><label>رقم الجوال (واتساب)</label><input id="t_phone" dir="ltr" inputmode="tel" value="' + esc(u.phone || "") + '" placeholder="05xxxxxxxx"></div>' +
       '<div class="field"><label>نوع الحساب</label><select id="t_role">' + roleOpts + "</select></div></div>" +
       '<div id="t_scope" hidden><label class="xlabel">أقسام مشرف القسم (يرى بياناتها فقط)</label><div class="scope-grid">' + scopeChecks + "</div></div>" +
-      '<div id="t_perm"><label class="xlabel">الصفوف والمواد التي يطّلع عليها المعلم</label>' + permMatrix(u.perms) + "</div>" +
+      '<div id="t_perm"><label class="xlabel">الصفوف والمواد التي يطّلع عليها المعلم (نافس)</label>' + permMatrix(u.perms) +
+      '<label class="xlabel" style="margin-top:14px">إسناد الاختبارات المركزية (قسم وصف ومادة)</label>' +
+      '<p class="muted">صلاحيات نافس العربية أو العالمية الحالية تُحتسب تلقائيًا في المركزية لقسمها وصفها ومادتها (القراءة = لغتي عربيًا وإنجليزي عالميًا). ' +
+      'استعمل هذه المصفوفة لما زاد: صفوف ١–٩ كلها ومادة الإنجليزي وأقسام أخرى. بلا أي إسناد لا يرى المعلم الاختبارات المركزية.</p>' +
+      centralPermMatrix(u.centralPerms) + "</div>" +
       (isNew ? "" : '<label class="check"><input type="checkbox" id="t_active"' + (u.active ? " checked" : "") + "> الحساب فعّال</label>"),
       [{ t: "إلغاء" }, { t: isNew ? "إضافة وإنشاء كلمة مرور" : "حفظ", cls: "btn-primary", fn: function (b) {
         var d = { isNew: isNew, name: $("#t_name", b).value.trim(), username: U.latin($("#t_user", b).value.trim()).toLowerCase(), phone: $("#t_phone", b).value, role: $("#t_role", b).value,
           perms: $all(".pchk:checked", b).map(function (c) { return c.value; }),
+          centralPerms: $all(".cchk:checked", b).map(function (c) { return c.value; }),
           scope: $all(".schk-sec:checked", b).map(function (c) { return c.value; }),
           active: isNew ? true : $("#t_active", b).checked };
         if (!d.name) { U.toast("اكتب الاسم", true); return false; }
-        if (d.role === "teacher" && !d.perms.length) { U.toast("حدد صفًا ومادة واحدة على الأقل", true); return false; }
+        if (d.role === "teacher" && !d.perms.length && !d.centralPerms.length) { U.toast("حدد صفًا ومادة واحدة على الأقل في نافس أو في إسناد المركزية", true); return false; }
         if (d.role === "supervisor" && !d.scope.length) { U.toast("حدد قسمًا واحدًا على الأقل لمشرف القسم", true); return false; }
         var btn = $(".actions .btn-primary", b); busy(btn, true);
         api("saveUser", d).then(function (r) {
