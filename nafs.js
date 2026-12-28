@@ -1030,8 +1030,68 @@ window.NAFS_CONFIG = {
       });
     };
   };
+
+  /* ---------- شريط أخبار المنصة (v29.5) ----------
+     يعرض أحدث إعلانات «منصة أجيال التعليمية» الموجهة لحساب المشاهد
+     (نفس إعلانات لوحة الإعلانات: إضافة إعلان بصف/قسم/فصل)، وبدون
+     تسجيل دخول أو عند غياب إعلانات يعرض ترحيبًا ثابتًا فلا يفرغ أبدًا.
+     يختفي أثناء حل الاختبار أو التدريب حتى لا يشتت الطالب. */
+  U.renderNewsTicker = function () {
+    var header = document.querySelector(".site-header");
+    if (!header || document.querySelector(".news-ticker")) return;
+    var en = U.lang() === "en";
+    var bar = document.createElement("div");
+    bar.className = "news-ticker no-print";
+    bar.setAttribute("aria-label", en ? "Platform news" : "أخبار المنصة");
+    var defaults = en
+      ? ["Welcome to Ajyal Educational Platform", "NAFS mock exams and practice for registered students", "Central exams are now available for grades 1–9"]
+      : ["أهلًا بكم في منصة أجيال التعليمية", "اختبارات نافس المحاكية والتدريب لطلاب مدارسنا المسجلين", "الاختبارات المركزية متاحة الآن للصفوف من الأول الابتدائي إلى الثالث المتوسط"];
+    function paint(items) {
+      var list = (items && items.length ? items : defaults).slice(0, 8);
+      var seq = list.map(function (x) {
+        return '<a class="ticker-item" href="school.html"><span aria-hidden="true">📣</span> ' + U.esc(x) + '</a>';
+      }).join('<span class="ticker-sep" aria-hidden="true">✦</span>');
+      bar.innerHTML = '<span class="ticker-label">' + (en ? "📰 News" : "📰 أخبار المنصة") + '</span>' +
+        '<div class="ticker-viewport"><div class="ticker-track">' +
+        '<div class="ticker-seq">' + seq + '</div><div class="ticker-seq" aria-hidden="true">' + seq + '</div>' +
+        '</div></div>';
+      var track = bar.querySelector(".ticker-track");
+      if (track) track.style.animationDuration = Math.max(18, list.join(" ").length / 4) + "s";
+    }
+    paint(null);
+    header.parentNode.insertBefore(bar, header.nextSibling);
+    function toggle() {
+      var h = location.hash || "";
+      var inExam = /^#\/(exam|train)\/q/.test(h) || !!document.querySelector(".central-exam-head");
+      bar.style.display = inExam ? "none" : "";
+    }
+    toggle();
+    window.addEventListener("hashchange", toggle);
+    if (window.MutationObserver) new MutationObserver(toggle).observe(document.body, { childList: true, subtree: true });
+    /* جلب إعلانات المشاهد من نفس نظام الإعلانات الحالي دون أي تغيير خادم */
+    var info = U.authInfo();
+    if (!info.staff && !info.student) return;
+    var cacheKey = "nafs:ticker:" + (info.staff ? "staff" : info.student.student.id);
+    try {
+      var cached = JSON.parse(sessionStorage.getItem(cacheKey) || "null");
+      if (cached && Date.now() - cached.at < 5 * 60 * 1000 && cached.items && cached.items.length) { paint(cached.items); return; }
+    } catch (e) { }
+    var data = {};
+    if (info.student) { data.id = info.student.student.id; data.grade = info.student.student.grade; data.studentToken = info.student.studentToken; }
+    U.api("learningBootstrap", data, info.staff ? info.staff.token : "").then(function (d) {
+      var items = (d.items || []).filter(function (x) { return x.type === "announcement"; })
+        .sort(function (a, b) { return String(b.createdAt || "").localeCompare(String(a.createdAt || "")); })
+        .slice(0, 8)
+        .map(function (x) { return x.title + (x.body ? " — " + String(x.body).slice(0, 120) : ""); });
+      if (items.length) {
+        paint(items);
+        try { sessionStorage.setItem(cacheKey, JSON.stringify({ at: Date.now(), items: items })); } catch (e) { }
+      }
+    }).catch(function () { /* يبقى الترحيب الافتراضي */ });
+  };
   U.initAuth = function () {
     U.renderAuthBar();
+    U.renderNewsTicker();
     if (document.body.classList.contains("login-page")) {
       var info = U.authInfo();
       var app = document.getElementById("app");

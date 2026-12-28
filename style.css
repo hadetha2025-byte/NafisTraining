@@ -801,3 +801,17 @@ main,.hero,.entry-cards,.entry-card{min-width:0}
 
 /* هوية فاتن للحلول البرمجية */
 .vendor-credit{display:flex;align-items:center;gap:14px;flex-wrap:wrap;background:#fff8ec;border:1px solid #e8c98f;border-radius:18px;padding:12px 16px;margin:14px 0;width:fit-content;max-width:100%;box-shadow:0 4px 14px rgba(75,42,23,.08)}.vendor-credit img{width:76px;height:76px;object-fit:contain;flex:0 0 76px}.vendor-credit b{color:#9a4b12;font-size:1.08em}@media(max-width:560px){.vendor-credit img{width:64px;height:64px;flex-basis:64px}}
+
+/* شريط أخبار المنصة v29.5 */
+.news-ticker{display:flex;align-items:stretch;background:linear-gradient(90deg,var(--brown),var(--brown-2));color:#fff8ec;overflow:hidden;border-bottom:3px solid var(--yellow);font-weight:700}
+.ticker-label{flex:0 0 auto;display:flex;align-items:center;gap:6px;background:var(--orange);color:#fff;padding:6px 14px;font-weight:800;white-space:nowrap;z-index:1}
+.ticker-viewport{flex:1;min-width:0;overflow:hidden;display:flex;align-items:center}
+.ticker-track{display:flex;width:max-content;animation:tickerScroll 30s linear infinite}
+.news-ticker:hover .ticker-track,.news-ticker:focus-within .ticker-track,.news-ticker:active .ticker-track{animation-play-state:paused}
+.ticker-seq{display:flex;align-items:center;white-space:nowrap;padding-inline-end:8px}
+.ticker-item{color:#fff8ec;text-decoration:none;padding:6px 10px;white-space:nowrap}
+.ticker-item:hover{text-decoration:underline}
+.ticker-sep{color:var(--yellow);padding:0 2px}
+@keyframes tickerScroll{from{transform:translateX(0)}to{transform:translateX(50%)}}
+@media(max-width:640px){.ticker-label{padding:6px 10px;font-size:.9rem}.ticker-item{font-size:.92rem}}
+@media(prefers-reduced-motion:reduce){.ticker-track{animation:none}.ticker-viewport{overflow-x:auto}}
