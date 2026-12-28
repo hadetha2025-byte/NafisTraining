@@ -235,7 +235,7 @@
     }).join("");
     var opts = (q.options || []).map(function (o, i) {
       return '<button type="button" class="central-opt' + (st.answers[st.cur] === i ? " sel" : "") +
-        '" data-opt="' + i + '"><span class="letter">' + U.LETTERS[i] + "</span><span>" + fracHTML(o) + "</span></button>";
+        '" data-opt="' + i + '"><span class="letter">' + ["أ","ب","ج","د","هـ","و","ز","ح","ط"][i] + "</span><span>" + fracHTML(o) + "</span></button>";
     }).join("");
     app.innerHTML =
       '<div class="central-exam-head"><h2>📝 ' + esc(exam.title) + "</h2>" +
@@ -300,11 +300,11 @@
   }
   function resultView(exam, answers, r) {
     var review = exam.questions.map(function (q, i) {
-      var right = "ABCDEFG".indexOf(String(r.answers || "").charAt(i));
+      var right = "ABCDEFGHI".indexOf(String(r.answers || "").charAt(i));
       var mine = answers[i];
       var opts = (q.options || []).map(function (o, j) {
         var cls = j === right ? " right" : (j === mine ? " wrong" : "");
-        return '<div class="central-opt' + cls + '"><span class="letter">' + U.LETTERS[j] + "</span><span>" +
+        return '<div class="central-opt' + cls + '"><span class="letter">' + ["أ","ب","ج","د","هـ","و","ز","ح","ط"][j] + "</span><span>" +
           fracHTML(o) + (j === right ? " ✓" : j === mine ? " ✗ إجابتك" : "") + "</span></div>";
       }).join("");
       return '<div class="central-review-q"><div class="central-qtext">السؤال ' + ar(i + 1) + ": " + fracHTML(q.text) +
