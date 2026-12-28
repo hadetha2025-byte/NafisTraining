@@ -17,6 +17,22 @@
   var examState = null; /* {exam, answers, cur, deadline, timerId, submitted} */
 
   function esc(v) { return U.esc(v == null ? "" : v); }
+  /* الكسور: تُعرض بسطًا فوق مقام بخط واضح (لا شرطة مائلة)،
+     والأعداد الكسرية بعددها الصحيح، و__نص__ لخط تحت رقم */
+  function fracSpan(sign, whole, num, den) {
+    var label = (whole ? whole + " و" : "") + (sign ? "سالب " : "") + num + " على " + den;
+    return '<span class="cfrac-wrap" role="img" aria-label="' + label + '">' +
+      (whole ? '<span class="cfrac-whole" aria-hidden="true">' + whole + "</span>" : "") +
+      '<span class="cfrac" aria-hidden="true"><span class="cfrac-num">' + (sign || "") + num +
+      '</span><span class="cfrac-den">' + den + "</span></span></span>";
+  }
+  function fracHTML(v) {
+    return esc(v)
+      .replace(/\[\[([^\]\/]{1,12})\/([^\]]{1,12})\]\]/g, function (_, n, d) { return fracSpan("", "", n, d); })
+      .replace(/(^|[^\d٠-٩□])(-)?(\d{1,3}|[٠-٩]{1,3}|□)(?:\s+(\d{1,3}|[٠-٩]{1,3}))?[\/⁄](\d{1,3}|[٠-٩]{1,3}|□)(?![\d٠-٩])/g,
+        function (_, pre, sign, a, b, den) { return pre + (b ? fracSpan(sign, a, b, den) : fracSpan(sign, "", a, den)); })
+      .replace(/__([^_]{1,12})__/g, "<u>$1</u>");
+  }
   function ar(n) { return U.ar(n); }
   function info() { return U.authInfo(); }
   function examsOf(grade, term, subject) {
@@ -219,7 +235,7 @@
     }).join("");
     var opts = (q.options || []).map(function (o, i) {
       return '<button type="button" class="central-opt' + (st.answers[st.cur] === i ? " sel" : "") +
-        '" data-opt="' + i + '"><span class="letter">' + U.LETTERS[i] + "</span><span>" + esc(o) + "</span></button>";
+        '" data-opt="' + i + '"><span class="letter">' + U.LETTERS[i] + "</span><span>" + fracHTML(o) + "</span></button>";
     }).join("");
     app.innerHTML =
       '<div class="central-exam-head"><h2>📝 ' + esc(exam.title) + "</h2>" +
@@ -228,8 +244,8 @@
       '<div class="central-progress"><i style="width:' + Math.round(answered / exam.questions.length * 100) + '%"></i></div>' +
       '<div class="central-qnav">' + nav + "</div>" +
       '<section class="central-panel">' +
-      (q.passage ? '<div class="central-passage">' + esc(q.passage) + "</div>" : "") +
-      '<div class="central-qtext">السؤال ' + ar(st.cur + 1) + " من " + ar(exam.questions.length) + ": " + esc(q.text) + "</div>" +
+      (q.passage ? '<div class="central-passage">' + fracHTML(q.passage) + "</div>" : "") +
+      '<div class="central-qtext">السؤال ' + ar(st.cur + 1) + " من " + ar(exam.questions.length) + ": " + fracHTML(q.text) + "</div>" +
       (q.image ? '<img class="central-qimg" src="' + esc(q.image) + '" alt="صورة السؤال ' + ar(st.cur + 1) + '" draggable="false">' : "") +
       '<div class="central-opts">' + opts + "</div>" +
       '<div id="centralExamErr"></div>' +
@@ -284,14 +300,14 @@
   }
   function resultView(exam, answers, r) {
     var review = exam.questions.map(function (q, i) {
-      var right = "ABCDE".indexOf(String(r.answers || "").charAt(i));
+      var right = "ABCDEFG".indexOf(String(r.answers || "").charAt(i));
       var mine = answers[i];
       var opts = (q.options || []).map(function (o, j) {
         var cls = j === right ? " right" : (j === mine ? " wrong" : "");
         return '<div class="central-opt' + cls + '"><span class="letter">' + U.LETTERS[j] + "</span><span>" +
-          esc(o) + (j === right ? " ✓" : j === mine ? " ✗ إجابتك" : "") + "</span></div>";
+          fracHTML(o) + (j === right ? " ✓" : j === mine ? " ✗ إجابتك" : "") + "</span></div>";
       }).join("");
-      return '<div class="central-review-q"><div class="central-qtext">السؤال ' + ar(i + 1) + ": " + esc(q.text) +
+      return '<div class="central-review-q"><div class="central-qtext">السؤال ' + ar(i + 1) + ": " + fracHTML(q.text) +
         " " + (mine === right ? "✅" : "❌") + "</div>" +
         (q.image ? '<img class="central-qimg" src="' + esc(q.image) + '" alt="" draggable="false">' : "") +
         '<div class="central-opts">' + opts + "</div></div>";

@@ -53,3 +53,11 @@ a.central-card:hover{border-color:#2e86c1;transform:translateY(-2px)}
 .central-table th{color:#123a5c;background:#f2f7fb}
 @media(max-width:760px){.central-hero{flex-direction:column;align-items:stretch}.central-grid{grid-template-columns:1fr 1fr}.central-qtext{font-size:1.1rem}}
 @media(max-width:460px){.central-grid{grid-template-columns:1fr}}
+
+/* كسور مكدّسة: بسط فوق مقام بخط واضح */
+.cfrac-wrap{display:inline-flex;align-items:center;gap:.18em;unicode-bidi:isolate;vertical-align:middle}
+.cfrac{display:inline-flex;flex-direction:column;text-align:center;line-height:1.25;margin:0 .1em;font-size:.92em;font-weight:700}
+.cfrac-num{border-bottom:.11em solid currentColor;padding:0 .22em}
+.cfrac-den{padding:0 .22em}
+.cfrac-whole{font-weight:700}
+.central-qtext u,.central-opt u{text-decoration-thickness:.12em;text-underline-offset:.18em}
