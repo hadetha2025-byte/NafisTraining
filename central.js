@@ -20,8 +20,10 @@
   function subjectsOf(grade) {
     return grade <= 3 ? ["arabic", "math"] : ["arabic", "math", "science", "english"];
   }
-  var EXAMS = Array.isArray(window.CENTRAL_EXAMS) ? window.CENTRAL_EXAMS : [];
+  var EXAMS = (Array.isArray(window.CENTRAL_EXAMS) ? window.CENTRAL_EXAMS : [])
+    .concat(Array.isArray(window.CENTRAL_EXAMS_2) ? window.CENTRAL_EXAMS_2 : []);
   var examState = null; /* {exam, answers, cur, deadline, timerId, submitted} */
+  var guardHash = "", guardLeaving = false; /* حارس زر الرجوع أثناء الاختبار */
 
   function esc(v) { return U.esc(v == null ? "" : v); }
   /* الكسور: تُعرض بسطًا فوق مقام بخط واضح (لا شرطة مائلة)،
@@ -290,6 +292,9 @@
       answers: draft && Array.isArray(draft.answers) ? draft.answers : exam.questions.map(function () { return null; }),
       deadline: draft && draft.deadline ? draft.deadline : (exam.minutes ? Date.now() + exam.minutes * 60000 : 0),
       timerId: null, submitted: false };
+    /* مصيدة تاريخ: زر رجوع الجوال يصل هنا أولًا فيُسأل الطالب قبل الخروج */
+    guardHash = location.hash; guardLeaving = false;
+    try { history.pushState({ centralExam: id }, "", guardHash); } catch (e) { }
     renderQuestion();
     if (examState.deadline) {
       examState.timerId = setInterval(function () {
@@ -311,7 +316,7 @@
     }).join("");
     var opts = (q.options || []).map(function (o, i) {
       return '<button type="button" class="central-opt' + (st.answers[st.cur] === i ? " sel" : "") +
-        '" data-opt="' + i + '"><span class="letter">' + ["أ","ب","ج","د","هـ","و","ز","ح","ط"][i] + "</span><span>" + fracHTML(o) + "</span></button>";
+        '" data-opt="' + i + '"><span class="letter">' + ["أ","ب","ج","د","هـ","و","ز","ح","ط","ي","ك"][i] + "</span><span>" + fracHTML(o) + "</span></button>";
     }).join("");
     app.innerHTML =
       '<div class="central-exam-head"><h2>📝 ' + esc(exam.title) + "</h2>" +
@@ -376,11 +381,11 @@
   }
   function resultView(exam, answers, r) {
     var review = exam.questions.map(function (q, i) {
-      var right = "ABCDEFGHI".indexOf(String(r.answers || "").charAt(i));
+      var right = "ABCDEFGHIJK".indexOf(String(r.answers || "").charAt(i));
       var mine = answers[i];
       var opts = (q.options || []).map(function (o, j) {
         var cls = j === right ? " right" : (j === mine ? " wrong" : "");
-        return '<div class="central-opt' + cls + '"><span class="letter">' + ["أ","ب","ج","د","هـ","و","ز","ح","ط"][j] + "</span><span>" +
+        return '<div class="central-opt' + cls + '"><span class="letter">' + ["أ","ب","ج","د","هـ","و","ز","ح","ط","ي","ك"][j] + "</span><span>" +
           fracHTML(o) + (j === right ? " ✓" : j === mine ? " ✗ إجابتك" : "") + "</span></div>";
       }).join("");
       return '<div class="central-review-q"><div class="central-qtext">السؤال ' + ar(i + 1) + ": " + fracHTML(q.text) +
@@ -477,9 +482,31 @@
   window.addEventListener("beforeunload", function (e) {
     if (examState && !examState.submitted) { e.preventDefault(); e.returnValue = ""; }
   });
+  /* تأكيد الخروج بزر الرجوع/رابط أثناء اختبار جارٍ؛ البقاء يحفظ الإجابات
+     والمؤقت (يُمدَّد الموعد بمدة نافذة التأكيد)، والخروج يترك المسودة محفوظة */
+  function confirmLeaveExam() {
+    var t0 = Date.now();
+    var leave = confirm("هتخرج من الاختبار بدون حفظ إجاباتك، متأكد؟");
+    if (!leave && examState && examState.deadline) {
+      examState.deadline += Date.now() - t0; saveDraft();
+    }
+    return leave;
+  }
+  window.addEventListener("popstate", function () {
+    if (!examState || examState.submitted || guardLeaving) return;
+    if (confirmLeaveExam()) { guardLeaving = true; history.back(); }
+    else { try { history.pushState({ centralExam: examState.exam.id }, "", guardHash); } catch (e) { } }
+  });
   function route() {
+    if (examState && !examState.submitted && !guardLeaving && location.hash !== guardHash) {
+      if (!confirmLeaveExam()) {
+        try { history.pushState({ centralExam: examState.exam.id }, "", guardHash); } catch (e) { }
+        return; /* بقي في الاختبار: الحالة والإجابات والمؤقت كما هي */
+      }
+      guardLeaving = true;
+    }
     if (examState && examState.timerId) clearInterval(examState.timerId);
-    examState = null;
+    examState = null; guardHash = ""; guardLeaving = false;
     var a = info();
     if (!a.staff && !a.student) return loginGate();
     var h = location.hash.replace(/^#\/?/, "");

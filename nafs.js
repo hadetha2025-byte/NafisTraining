@@ -1777,6 +1777,7 @@ if (document.body.getAttribute("data-grade")) {
      (النص المخصص يُتجاهل في المتصفحات الحديثة)، ولا يمكن منع الإغلاق نهائيًا.
      الإجابات محفوظة محليًا، فإعادة الفتح تستأنف من حيث توقف الطالب. */
   var unloadGuard = null, currentPersist = null;
+  var quizGuard = null, quizLeaving = false; /* حارس زر الرجوع أثناء الاختبار/التدريب */
   function setUnloadGuard(on) {
     if (on && !unloadGuard) {
       unloadGuard = function (e) {
@@ -1791,6 +1792,26 @@ if (document.body.getAttribute("data-grade")) {
       unloadGuard = null;
     }
   }
+  /* مصيدة تاريخ لزر رجوع الجوال: تأكيد قبل الخروج من اختبار/تدريب جارٍ،
+     والبقاء يحفظ الإجابات والمؤقت، والخروج يترك المحاولة محفوظة محليًا */
+  function armQuizGuard(kind, onStay) {
+    if (quizGuard && quizGuard.hash === location.hash) { quizGuard.onStay = onStay; return; }
+    quizGuard = { hash: location.hash, kind: kind, onStay: onStay }; quizLeaving = false;
+    try { history.pushState({ nafsQuiz: kind }, "", quizGuard.hash); } catch (e) { }
+  }
+  function confirmLeaveQuiz() {
+    var leave = confirm(EN ? "Leave the " + (quizGuard && quizGuard.kind === "exam" ? "exam" : "training") +
+      " without submitting? Are you sure?"
+      : "هتخرج من " + (quizGuard && quizGuard.kind === "exam" ? "الاختبار" : "التدريب") +
+      " بدون حفظ إجاباتك، متأكد؟");
+    if (!leave && quizGuard && quizGuard.onStay) quizGuard.onStay();
+    return leave;
+  }
+  window.addEventListener("popstate", function () {
+    if (!quizGuard || quizLeaving) return;
+    if (confirmLeaveQuiz()) { quizLeaving = true; history.back(); }
+    else { try { history.pushState({ nafsQuiz: quizGuard.kind }, "", quizGuard.hash); } catch (e) { } }
+  });
   document.addEventListener("visibilitychange", function () {
     if (document.visibilityState === "hidden" && currentPersist) currentPersist();
   });
@@ -1834,6 +1855,7 @@ if (document.body.getAttribute("data-grade")) {
     function persist() { save(C.key, S); }
     currentPersist = persist;
     if (C.kind === "exam" && S.started && !S.done) setUnloadGuard(true);
+    if (S.started && !S.done) armQuizGuard(C.kind, function () { lastTick = Date.now(); });
     function isAns(x) { return S.answers[x.oid] !== undefined; }
     function isFlag(x) { return S.flags.indexOf(x.oid) >= 0; }
 
@@ -1879,7 +1901,7 @@ if (document.body.getAttribute("data-grade")) {
       $all("button.xchoice", app).forEach(function (b) {
         b.onclick = function () { if (b.dataset.sid !== T.sid) location.hash = C.switchHash(b.dataset.sid); };
       });
-      startEl.onclick = function () { if (startEl.disabled) return; S.name = nameEl.value.trim(); S.started = true; S.startedAt = S.startedAt || Date.now(); view = "q"; lastTick = Date.now(); persist(); if (C.kind === "exam") setUnloadGuard(true); draw(); window.scrollTo(0, 0); };
+      startEl.onclick = function () { if (startEl.disabled) return; S.name = nameEl.value.trim(); S.started = true; S.startedAt = S.startedAt || Date.now(); view = "q"; lastTick = Date.now(); persist(); if (C.kind === "exam") setUnloadGuard(true); armQuizGuard(C.kind, function () { lastTick = Date.now(); }); draw(); window.scrollTo(0, 0); };
       tick();
     }
 
@@ -1974,7 +1996,7 @@ if (document.body.getAttribute("data-grade")) {
     function draw() { if (view === "intro") drawIntro(); else drawQ(); }
 
     function finish() {
-      stopTimer(); setKeys(null); setUnloadGuard(false);
+      stopTimer(); setKeys(null); setUnloadGuard(false); quizGuard = null; quizLeaving = false;
       document.body.classList.remove("exam-mode");
       /* لا تصحيح في المتصفح: الدرجة تأتي من الخادم بعد الإرسال/التصحيح */
       S.done = true; S.score = null; S.graded = null; S.total = T.items.length; S.finishedAt = Date.now();
@@ -2187,6 +2209,14 @@ if (document.body.getAttribute("data-grade")) {
 
   /* ---------- التوجيه ---------- */
   function route() {
+    if (quizGuard && !quizLeaving && location.hash !== quizGuard.hash) {
+      if (!confirmLeaveQuiz()) {
+        try { history.pushState({ nafsQuiz: quizGuard.kind }, "", quizGuard.hash); } catch (e) { }
+        return; /* بقي في الاختبار/التدريب كما هو */
+      }
+      quizLeaving = true;
+    }
+    quizGuard = null; quizLeaving = false;
     stopTimer(); setKeys(null); document.body.classList.remove("exam-mode"); examGuard(false); setUnloadGuard(false); currentPersist = null;
     var h = location.hash.replace(/^#\/?/, "").split("/");
     var C;
