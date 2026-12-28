@@ -2336,7 +2336,8 @@ if (document.body.classList.contains("admin")) {
      وقبل نشر خادم v29.13 يُشتق من قائمة الطلاب حتى لا تتعطل اللوحة. */
   function centralClassesOf(sec, g) {
     var d = cache.centralClasses || {};
-    return (d[sec] && d[sec][g]) || [];
+    var slot = d[sec] && d[sec][g];
+    return slot ? (slot.classes || []).map(function (c) { return c.cls; }) : [];
   }
   function loadCentralClasses() {
     if (cache.centralClasses) return Promise.resolve(cache.centralClasses);
@@ -2347,10 +2348,14 @@ if (document.body.classList.contains("admin")) {
         var d = {};
         (rows || []).forEach(function (x) {
           var m = String(x.grade || "").match(/^(ig|g)(\d{1,2})(f?)$/);
-          if (!m || !x.cls) return;
+          if (!m) return;
           var sec = (m[1] === "ig" ? "intl-" : "national-") + (m[3] ? "girls" : "boys");
-          d[sec] = d[sec] || {}; d[sec][+m[2]] = d[sec][+m[2]] || [];
-          if (d[sec][+m[2]].indexOf(String(x.cls)) < 0) d[sec][+m[2]].push(String(x.cls));
+          d[sec] = d[sec] || {};
+          var slot = d[sec][+m[2]] || (d[sec][+m[2]] = { classes: [], noClass: 0, total: 0 });
+          slot.total++;
+          if (!x.cls) { slot.noClass++; return; }
+          var f = slot.classes.filter(function (c) { return c.cls === String(x.cls); })[0];
+          if (f) f.count++; else slot.classes.push({ cls: String(x.cls), count: 1 });
         });
         cache.centralClasses = d; return d;
       }).catch(function () { cache.centralClasses = {}; return {}; });
@@ -2359,39 +2364,39 @@ if (document.body.classList.contains("admin")) {
   function centralDistPanel() {
     var secs = mySections().filter(function (sec) { return CENTRAL_SECTIONS[sec]; });
     if (!secs.length) return "";
-    return '<div class="panel" style="margin:14px 0"><h3 style="margin:0 0 6px">🏫 توزيع فصول الاختبارات المركزية</h3>' +
-      '<p class="muted">حدّد فصول كل صف في قسمك (مثال: 1، 2، 3 أو أ، ب)، ثم أسند كل معلم لفصوله من تعديل حسابه. ' +
-      'فصول الطلاب المسجلين تظهر تلقائيًا، وفصل الطالب في تسجيله هو المعتمد في النتائج.</p>' +
+    return '<div class="panel" style="margin:14px 0"><h3 style="margin:0 0 6px">🏫 فصول الطلاب وتوزيعها</h3>' +
+      '<p class="muted">الفصول مأخوذة من قاعدة بيانات الطلاب نفسها، لا قائمة منفصلة. ' +
+      'لربط طالب بفصله: تبويب «الطلاب» ← حدّد الطلاب ← اكتب الفصل ← «إسناد المحددين لهذا الفصل» ' +
+      '(اسم فصل جديد ينشئه)، أو عدّل طالبًا واحدًا من زر «تعديل». ثم أسند كل معلم لفصوله من تعديل حسابه.</p>' +
       '<div class="form-grid">' +
       '<div class="field"><label>القسم</label><select id="cdSec">' +
         secs.map(function (sec) { return opt(sec, CENTRAL_SECTIONS[sec], secs[0]); }).join("") + "</select></div>" +
       '<div class="field"><label>الصف</label><select id="cdGrade">' +
-        Object.keys(CENTRAL_GRADES).map(function (g) { return opt(g, CENTRAL_GRADES[g], 6); }).join("") + "</select></div>" +
-      '<div class="field"><label>الفصول (افصل بفاصلة)</label><input id="cdClasses" placeholder="1، 2، 3"></div></div>' +
-      '<p class="muted" id="cdCurrent"></p>' +
-      '<button class="btn btn-primary" id="cdSave">حفظ توزيع الفصول</button></div>';
+        Object.keys(CENTRAL_GRADES).map(function (g) { return opt(g, CENTRAL_GRADES[g], 6); }).join("") + "</select></div></div>" +
+      '<div id="cdCurrent" style="margin-top:8px"></div></div>';
   }
   function wireCentralDist(el) {
-    var secEl = $("#cdSec", el), gEl = $("#cdGrade", el), inEl = $("#cdClasses", el);
+    var secEl = $("#cdSec", el), gEl = $("#cdGrade", el);
     if (!secEl) return;
     function show() {
-      var list = centralClassesOf(secEl.value, +gEl.value);
-      inEl.value = list.join("، ");
-      $("#cdCurrent", el).textContent = list.length
-        ? "فصول " + CENTRAL_SECTIONS[secEl.value] + " – " + CENTRAL_GRADES[gEl.value] + ": " + list.join("، ")
-        : "لا فصول معرفة بعد لهذا الصف؛ اكتبها واحفظ، أو ستظهر من تسجيلات الطلاب.";
+      var d = cache.centralClasses || {};
+      var slot = d[secEl.value] && d[secEl.value][+gEl.value];
+      var head = "<b>" + esc(CENTRAL_SECTIONS[secEl.value]) + " – " + esc(CENTRAL_GRADES[gEl.value]) + "</b>: ";
+      if (!slot || !slot.total) {
+        $("#cdCurrent", el).innerHTML = head + '<span class="muted">لا طلاب مسجلين في هذا الصف بعد.</span>';
+        return;
+      }
+      $("#cdCurrent", el).innerHTML = head +
+        (slot.classes.length
+          ? slot.classes.map(function (c) {
+              return '<span class="pill">فصل ' + esc(c.cls) + ": <b>" + ar(c.count) + "</b> طالبًا</span>";
+            }).join(" ")
+          : '<span class="muted">لا فصول بعد</span>') +
+        (slot.noClass ? ' <span class="pill">⚠ بلا فصل: <b>' + ar(slot.noClass) + "</b> طالبًا</span>" : "") +
+        ' <span class="muted">(المجموع ' + ar(slot.total) + ")</span>";
     }
     secEl.onchange = show; gEl.onchange = show;
     loadCentralClasses().then(show);
-    $("#cdSave", el).onclick = function () {
-      var btn = this; busy(btn, true);
-      api("saveCentralClasses", { section: secEl.value, grade: +gEl.value,
-        classes: inEl.value.split(/[,،\n]/).map(function (x) { return x.trim(); }).filter(Boolean)
-      }).then(function (r) {
-        cache.centralClasses = r.classes || {};
-        U.toast("تم حفظ توزيع الفصول"); show();
-      }).catch(function (e) { fail(e); }).then(function () { busy(btn, false); });
-    };
   }
   function grade(id) { return NAFS.grades.find(function (g) { return g.id === id; }) || NAFS.grades.find(function (g) { return g.id === U.dataGrade(id); }); }
   function getStudents(force) {
@@ -2979,7 +2984,9 @@ if (document.body.classList.contains("admin")) {
     getStudents().then(function (st) {
       var gs = myGrades();
       if (SF.grade && gs.indexOf(SF.grade) < 0) { SF.grade = ""; SF.cls = ""; }
-      var list = st.filter(function (s) { return (!SF.grade || s.grade === SF.grade) && (!SF.cls || s.cls === SF.cls) && (!SF.q || (s.name + " " + s.id).indexOf(SF.q) >= 0); });
+      var list = st.filter(function (s) { return (!SF.grade || s.grade === SF.grade) &&
+        (!SF.cls || (SF.cls === "__none" ? !s.cls : s.cls === SF.cls)) &&
+        (!SF.q || (s.name + " " + s.id).indexOf(SF.q) >= 0); });
       var classes = {}; st.forEach(function (s) { if ((!SF.grade || s.grade === SF.grade) && s.cls) classes[s.cls] = 1; });
       var counts = gs.map(function (g) { return '<span class="pill">' + U.GRADE_SHORT[g] + ": <b>" + ar(st.filter(function (s) { return s.grade === g; }).length) + "</b></span>"; }).join("");
       var noPinSet = {}; st.forEach(function (s) { if (!s.hasPin) noPinSet[s.id] = 1; });
@@ -2991,7 +2998,7 @@ if (document.body.classList.contains("admin")) {
         (isAdmin() && !noPinAll && st.length ? '<div class="notice ok" style="margin:10px 0">✔ كل الطلاب في نطاقك لديهم رقم سري مفعّل.</div>' : "") +
         (isAdmin() ? '<p class="muted small">الرقم السري (٤ أرقام) إلزامي لكل طالب: لا يدخل الاختبار ولا التدريب إلا برقمه ورقمه السري، ولا يمكن إلغاؤه (يُعاد تعيينه برقم جديد عند الحاجة). اطبع قائمة الأرقام أو صدّرها فور توليدها لأنها لا تظهر مرة أخرى، ووزّعها على الطلاب بطاقات.</p>' : "") +
         '<div class="filters"><div class="field"><label>الصف</label><select id="sg">' + opt("", "جميع الصفوف", SF.grade) + gradeOptions(gs, SF.grade) + "</select></div>" +
-        '<div class="field"><label>الفصل</label><select id="sc">' + opt("", "جميع الفصول", SF.cls) + Object.keys(classes).sort().map(function (c) { return opt(c, ar(c), SF.cls); }).join("") + "</select></div>" +
+        '<div class="field"><label>الفصل</label><select id="sc">' + opt("", "جميع الفصول", SF.cls) + opt("__none", "⚠ بلا فصل", SF.cls) + Object.keys(classes).sort().map(function (c) { return opt(c, ar(c), SF.cls); }).join("") + "</select></div>" +
         '<div class="field grow"><label>بحث</label><input id="sq" class="inp" value="' + esc(SF.q) + '" placeholder="الاسم أو الرقم"></div></div>' +
         '<p class="muted small">المعروض: ' + ar(list.length) + " تسجيلًا (الطالب المسجل في نافس وكانجارو يظهر بسطر لكل قسم، برقم ورقم سري واحد)</p>" +
         '<div class="tbl-wrap"><table class="tbl"><thead><tr>' + (isAdmin() ? '<th><input type="checkbox" id="sall" aria-label="تحديد الكل"></th>' : "") + "<th>رقم الطالب</th><th>اسم الطالب</th><th>الصف</th><th>الفصل</th><th>جوال ولي الأمر</th><th>الرقم السري</th>" + (isAdmin() ? "<th></th>" : "") + "</tr></thead><tbody>" +
@@ -3002,7 +3009,10 @@ if (document.body.classList.contains("admin")) {
           return "<tr>" + (isAdmin() ? '<td><input type="checkbox" class="schk" value="' + esc(s.id) + "|" + esc(s.grade) + '"></td>' : "") + "<td class=\"no-digits\" dir=\"ltr\">" + esc(s.id) + "</td><td>" + esc(s.name) + "</td><td>" + (U.GRADE_SHORT[s.grade] || esc(s.grade)) + badges + "</td><td>" + ar(esc(s.cls)) + "</td><td dir=\"ltr\">" + esc(s.phone) + "</td><td>" + (s.hasPin ? "🔒 مفعّل" : '<span class="form-error">⚠ بلا رقم سري</span>') + "</td>" +
             (isAdmin() ? '<td style="white-space:nowrap"><button class="btn btn-light btn-xs" data-edit="' + esc(s.id) + "|" + esc(s.grade) + '">تعديل</button> <button class="btn btn-light btn-xs" data-pin="' + esc(s.id) + '" title="إنشاء/إعادة تعيين الرقم السري">🔑</button>' + "</td>" : "") + "</tr>";
         }).join("") + "</tbody></table></div>" + (list.length > 500 ? '<p class="muted small">يُعرض أول ٥٠٠ طالب، استخدم البحث أو التصفية.</p>' : "") +
-        (isAdmin() ? '<button class="btn btn-light btn-sm danger" id="sdel" disabled>🗑 حذف التسجيلات المحددة</button>' : "") + "</div>";
+        (isAdmin() ? '<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:end;margin-top:10px">' +
+          '<div class="field"><label>فصل الطلاب المحددين</label><input id="bulkCls" placeholder="مثال: 1 أو أ (جديد أو قائم)"></div>' +
+          '<button class="btn btn-primary btn-sm" id="bulkClsBtn" disabled>🏫 إسناد المحددين لهذا الفصل</button>' +
+          '<button class="btn btn-light btn-sm danger" id="sdel" disabled>🗑 حذف التسجيلات المحددة</button></div>' : "") + "</div>";
       $("#sg").onchange = function () { SF.grade = this.value; SF.cls = ""; renderStudents(); };
       $("#sc").onchange = function () { SF.cls = this.value; renderStudents(); };
       var t; $("#sq").oninput = function () { var v = this.value; clearTimeout(t); t = setTimeout(function () { SF.q = U.latin(v.trim()); renderStudents(); setTimeout(function () { var i = $("#sq"); i.focus(); i.setSelectionRange(i.value.length, i.value.length); }); }, 350); };
@@ -3020,7 +3030,18 @@ if (document.body.classList.contains("admin")) {
       };
       function selIds() { return $all(".schk:checked").map(function (c) { return c.value; }); }
       function selItems() { return selIds().map(function (v) { var a = v.split("|"); return { id: a[0], grade: a[1] }; }); }
-      $all(".schk").concat($("#sall") ? [$("#sall")] : []).forEach(function (c) { c.onchange = function () { if (c.id === "sall") $all(".schk").forEach(function (x) { x.checked = c.checked; }); $("#sdel").disabled = !selIds().length; }; });
+      $all(".schk").concat($("#sall") ? [$("#sall")] : []).forEach(function (c) { c.onchange = function () { if (c.id === "sall") $all(".schk").forEach(function (x) { x.checked = c.checked; }); $("#sdel").disabled = !selIds().length; $("#bulkClsBtn").disabled = !selIds().length; }; });
+      $("#bulkClsBtn").onclick = function () {
+        var cls = U.latin($("#bulkCls").value.trim());
+        if (!cls) { U.toast("اكتب اسم الفصل أولًا", true); return; }
+        var items = selItems(), btn = this; busy(btn, true);
+        api("assignStudentClass", { items: items, cls: cls }).then(function (r) {
+          cache.students = null; cache.centralClasses = r.classes || null;
+          U.toast("تم إسناد " + ar(r.updated) + " طالبًا لفصل " + cls +
+            (r.skipped ? " (تُخطي " + ar(r.skipped) + " خارج النطاق)" : ""));
+          renderStudents();
+        }).catch(function (e) { busy(btn, false); fail(e); });
+      };
       $("#sdel").onclick = function () {
         var items = selItems();
         U.modal("حذف التسجيلات", "سيُحذف " + ar(items.length) + " تسجيلًا من الأقسام المحددة فقط. الطالب المسجل في قسم آخر (نافس/كانجارو) يبقى مسجلًا فيه برقمه ورقمه السري، ولا تُحذف هويته إلا إذا لم يبقَ له أي تسجيل. تبقى النتائج السابقة في الجدول. هل أنت متأكد؟", [{ t: "إلغاء" }, { t: "حذف التسجيلات", cls: "btn-primary", fn: function () {
@@ -3408,7 +3429,7 @@ if (document.body.classList.contains("admin")) {
       '<label class="xlabel" style="margin-top:14px">إسناد الاختبارات المركزية (قسم وصف وفصل ومادة)</label>' +
       '<p class="muted">علّم القسم والصف والمادة، ثم حدّد فصول المعلم أسفل المصفوفة أو «كل الفصول». ' +
       'صلاحيات نافس الحالية تُحتسب تلقائيًا بكل الفصول، فإذا حدّدت هنا فصولًا لقسم وصف ومادة صار المعلم مقيدًا بها وحدها في المركزية ونتائجها. ' +
-      'عرّف فصول الصف أولًا من «توزيع فصول الاختبارات المركزية» أعلى صفحة المعلمين إن لم تظهر.</p>' +
+      'الفصول من قاعدة بيانات الطلاب؛ إن لم تظهر فأسند الطلاب لفصولهم من تبويب «الطلاب» أولًا.</p>' +
       centralPermMatrix(u.centralPerms) +
       '<div id="cClassBox" style="margin-top:10px"></div></div>' +
       (isNew ? "" : '<label class="check"><input type="checkbox" id="t_active"' + (u.active ? " checked" : "") + "> الحساب فعّال</label>"),
@@ -3459,7 +3480,7 @@ if (document.body.classList.contains("admin")) {
             return '<label class="check"><input type="checkbox" class="ccls" value="' + t + ":" + esc(cls) + '"' +
               (specific.indexOf(t + ":" + cls) >= 0 ? " checked" : "") + "> فصل " + esc(cls) + "</label>";
           }).join("") +
-          (classes.length ? "" : '<span class="muted">لا فصول معرفة لهذا الصف بعد</span>') +
+          (classes.length ? "" : '<span class="muted">لا طلاب بفصول في هذا الصف بعد</span>') +
           "</div></div>";
       }).join("");
       $all(".ccall", box).forEach(function (c) {

@@ -420,7 +420,7 @@
       all.forEach(function (x) { if (x.cls) clsSet[x.cls] = x.cls; });
       Object.keys(r.classes || {}).forEach(function (sec) {
         Object.keys(r.classes[sec] || {}).forEach(function (g) {
-          (r.classes[sec][g] || []).forEach(function (c) { clsSet[c] = c; });
+          ((r.classes[sec][g] || {}).classes || []).forEach(function (c) { clsSet[c.cls] = c.cls; });
         });
       });
       var clsMap = {}; Object.keys(clsSet).sort().forEach(function (c) { clsMap[c] = "فصل " + c; });
