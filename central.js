@@ -213,7 +213,7 @@
       app.innerHTML = hero() + crumbs([]) +
         '<div class="central-empty"><h2>لم يُسند إليك صف ومادة بعد</h2>' +
         "<p>الاختبارات المركزية للمعلمين والمعلمات بحسب إسناد القسم والصف والفصل والمادة. " +
-        "اطلب من المشرف إسنادك من لوحة الحسابات ← تعديل الحساب ← إسناد الاختبارات المركزية.</p></div>";
+        "اطلب من المشرف إسناد مادتك وصفك من المنصة التعليمية ← إسناد المعلمين، وستظهر اختباراتك المركزية تلقائيًا.</p></div>";
       return;
     }
     if (!visibleExams().length && isIntlOnly()) {
@@ -547,7 +547,9 @@
       '<div id="editErr"></div>' +
       '<div class="central-actions">' +
       '<button type="button" class="btn btn-primary" id="editSave">💾 حفظ التعديلات</button>' +
-      '<button type="button" class="btn btn-light" id="editAdd">➕ إضافة سؤال</button>' +
+       '<button type="button" class="btn btn-light" id="editAdd">➕ إضافة سؤال</button>' +
+      '<label>عدد أسئلة بنكي <input type="number" id="bankCount" min="1" max="100" value="' + st.questions.length + '" style="width:70px"></label>' +
+      '<button type="button" class="btn btn-light" id="editBank">🎲 توليد من بنك أسئلتي</button>' +
       '<button type="button" class="btn btn-light" id="editPreview">' +
         (st.preview ? "✏️ رجوع للتحرير" : "👁️ معاينة كطالب") + "</button>" +
       (st.version ? '<button type="button" class="btn btn-light" id="editRevert">↩️ إعادة الأسئلة الأصلية</button>' : "") +
@@ -625,6 +627,14 @@
       st.preview = false; renderEditor("");
       var el = document.getElementById("eq-text-" + (st.questions.length - 1));
       if (el) { el.scrollIntoView(); el.focus(); }
+    };
+    var bk = document.getElementById("editBank");
+    if (bk) bk.onclick = function () {
+      var n = parseInt((document.getElementById("bankCount") || {}).value, 10) || st.questions.length;
+      if (!confirm("توليد " + n + " سؤالًا عشوائيًا من بنك أسئلتك لهذا الصف والمادة؟ سيستبدل أسئلة نطاقك الحالية.")) return;
+      U.api("centralGenerateFromBank", { examId: st.exam.id, editScope: st.scope, count: n }, info().staff.token)
+        .then(function () { editView(st.exam.id); })
+        .catch(function (e) { editorError(String(e.message || "تعذّر التوليد")); });
     };
     var pv = document.getElementById("editPreview");
     if (pv) pv.onclick = function () { collectEditor(); st.preview = !st.preview; renderEditor(""); };
