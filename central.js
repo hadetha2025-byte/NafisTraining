@@ -10,6 +10,28 @@
   var SHORT = { 1: "أول ابتدائي", 2: "ثاني ابتدائي", 3: "ثالث ابتدائي", 4: "رابع ابتدائي",
     5: "خامس ابتدائي", 6: "سادس ابتدائي", 7: "أول متوسط", 8: "ثاني متوسط", 9: "ثالث متوسط" };
   var SUBJECTS = { arabic: "📖 لغتي", math: "➗ رياضيات", science: "🔬 علوم", english: "🔤 إنجليزي" };
+  /* كتالوج المواد الموحّد (v29.18): أسماء كل مواد الكتالوج لعرض الإسناد
+     والنتائج، بينما اختبارات المركزية نفسها في موادها الأربع الحالية.
+     الإسناد يأتي من شاشة «إسناد المعلمين» بالمنصة التعليمية بمعرفات
+     الكتالوج، والأسماء العربية القديمة تُرحَّل هنا لمعرفاتها. */
+  var CATALOG_SUBJECTS = { arabic: "لغتي", math: "رياضيات", science: "علوم", english: "إنجليزي",
+    islamic: "دراسات إسلامية", social: "دراسات اجتماعية", digital: "تقنية رقمية",
+    computing: "Computing", "global-perspectives": "Global Perspectives",
+    "life-skills": "مهارات حياتية", art: "تربية فنية", pe: "تربية بدنية" };
+  var SUBJECT_ALIASES = { "رياضيات": "math", "الرياضيات": "math", "لغتي": "arabic",
+    "لغتي الخالدة": "arabic", "العربية": "arabic", "اللغة العربية": "arabic", "القراءة": "arabic",
+    "علوم": "science", "العلوم": "science", "إنجليزي": "english", "اللغة الإنجليزية": "english",
+    "دراسات إسلامية": "islamic", "دراسات اجتماعية": "social", "تقنية رقمية": "digital",
+    "مهارات حياتية": "life-skills", "مهارات حياتية وأسرية": "life-skills",
+    "تربية فنية": "art", "تربية بدنية": "pe", reading: "arabic", computer: "digital" };
+  function resolveSubject(v, section) {
+    var raw = String(v == null ? "" : v).trim();
+    if (raw === "computer" && section && section.indexOf("intl-") === 0) return "computing";
+    return SUBJECT_ALIASES[raw] || raw.toLowerCase();
+  }
+  function subjectName(id) {
+    return (SUBJECTS[id] || "").replace(/^\S+\s/, "") || CATALOG_SUBJECTS[id] || id;
+  }
   /* أقسام الاختبارات المركزية: لكل اختبار حقل sections اختياري في data-central.js
      (قيمه من هذه الأربعة)؛ غيابه يعني القسم العربي بنين وبنات، وهو حال الاختبارات
      الحالية. اختبارات العالمي مستقبلًا تُوسم intl-boys / intl-girls فتظهر لأهلها
@@ -79,14 +101,18 @@
   function teacherAssignments(u) {
     var out = [], seen = {};
     function add(sec, grade, subject, cls) {
-      if (!SECTIONS[sec] || !(grade >= 1 && grade <= 9) || !SUBJECTS[subject]) return;
+      subject = resolveSubject(subject, sec);
+      if (!SECTIONS[sec] || !(grade >= 1 && grade <= 9) || !CATALOG_SUBJECTS[subject]) return;
       cls = String(cls || "*").trim() || "*";
       var k = sec + ":" + grade + ":" + subject + ":" + cls;
       if (!seen[k]) { seen[k] = 1; out.push({ section: sec, grade: grade, subject: subject, cls: cls }); }
     }
     var explicit = (Array.isArray(u.centralPerms) ? u.centralPerms : String(u.centralPerms || "").split(","))
       .filter(Boolean), explicitTuples = {};
-    explicit.forEach(function (p) { explicitTuples[String(p).split(":").slice(0, 3).join(":")] = 1; });
+    explicit.forEach(function (p) {
+      var a = String(p).split(":");
+      explicitTuples[a[0] + ":" + (+a[1]) + ":" + resolveSubject(a[2], a[0])] = 1;
+    });
     String(u.perms || "").split(",").forEach(function (p) {
       var parts = p.split(":"), m = String(parts[0] || "").match(/^(ig|g)(\d{1,2})(f?)$/);
       if (!m) return;
@@ -665,7 +691,7 @@
         }).join("");
       }
       var secMap = {}; secs.forEach(function (sec) { secMap[sec] = SECTIONS[sec]; });
-      var subMap = {}; Object.keys(SUBJECTS).forEach(function (k) { subMap[k] = SUBJECTS[k].replace(/^\S+\s/, ""); });
+      var subMap = {}; ["arabic", "math", "science", "english"].forEach(function (k) { subMap[k] = subjectName(k); });
       var clsSet = {};
       all.forEach(function (x) { if (x.cls) clsSet[x.cls] = x.cls; });
       Object.keys(r.classes || {}).forEach(function (sec) {
@@ -695,7 +721,7 @@
           return "<tr><td>" + esc(x.date) + "</td><td>" + esc(x.studentName) + "</td><td>" +
             esc(SECTIONS[x.section] || x.section || "—") + "</td><td>" +
             esc(SHORT[x.grade] || x.grade) + "</td><td>" + esc(x.cls || "—") + "</td><td>" +
-            esc((SUBJECTS[x.subject] || x.subject).replace(/^\S+\s/, "")) + "</td><td>" + esc(x.title) + (x.version ? "<br><small>أسئلة معدّلة نسخة " + ar(x.version) + " · " + ar(x.questionCount) + " سؤالًا</small>" : "") +
+            esc(subjectName(resolveSubject(x.subject, x.section))) + "</td><td>" + esc(x.title) + (x.version ? "<br><small>أسئلة معدّلة نسخة " + ar(x.version) + " · " + ar(x.questionCount) + " سؤالًا</small>" : "") +
             "</td><td>" + ar(x.score) + "/" + ar(x.total) + "</td><td>" + ar(x.pct) + "٪</td></tr>";
         }).join("");
         document.getElementById("centralResultsBody").innerHTML = rows

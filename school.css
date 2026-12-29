@@ -28,3 +28,14 @@
 .board-head{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}.board-head h2{margin:0;color:#4b2a17}
 .board-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px;margin-top:14px}
 .board-item{background:#fff;border:1px solid #ead9c2;border-right:5px solid #e5862f;border-radius:14px;padding:14px}.board-item h3{margin:0 0 8px;color:#4b2a17}.board-item p{line-height:1.8;white-space:pre-wrap}.board-empty{color:#6b5544}
+
+/* المواد الدراسية وإسناد المعلمين (v29.18) */
+.subject-list{display:flex;flex-direction:column;gap:8px;margin-top:12px}
+.subject-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:#fffdf8;border:1px solid #ead9c2;border-radius:14px;padding:10px 14px}
+.subject-row>div:first-child{display:flex;flex-direction:column;gap:2px;margin-inline-end:auto}
+.subject-row small{color:#6b5544}
+.subject-row.off{opacity:.62}
+.assign-row{align-items:flex-start}
+.assign-classes{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.check{display:inline-flex;align-items:center;gap:6px;font-weight:700;color:#4b2a17}
+.btn-xs{padding:5px 12px;font-size:.88rem}

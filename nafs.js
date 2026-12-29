@@ -2344,7 +2344,13 @@ if (document.body.classList.contains("admin")) {
      الفصول، والصريح يحكم وحده ثلاثيه فيقيّد معلم نافس بفصوله. */
   var CENTRAL_SECTIONS = { "national-boys": "القسم العربي بنين", "national-girls": "القسم العربي بنات",
     "intl-boys": "القسم العالمي بنين", "intl-girls": "القسم العالمي بنات" };
-  var CENTRAL_SUBJECTS = { arabic: "لغتي", math: "رياضيات", science: "علوم", english: "إنجليزي" };
+  /* أسماء كتالوج المواد الموحّد (v29.18) لعرض الإسناد؛ مصفوفة المركزية
+     هنا لموادها الأربع، والإسناد الكامل بكل المواد من المنصة التعليمية */
+  var CENTRAL_SUBJECTS = { arabic: "لغتي", math: "رياضيات", science: "علوم", english: "إنجليزي",
+    islamic: "دراسات إسلامية", social: "دراسات اجتماعية", digital: "تقنية رقمية",
+    computing: "Computing", "global-perspectives": "Global Perspectives",
+    "life-skills": "مهارات حياتية", art: "تربية فنية", pe: "تربية بدنية" };
+  var CENTRAL_MATRIX_SUBJECTS = ["arabic", "math", "science", "english"];
   var CENTRAL_GRADES = { 1: "أول ابتدائي", 2: "ثاني ابتدائي", 3: "ثالث ابتدائي", 4: "رابع ابتدائي",
     5: "خامس ابتدائي", 6: "سادس ابتدائي", 7: "أول متوسط", 8: "ثاني متوسط", 9: "ثالث متوسط" };
   function centralPermList(u) {
@@ -3483,6 +3489,11 @@ if (document.body.classList.contains("admin")) {
           : "يضيف المشرف العام المعلمين ومشرفي الأقسام ويحدد صلاحياتهم، فتُنشأ كلمة مرور تلقائيًّا وتُرسل عبر واتساب.") +
         '</p><button class="btn btn-primary" id="addT">➕ إضافة حساب</button></div>' +
         centralDistPanel() +
+        '<div class="panel" style="margin:14px 0"><h3 style="margin:0 0 6px">📚 المواد الدراسية وإسناد المعلمين</h3>' +
+        '<p class="muted">كتالوج المواد لكل قسم وصف وإسناد كل معلم لمواده وفصوله من داخل المنصة التعليمية، ' +
+        'ويحكم المركزية والدروس والواجبات والجدول والإعلانات والتقارير وخطة التدخل معًا.</p>' +
+        '<a class="btn btn-primary" href="school.html#subjects">المواد الدراسية</a> ' +
+        '<a class="btn btn-light" href="school.html#assign">إسناد المعلمين</a></div>' +
         '<div class="tcards">' + users.map(function (u) {
           var mine = u.username === ME.username;
           var canManage = !mine && (isSuper() || u.role === "teacher" || u.role === "supervisor");
@@ -3536,7 +3547,7 @@ if (document.body.classList.contains("admin")) {
       var open = sel.some(function (x) { return x.indexOf(sec + ":") === 0; }) || idx === 0;
       var rows = "";
       for (var g = 1; g <= 9; g++) {
-        rows += "<tr><td>" + CENTRAL_GRADES[g] + "</td>" + Object.keys(CENTRAL_SUBJECTS).map(function (sub) {
+        rows += "<tr><td>" + CENTRAL_GRADES[g] + "</td>" + CENTRAL_MATRIX_SUBJECTS.map(function (sub) {
           var ok = g > 3 || sub === "arabic" || sub === "math";
           var v = sec + ":" + g + ":" + sub;
           return ok ? '<td><input type="checkbox" class="cchk" value="' + v + '"' +
@@ -3546,7 +3557,7 @@ if (document.body.classList.contains("admin")) {
       }
       return '<details' + (open ? " open" : "") + '><summary style="cursor:pointer;font-weight:800;color:#123a5c;padding:8px 0">' +
         esc(CENTRAL_SECTIONS[sec]) + '</summary><div class="pmatrix"><table class="tbl mini"><thead><tr><th>الصف</th>' +
-        Object.keys(CENTRAL_SUBJECTS).map(function (sub) { return "<th>" + CENTRAL_SUBJECTS[sub] + "</th>"; }).join("") +
+        CENTRAL_MATRIX_SUBJECTS.map(function (sub) { return "<th>" + CENTRAL_SUBJECTS[sub] + "</th>"; }).join("") +
         "</tr></thead><tbody>" + rows + "</tbody></table></div></details>";
     }).join("");
   }
@@ -3576,7 +3587,11 @@ if (document.body.classList.contains("admin")) {
         var d = { isNew: isNew, name: $("#t_name", b).value.trim(), username: U.latin($("#t_user", b).value.trim()).toLowerCase(), phone: $("#t_phone", b).value, role: $("#t_role", b).value,
           perms: $all(".pchk:checked", b).map(function (c) { return c.value; }),
           centralPerms: (function () {
-            var entries = $all(".ccall:checked, .ccls:checked", b).map(function (c) { return c.value; });
+            /* إسناد مواد الكتالوج خارج مصفوفة المركزية الأربع يبقى كما هو */
+            var entries = initialCentral.filter(function (e) {
+              return CENTRAL_MATRIX_SUBJECTS.indexOf(e.split(":")[2]) < 0;
+            });
+            entries = entries.concat($all(".ccall:checked, .ccls:checked", b).map(function (c) { return c.value; }));
             $all(".cchk:checked", b).forEach(function (c) {
               if (!entries.some(function (e) { return e === c.value || e.indexOf(c.value + ":") === 0; }))
                 entries.push(c.value);
