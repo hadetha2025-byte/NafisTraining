@@ -66,3 +66,16 @@ a.central-card:hover{border-color:#2e86c1;transform:translateY(-2px)}
 .central-filters{display:flex;flex-wrap:wrap;gap:12px;margin:14px 0}
 .central-filters label{font-weight:700;color:#123a5c;display:flex;gap:8px;align-items:center}
 .central-filters select{font:inherit;padding:8px 12px;border:1px solid #b9cfe0;border-radius:10px;background:#fff}
+
+/* محرر أسئلة المعلم */
+.central-chip.edit{background:#fff3d6;color:#8a5a00;border:1px solid #e8c877;text-decoration:none}
+.central-ok{background:#e9f7ee;border:1px solid #9fd3ae;color:#1e6b3a;border-radius:12px;padding:12px 16px;margin:12px 0;font-weight:700}
+.central-error{background:#fdeeee;border:1px solid #e5a3a3;color:#8c2323;border-radius:12px;padding:12px 16px;margin:12px 0;font-weight:700}
+.central-explain{background:#fbf7ee;border:1px solid #ead9c2;border-radius:12px;padding:10px 14px;line-height:1.9}
+.edit-q-head{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.edit-field{display:block;font-weight:700;color:#123a5c;margin:12px 0}
+.edit-field textarea,.edit-field input{width:100%;font:inherit;padding:10px 12px;margin-top:6px;border:1px solid #b9cfe0;border-radius:10px;background:#fff;box-sizing:border-box;line-height:1.8}
+.edit-opts{display:grid;gap:8px;margin:10px 0}
+.edit-opt{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.edit-opt label{font-weight:700;white-space:nowrap}
+.edit-opt input[type=text]{flex:1;min-width:180px;font:inherit;padding:9px 12px;border:1px solid #b9cfe0;border-radius:10px}

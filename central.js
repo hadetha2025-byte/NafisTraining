@@ -252,10 +252,16 @@
     var list = examsOf(g, t, s);
     var body = list.length
       ? '<div class="central-grid">' + list.map(function (x) {
-          return '<a class="central-card" href="#/exam/' + encodeURIComponent(x.id) + '"><span class="ico">📝</span><h3>' +
-            esc(x.title) + "</h3><p>" + ar((x.questions || []).length) + " سؤالًا" +
-            (x.minutes ? " · " + ar(x.minutes) + " دقيقة" : " · بلا مؤقت") +
-            '</p><span><span class="central-chip">ابدأ الاختبار</span></span></a>';
+          var card = '<span class="ico">📝</span><h3>' + esc(x.title) + "</h3><p>" +
+            ar((x.questions || []).length) + " سؤالًا" +
+            (x.minutes ? " · " + ar(x.minutes) + " دقيقة" : " · بلا مؤقت") + "</p>";
+          /* زر تعديل الأسئلة للموظف داخل نطاقه فقط (الخادم يحسم الصلاحية) */
+          return info().staff
+            ? '<div class="central-card">' + card +
+              '<span><a class="central-chip" href="#/exam/' + encodeURIComponent(x.id) + '">ابدأ الاختبار</a> ' +
+              '<a class="central-chip edit" href="#/edit/' + encodeURIComponent(x.id) + '">✏️ تعديل الأسئلة</a></span></div>'
+            : '<a class="central-card" href="#/exam/' + encodeURIComponent(x.id) + '">' + card +
+              '<span><span class="central-chip">ابدأ الاختبار</span></span></a>';
         }).join("") + "</div>"
       : '<div class="central-empty"><h2>لا توجد اختبارات مركزية مضافة بعد لهذه المادة</h2>' +
         "<p>اختبارات " + SUBJECTS[s].replace(/^\S+\s/, "") + " للصف " + SHORT[g] +
@@ -271,7 +277,7 @@
   function saveDraft() {
     if (!examState) return;
     try {
-      sessionStorage.setItem("central:draft:" + examState.exam.id,
+      sessionStorage.setItem("central:draft:" + (examState.draftKey || examState.exam.id),
         JSON.stringify({ answers: examState.answers, cur: examState.cur, deadline: examState.deadline }));
     } catch (e) { }
   }
@@ -287,9 +293,38 @@
     var exam = EXAMS.filter(function (x) { return x.id === id; })[0];
     if (!exam) { app.innerHTML = hero() + '<div class="central-empty"><h2>الاختبار غير موجود</h2></div>'; return; }
     if (!canExam(exam)) { homeView(); return; }
-    var draft = loadDraft(id);
-    examState = { exam: exam, cur: draft ? Math.min(draft.cur || 0, exam.questions.length - 1) : 0,
-      answers: draft && Array.isArray(draft.answers) ? draft.answers : exam.questions.map(function () { return null; }),
+    app.innerHTML = hero() + '<section class="central-panel"><h2>📝 ' + esc(exam.title) +
+      '</h2><p>⏳ جارٍ تحميل أسئلة الاختبار…</p></section>';
+    var a = info(), data = { examId: id };
+    if (a.student) {
+      data.id = a.student.student.id;
+      data.grade = a.student.student.grade;
+      data.studentToken = a.student.studentToken;
+    }
+    /* أسئلة معدّلة من المعلم لنطاق الطالب إن وُجدت (دون إجابات)، وإلا الأصلية.
+       إن تعذّر الاتصال نكمل بالأصلية حتى لا يتعطل الاختبار. */
+    U.api("centralExamLoad", data, a.staff ? a.staff.token : "").catch(function () {
+      return { override: false, version: 0, questions: null };
+    }).then(function (r) {
+      if (location.hash !== "#/exam/" + encodeURIComponent(id) &&
+          location.hash !== "#/exam/" + id) return;
+      var eff = exam;
+      if (r && r.override && Array.isArray(r.questions) && r.questions.length) {
+        eff = Object.assign({}, exam, { questions: r.questions,
+          minutes: exam.minutes ? Math.max(5, Math.round(exam.minutes *
+            r.questions.length / Math.max(1, exam.questions.length))) : 0,
+          editVersion: r.version || 0, editScope: r.editScope || "" });
+      }
+      startExam(eff);
+    });
+  }
+  function startExam(exam) {
+    var id = exam.id, draftKey = id + (exam.editVersion ? ":v" + exam.editVersion : "");
+    var draft = loadDraft(draftKey);
+    examState = { exam: exam, draftKey: draftKey,
+      cur: draft ? Math.min(draft.cur || 0, exam.questions.length - 1) : 0,
+      answers: draft && Array.isArray(draft.answers) && draft.answers.length === exam.questions.length
+        ? draft.answers : exam.questions.map(function () { return null; }),
       deadline: draft && draft.deadline ? draft.deadline : (exam.minutes ? Date.now() + exam.minutes * 60000 : 0),
       timerId: null, submitted: false };
     /* مصيدة تاريخ: زر رجوع الجوال يصل هنا أولًا فيُسأل الطالب قبل الخروج */
@@ -359,7 +394,7 @@
     if (!auto && unanswered && !confirm("بقي " + unanswered + " سؤالًا بلا إجابة. تسليم الاختبار الآن؟")) return;
     st.submitted = true;
     if (st.timerId) clearInterval(st.timerId);
-    var a = info(), data = { examId: st.exam.id, answers: st.answers };
+    var a = info(), data = { examId: st.exam.id, answers: st.answers, editScope: st.exam.editScope || "" };
     if (a.student) {
       data.id = a.student.student.id;
       data.grade = a.student.student.grade;
@@ -368,7 +403,7 @@
     var errBox = document.getElementById("centralExamErr");
     if (errBox) errBox.innerHTML = '<p class="central-panel">⏳ جارٍ تسليم الاختبار وتصحيحه…</p>';
     U.api("centralSubmit", data, a.staff ? a.staff.token : "").then(function (r) {
-      clearDraft(st.exam.id);
+      clearDraft(st.draftKey || st.exam.id);
       resultView(st.exam, st.answers, r);
       examState = null;
     }).catch(function (e) {
@@ -391,7 +426,9 @@
       return '<div class="central-review-q"><div class="central-qtext">السؤال ' + ar(i + 1) + ": " + fracHTML(q.text) +
         " " + (mine === right ? "✅" : "❌") + "</div>" +
         (q.image ? '<img class="central-qimg" src="' + esc(q.image) + '" alt="" draggable="false">' : "") +
-        '<div class="central-opts">' + opts + "</div></div>";
+        '<div class="central-opts">' + opts + "</div>" +
+        ((r.explanations || [])[i] ? '<div class="central-explain">💡 ' + fracHTML(r.explanations[i]) + "</div>" : "") +
+        "</div>";
     }).join("");
     app.innerHTML = hero() + crumbs([{ label: GRADES[exam.grade], href: "#/g" + exam.grade },
       { label: "الفصل " + (+exam.term === 1 ? "الأول" : "الثاني"), href: "#/g" + exam.grade + "/t" + exam.term },
@@ -405,6 +442,214 @@
       '">رجوع لاختبارات المادة</a></p></div></section>' +
       '<section class="central-panel"><h2>مراجعة الإجابات</h2>' + review + "</section>";
     window.scrollTo(0, 0);
+  }
+
+  /* ---------- محرر أسئلة المعلم ----------
+     يفتح من بطاقة الاختبار للموظف داخل نطاقه: تعديل نص السؤال وخياراته
+     وإجابته الصحيحة وشرحه، حذف سؤال، إضافة سؤال جديد، ترتيب، معاينة،
+     وحفظ على الخادم بنطاق القسم/الفصل، أو إعادة الأسئلة الأصلية. */
+  var editState = null; /* {exam, scope, scopes, questions, version, preview} */
+  function editView(id) {
+    var a = info();
+    if (!a.staff) return homeView();
+    var exam = EXAMS.filter(function (x) { return x.id === id; })[0];
+    if (!exam) { app.innerHTML = hero() + '<div class="central-empty"><h2>الاختبار غير موجود</h2></div>'; return; }
+    app.innerHTML = hero() + '<section class="central-panel"><h2>✏️ تعديل أسئلة: ' + esc(exam.title) +
+      '</h2><p>⏳ جارٍ تحميل الأسئلة وصلاحيتك…</p></section>';
+    U.api("centralEditLoad", { examId: id, originalQuestions: exam.questions }, a.staff.token)
+      .then(function (r) {
+        editState = { exam: exam, scope: r.editScope, scopes: r.scopes || [],
+          questions: r.questions || [], version: r.version || 0,
+          updatedBy: r.updatedBy || "", updatedAt: r.updatedAt || "", preview: false };
+        renderEditor("");
+      }).catch(function (e) {
+        var msg = String(e.message || "");
+        if (msg.indexOf("إجراء غير معروف") >= 0)
+          msg = "خادم المنصة لم يُحدَّث بعد بمحرر أسئلة الاختبارات المركزية.";
+        app.innerHTML = hero() + crumbs([{ label: "تعديل الأسئلة" }]) +
+          '<section class="central-panel"><h2>✏️ تعديل أسئلة: ' + esc(exam.title) +
+          '</h2><div class="central-error">' + esc(msg) + "</div>" +
+          '<p><a class="btn btn-light" href="#/g' + exam.grade + "/t" + exam.term + "/" + exam.subject +
+          '">رجوع لاختبارات المادة</a></p></section>';
+      });
+  }
+  function scopeLabel(scope) {
+    var hit = (editState.scopes || []).filter(function (x) { return x.scope === scope; })[0];
+    return hit ? hit.label : scope;
+  }
+  function collectEditor() {
+    /* قراءة الحقول الحالية قبل أي إعادة رسم حتى لا يضيع ما كتبه المعلم */
+    if (!editState) return;
+    editState.questions.forEach(function (q, i) {
+      var t = document.getElementById("eq-text-" + i);
+      if (!t) return;
+      q.text = t.value;
+      q.passage = document.getElementById("eq-passage-" + i).value;
+      q.image = document.getElementById("eq-image-" + i).value;
+      q.explanation = document.getElementById("eq-explain-" + i).value;
+      q.options = q.options.map(function (_, j) {
+        var el = document.getElementById("eq-opt-" + i + "-" + j);
+        return el ? el.value : "";
+      });
+      var radio = app.querySelector('input[name="eq-correct-' + i + '"]:checked');
+      if (radio) q.correct = +radio.value;
+    });
+  }
+  function renderEditor(msg) {
+    var st = editState, exam = st.exam;
+    var letters = ["أ", "ب", "ج", "د", "هـ", "و"];
+    var scopeSel = st.scopes.length > 1
+      ? '<label>نطاق التعديل <select id="editScope">' + st.scopes.map(function (x) {
+          return '<option value="' + esc(x.scope) + '"' + (x.scope === st.scope ? " selected" : "") +
+            ">" + esc(x.label) + "</option>";
+        }).join("") + "</select></label>"
+      : "<span>نطاق التعديل: <b>" + esc(scopeLabel(st.scope)) + "</b></span>";
+    var head = hero() + crumbs([{ label: GRADES[exam.grade], href: "#/g" + exam.grade },
+      { label: "الفصل " + (+exam.term === 1 ? "الأول" : "الثاني"), href: "#/g" + exam.grade + "/t" + exam.term },
+      { label: SUBJECTS[exam.subject].replace(/^\S+\s/, ""), href: "#/g" + exam.grade + "/t" + exam.term + "/" + exam.subject },
+      { label: "تعديل الأسئلة" }]) +
+      '<section class="central-panel"><h2>✏️ تعديل أسئلة: ' + esc(exam.title) + "</h2>" +
+      "<p>عدّل أو احذف أو أضف أسئلة، وحدّد الإجابة الصحيحة لكل سؤال، ثم احفظ. " +
+      "التعديل يسري على طلاب نطاقك فقط: <b>" + esc(scopeLabel(st.scope)) + "</b>، " +
+      "ولا يغيّر أسئلة باقي الفصول أو الأقسام. الإجابات الصحيحة لا تظهر للطالب.</p>" +
+      '<div class="central-filters">' + scopeSel +
+      "<span>" + ar(st.questions.length) + " سؤالًا" +
+      (st.version ? " · نسخة معدّلة " + ar(st.version) +
+        (st.updatedBy ? " · آخر تعديل: " + esc(st.updatedBy) + " " + esc(st.updatedAt) : "")
+        : " · الأسئلة الأصلية") + "</span></div>" +
+      (msg ? '<div class="central-ok">' + esc(msg) + "</div>" : "") +
+      '<div id="editErr"></div>' +
+      '<div class="central-actions">' +
+      '<button type="button" class="btn btn-primary" id="editSave">💾 حفظ التعديلات</button>' +
+      '<button type="button" class="btn btn-light" id="editAdd">➕ إضافة سؤال</button>' +
+      '<button type="button" class="btn btn-light" id="editPreview">' +
+        (st.preview ? "✏️ رجوع للتحرير" : "👁️ معاينة كطالب") + "</button>" +
+      (st.version ? '<button type="button" class="btn btn-light" id="editRevert">↩️ إعادة الأسئلة الأصلية</button>' : "") +
+      "</div></section>";
+    var body;
+    if (st.preview) {
+      body = '<section class="central-panel"><h2>معاينة الأسئلة كما يراها الطالب</h2>' +
+        st.questions.map(function (q, i) {
+          return '<div class="central-review-q">' +
+            (q.passage ? '<div class="central-passage">' + fracHTML(q.passage) + "</div>" : "") +
+            '<div class="central-qtext">السؤال ' + ar(i + 1) + ": " + fracHTML(q.text) + "</div>" +
+            (q.image ? '<img class="central-qimg" src="' + esc(q.image) + '" alt="" draggable="false">' : "") +
+            '<div class="central-opts">' + q.options.map(function (o, j) {
+              return '<div class="central-opt"><span class="letter">' + letters[j] + "</span><span>" +
+                fracHTML(o) + "</span></div>";
+            }).join("") + "</div></div>";
+        }).join("") + "</section>";
+    } else {
+      body = st.questions.map(function (q, i) {
+        var opts = q.options.map(function (o, j) {
+          return '<div class="edit-opt"><label><input type="radio" name="eq-correct-' + i + '" value="' + j + '"' +
+            (+q.correct === j ? " checked" : "") + "> " + letters[j] + " صحيحة</label>" +
+            '<input type="text" id="eq-opt-' + i + "-" + j + '" value="' + esc(o) + '" placeholder="نص الخيار ' + letters[j] + '">' +
+            (q.options.length > 2
+              ? '<button type="button" class="btn btn-light" data-delopt="' + i + ":" + j + '">حذف الخيار</button>' : "") +
+            "</div>";
+        }).join("");
+        return '<section class="central-panel edit-q"><div class="edit-q-head"><h3>السؤال ' + ar(i + 1) + "</h3>" +
+          '<span><button type="button" class="btn btn-light" data-up="' + i + '"' + (i === 0 ? " disabled" : "") + '>⬆️</button> ' +
+          '<button type="button" class="btn btn-light" data-down="' + i + '"' +
+            (i === st.questions.length - 1 ? " disabled" : "") + '>⬇️</button> ' +
+          '<button type="button" class="btn btn-light" data-delq="' + i + '">🗑️ حذف السؤال</button></span></div>' +
+          '<label class="edit-field">نص السؤال<textarea id="eq-text-' + i + '" rows="2">' + esc(q.text) + "</textarea></label>" +
+          '<label class="edit-field">نص تمهيدي / قطعة (اختياري)<textarea id="eq-passage-' + i + '" rows="2">' +
+            esc(q.passage || "") + "</textarea></label>" +
+          '<label class="edit-field">رابط صورة السؤال https (اختياري)<input type="url" dir="ltr" id="eq-image-' + i +
+            '" value="' + esc(q.image || "") + '"></label>' +
+          '<div class="edit-opts">' + opts + "</div>" +
+          (q.options.length < 6
+            ? '<button type="button" class="btn btn-light" data-addopt="' + i + '">➕ إضافة خيار</button>' : "") +
+          '<label class="edit-field">شرح الإجابة بعد التسليم (اختياري)<textarea id="eq-explain-' + i + '" rows="2">' +
+            esc(q.explanation || "") + "</textarea></label></section>";
+      }).join("");
+    }
+    app.innerHTML = head + body +
+      '<section class="central-panel"><div class="central-actions">' +
+      '<button type="button" class="btn btn-primary" id="editSave2">💾 حفظ التعديلات</button>' +
+      '<a class="btn btn-light" href="#/g' + exam.grade + "/t" + exam.term + "/" + exam.subject +
+      '">رجوع لاختبارات المادة</a></div></section>';
+    wireEditor();
+  }
+  function editorError(msg) {
+    var box = document.getElementById("editErr");
+    if (box) { box.innerHTML = '<div class="central-error">' + esc(msg) + "</div>"; box.scrollIntoView(); }
+  }
+  function saveEditor() {
+    collectEditor();
+    var st = editState, a = info();
+    U.api("centralEditSave", { examId: st.exam.id, editScope: st.scope, questions: st.questions },
+      a.staff.token).then(function (r) {
+        st.version = r.version;
+        renderEditor("حُفظت التعديلات بنجاح (نسخة " + ar(r.version) + " · " + ar(r.count) +
+          " سؤالًا) وستظهر لطلاب " + scopeLabel(st.scope) + " عند فتحهم الاختبار.");
+      }).catch(function (e) { editorError(String(e.message || "تعذّر الحفظ")); });
+  }
+  function wireEditor() {
+    var st = editState;
+    ["editSave", "editSave2"].forEach(function (id) {
+      var b = document.getElementById(id); if (b) b.onclick = saveEditor;
+    });
+    var add = document.getElementById("editAdd");
+    if (add) add.onclick = function () {
+      collectEditor();
+      st.questions.push({ text: "", passage: "", image: "", options: ["", ""], correct: 0, explanation: "" });
+      st.preview = false; renderEditor("");
+      var el = document.getElementById("eq-text-" + (st.questions.length - 1));
+      if (el) { el.scrollIntoView(); el.focus(); }
+    };
+    var pv = document.getElementById("editPreview");
+    if (pv) pv.onclick = function () { collectEditor(); st.preview = !st.preview; renderEditor(""); };
+    var rv = document.getElementById("editRevert");
+    if (rv) rv.onclick = function () {
+      if (!confirm("إعادة الأسئلة الأصلية لنطاق " + scopeLabel(st.scope) + " وحذف تعديلاتك؟")) return;
+      U.api("centralEditRevert", { examId: st.exam.id, editScope: st.scope }, info().staff.token)
+        .then(function () { editView(st.exam.id); })
+        .catch(function (e) { editorError(String(e.message || "تعذّرت الإعادة")); });
+    };
+    var sel = document.getElementById("editScope");
+    if (sel) sel.onchange = function () {
+      U.api("centralEditLoad", { examId: st.exam.id, editScope: sel.value,
+        originalQuestions: st.exam.questions }, info().staff.token).then(function (r) {
+          editState = { exam: st.exam, scope: r.editScope, scopes: r.scopes || [],
+            questions: r.questions || [], version: r.version || 0,
+            updatedBy: r.updatedBy || "", updatedAt: r.updatedAt || "", preview: false };
+          renderEditor("");
+        }).catch(function (e) { editorError(String(e.message || "تعذّر التحميل")); });
+    };
+    Array.prototype.forEach.call(app.querySelectorAll("[data-delq]"), function (b) {
+      b.onclick = function () {
+        collectEditor();
+        var i = +b.dataset.delq;
+        if (!confirm("حذف السؤال " + (i + 1) + " من الاختبار لنطاق " + scopeLabel(st.scope) + "؟")) return;
+        st.questions.splice(i, 1); renderEditor("");
+      };
+    });
+    Array.prototype.forEach.call(app.querySelectorAll("[data-up],[data-down]"), function (b) {
+      b.onclick = function () {
+        collectEditor();
+        var i = +(b.dataset.up != null ? b.dataset.up : b.dataset.down);
+        var j = b.dataset.up != null ? i - 1 : i + 1;
+        var tmp = st.questions[i]; st.questions[i] = st.questions[j]; st.questions[j] = tmp;
+        renderEditor("");
+      };
+    });
+    Array.prototype.forEach.call(app.querySelectorAll("[data-addopt]"), function (b) {
+      b.onclick = function () {
+        collectEditor(); st.questions[+b.dataset.addopt].options.push(""); renderEditor("");
+      };
+    });
+    Array.prototype.forEach.call(app.querySelectorAll("[data-delopt]"), function (b) {
+      b.onclick = function () {
+        collectEditor();
+        var parts = b.dataset.delopt.split(":"), q = st.questions[+parts[0]];
+        q.options.splice(+parts[1], 1);
+        if (+q.correct >= q.options.length) q.correct = 0;
+        renderEditor("");
+      };
+    });
   }
   function resultsView() {
     var a = info();
@@ -450,7 +695,7 @@
           return "<tr><td>" + esc(x.date) + "</td><td>" + esc(x.studentName) + "</td><td>" +
             esc(SECTIONS[x.section] || x.section || "—") + "</td><td>" +
             esc(SHORT[x.grade] || x.grade) + "</td><td>" + esc(x.cls || "—") + "</td><td>" +
-            esc((SUBJECTS[x.subject] || x.subject).replace(/^\S+\s/, "")) + "</td><td>" + esc(x.title) +
+            esc((SUBJECTS[x.subject] || x.subject).replace(/^\S+\s/, "")) + "</td><td>" + esc(x.title) + (x.version ? "<br><small>أسئلة معدّلة نسخة " + ar(x.version) + " · " + ar(x.questionCount) + " سؤالًا</small>" : "") +
             "</td><td>" + ar(x.score) + "/" + ar(x.total) + "</td><td>" + ar(x.pct) + "٪</td></tr>";
         }).join("");
         document.getElementById("centralResultsBody").innerHTML = rows
@@ -514,6 +759,7 @@
     if (!parts.length) return homeView();
     if (parts[0] === "results") return resultsView();
     if (parts[0] === "exam" && parts[1]) return examView(decodeURIComponent(parts.slice(1).join("/")));
+    if (parts[0] === "edit" && parts[1]) return editView(decodeURIComponent(parts.slice(1).join("/")));
     var g = /^g(\d)$/.test(parts[0] || "") ? +parts[0].slice(1) : 0;
     if (!g) return homeView();
     if (!parts[1]) return gradeView(g);
