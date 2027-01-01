@@ -39,3 +39,20 @@
 .assign-classes{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .check{display:inline-flex;align-items:center;gap:6px;font-weight:700;color:#4b2a17}
 .btn-xs{padding:5px 12px;font-size:.88rem}
+
+/* صفحة الطالب والأنشطة الدورية والسلوك وغياب الحصص (v29.20) */
+.sp-msg{background:#e5f4e8;border-color:#bfe3c8;color:#22612f;font-weight:700}
+.sp-question{border-top:1px solid #ead9c2;padding:14px 0}
+.sp-question p{line-height:1.9}
+.sp-option{display:flex;margin:8px 0;padding:10px 12px;border:1px solid #ead9c2;border-radius:12px;background:#fffdf8;cursor:pointer;min-height:44px}
+.sp-qimg{max-width:100%;border-radius:12px;margin:8px 0}
+.sp-bank-q{display:flex;align-items:flex-start;gap:8px;padding:10px 12px;border:1px solid #ead9c2;border-radius:12px;margin:8px 0;background:#fffdf8;cursor:pointer;line-height:1.8}
+.sp-table-wrap{overflow-x:auto}
+.sp-table{width:100%;border-collapse:collapse;min-width:560px}
+.sp-table th,.sp-table td{border-bottom:1px solid #ead9c2;padding:10px;text-align:start}
+.sp-table th{color:#4b2a17;background:#fff8ec}
+.sp-solve label{display:flex;flex-direction:column;gap:6px;font-weight:700;color:#4b2a17;margin:10px 0}
+.sp-solve textarea,.sp-solve input{font:inherit;border:1px solid #d8c3aa;border-radius:10px;padding:10px 12px}
+@media(max-width:760px){.sp-option{min-height:48px}.school-tab{padding:11px 14px}}
+.sp-bar{height:12px;background:#f1e4d2;border-radius:999px;overflow:hidden;margin:8px 0}
+.sp-bar span{display:block;height:100%;background:linear-gradient(90deg,#e5862f,#7a3d16);border-radius:999px}
