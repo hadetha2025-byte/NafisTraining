@@ -188,7 +188,7 @@
       esc(U.GRADE_SHORT[a.student.student.grade] || "") +
       (a.student.student.cls ? " · فصل " + esc(a.student.student.cls) : "") + "</small>";
     return '<section class="central-hero"><div><h1>📝 الاختبارات المركزية</h1>' +
-      '<p>اختبارات مركزية تفاعلية مرتبطة بقسمك وصفك ومادتك، من أول ابتدائي إلى ثالث متوسط، في الفصلين الدراسيين الأول والثاني. اختر الصف ثم الفصل ثم المادة وابدأ.</p></div>' +
+      "<p>" + (a.student ? "اختباراتك المركزية لقسمك وصفك فقط، في الفصلين الدراسيين الأول والثاني. اختر الفصل ثم المادة وابدأ." : "اختبارات مركزية تفاعلية مرتبطة بقسمك وصفك ومادتك، من أول ابتدائي إلى ثالث متوسط، في الفصلين الدراسيين الأول والثاني. اختر الصف ثم الفصل ثم المادة وابدأ.") + "</p></div>" +
       (who ? '<div class="who">' + who + "</div>" : "") + "</section>";
   }
   function crumbs(parts) {
@@ -226,7 +226,18 @@
       return;
     }
     var cards = "";
-    for (var g = 1; g <= 9; g++) {
+    /* قرار سامي 2027-01-01: الطالب لا يرى بطاقات باقي الصفوف أصلًا،
+       لا مفتوحة ولا مقفلة؛ صفه وقسمه فقط. الموظف يرى نطاقه كما كان. */
+    if (a.student && !studentSection()) {
+      app.innerHTML = hero() + crumbs([]) +
+        '<div class="central-empty"><h2>الاختبارات المركزية ليست ضمن تسجيلك الحالي</h2>' +
+        '<p>أنت مسجل الآن في ' + esc(U.GRADES[a.student.student.grade] || a.student.student.grade) +
+        '. المركزية لصفوف نافس المسجلة فقط، وتظهر لصاحبها بصفه وقسمه وحدهما.</p>' +
+        '<p><a class="btn btn-primary" href="' + U.gradePage(a.student.student.grade) + '#/">صفحتي</a></p></div>';
+      return;
+    }
+    var gradeList = a.student ? [my] : [1, 2, 3, 4, 5, 6, 7, 8, 9];
+    for (var gi = 0; gi < gradeList.length; gi++) { var g = gradeList[gi];
       var ok = canGrade(g), n = countOf(g);
       var subs = subjectsOf(g).map(function (s) { return SUBJECTS[s].replace(/^\S+\s/, ""); }).join(" · ");
       var inner = '<span class="ico">🎓</span><h3>' + GRADES[g] + "</h3><p>" + subs + "</p>" +
@@ -237,10 +248,10 @@
         : '<div class="central-card locked" aria-disabled="true">' + inner +
           "<p>" + (a.student ? "هذا ليس صفك" : "خارج نطاقك") + "</p></div>";
     }
-    cards += '<div class="central-card locked"><span class="ico">🏫</span><h3>المرحلة الثانوية</h3>' +
+    if (!a.student) cards += '<div class="central-card locked"><span class="ico">🏫</span><h3>المرحلة الثانوية</h3>' +
       '<p>أول وثاني وثالث ثانوي</p><span><span class="central-chip soon">قريبًا</span></span></div>';
     app.innerHTML = hero() + crumbs([]) +
-      '<h2 class="central-title">اختر الصف</h2><div class="central-grid">' + cards + "</div>" +
+      '<h2 class="central-title">' + (a.student ? "اختبارات صفك المركزية" : "اختر الصف") + '</h2><div class="central-grid">' + cards + "</div>" +
       (a.staff ? '<p style="margin-top:18px"><a class="btn btn-light" href="#/results">📊 نتائج الاختبارات المركزية</a></p>' : "");
   }
   function gradeView(g) {

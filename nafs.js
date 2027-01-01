@@ -904,6 +904,47 @@ window.NAFS_CONFIG = {
       info.staff ? info.staff.token : "").catch(function () { });
     Promise.race([req, new Promise(function (r) { setTimeout(r, 800); })]).then(done, done);
   };
+  /* قرار سامي 2027-01-01: الطالب المسجل يرى قسمه وصفه فقط في كل مكان:
+     تُخفى بطاقات وروابط باقي الأقسام والصفوف (نافس وكانجارو) من البوابات،
+     وفتح صفحة صف آخر يحوّله لصفحة صفه. الموظف لا يتأثر، والخادم يفرض
+     النطاق نفسه في كل إجراء فلا يكفي إخفاء الواجهة. */
+  U.studentScope = function () {
+    var info = U.authInfo();
+    if (!info.student || info.staff) return null;
+    var g = info.student.student.grade;
+    return { grade: g, section: U.gradeSection(g), home: U.sectionHome(g),
+      page: U.gradePage(g) };
+  };
+  U.restrictStudentView = function () {
+    var sc = U.studentScope();
+    if (!sc) return false;
+    var pageGrade = document.body && document.body.getAttribute("data-grade");
+    if (pageGrade && pageGrade !== sc.grade) {
+      location.replace(sc.page + (location.hash || "#/"));
+      return true;
+    }
+    var sectionPages = { "national.html": "national-boys",
+      "national-girls.html": "national-girls", "intl.html": "intl-boys",
+      "intl-girls.html": "intl-girls", "kangaroo-national.html": "kangaroo-boys",
+      "kangaroo-national-girls.html": "kangaroo-girls",
+      "kangaroo-intl.html": "kangaroo-intl-boys",
+      "kangaroo-intl-girls.html": "kangaroo-intl-girls" };
+    U.$all("a[href]").forEach(function (a) {
+      var href = String(a.getAttribute("href") || "");
+      var file = href.split(/[?#]/)[0].split("/").pop();
+      var hide = false;
+      var gm = file.match(/^(i?g\d{1,2}f?)\.html$/);
+      if (gm && gm[1] !== sc.grade) hide = true;
+      var km = href.match(/kangaroo-grade\.html\?g=(i?k\d{1,2}f?)/);
+      if (km && km[1] !== sc.grade) hide = true;
+      if (sectionPages[file] && sectionPages[file] !== sc.section) hide = true;
+      if (file === "kangaroo.html" && !U.isKangaroo(sc.grade)) hide = true;
+      if (!hide) return;
+      var card = a.closest ? a.closest(".grade-card,.entry-card") : null;
+      (card || a).style.display = "none";
+    });
+    return false;
+  };
   U.renderAuthBar = function () {
     var header = document.querySelector(".site-header");
     if (!header || document.querySelector(".auth-top")) return;
@@ -1090,6 +1131,7 @@ window.NAFS_CONFIG = {
     }).catch(function () { /* يبقى الترحيب الافتراضي */ });
   };
   U.initAuth = function () {
+    if (U.restrictStudentView()) return;
     U.renderAuthBar();
     U.renderNewsTicker();
     if (document.body.classList.contains("login-page")) {
@@ -1501,6 +1543,10 @@ if (document.body.getAttribute("data-grade")) {
     var p = Promise.resolve(), sent = 0;
     box.slice().forEach(function (item) {
       p = p.then(function () {
+        var cur = student();
+        if (!item.studentToken && cur && cur.student && cur.studentToken &&
+            cur.student.id === item.studentId && cur.student.grade === item.grade)
+          item.studentToken = cur.studentToken;
         return U.api("submitResult", item).then(function () {
           sent++;
           save("nafs:outbox", outbox().filter(function (x) { return x.attemptId !== item.attemptId; }));
@@ -2003,7 +2049,8 @@ if (document.body.getAttribute("data-grade")) {
       if (C.kind === "exam") {
         var st2 = C.s.student;
         S.payload = {
-          attemptId: S.attemptId || U.uid(), studentId: st2.id, name: st2.name, grade: GID, type: "اختبار",
+          attemptId: S.attemptId || U.uid(), studentId: st2.id, studentToken: C.s.studentToken || "",
+          name: st2.name, grade: GID, type: "اختبار",
           model: m.id, modelTitle: C.titleText, minutes: Math.round(S.elapsed / 6) / 10,
           sections: answerSections(T, S)
         };

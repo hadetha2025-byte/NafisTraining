@@ -67,8 +67,16 @@
   function submissionFor(itemId) {
     return state.submissions.filter(function (s) { return s.itemId === itemId; })[0] || null;
   }
+  /* الطالب يرى صفه وفصله فقط حتى لو وصلته بيانات أوسع (الخادم يفرضها أصلًا) */
+  function ownItem(x) {
+    if (state.role !== "student") return true;
+    var a = info(); if (!a.student) return false;
+    var me = a.student.student;
+    return x.grade === me.grade &&
+      (!x.cls || String(x.cls).trim() === String(me.cls || "").trim());
+  }
   function visibleItems() {
-    return state.items.filter(function (x) {
+    return state.items.filter(ownItem).filter(function (x) {
       if (state.tab !== "all" && x.type !== state.tab) return false;
       if (state.subject && resolveSubjectId(x.subject, gradeSectionNum(x.grade).section) !== state.subject &&
           x.subject !== state.subject) return false;
@@ -89,7 +97,7 @@
       '<div class="who">' + who + '</div></section>';
   }
   function announcementBoard() {
-    var anns = state.items.filter(function (x) { return x.type === "announcement"; })
+    var anns = state.items.filter(ownItem).filter(function (x) { return x.type === "announcement"; })
       .sort(function (a, b) { return String(b.createdAt || "").localeCompare(String(a.createdAt || "")); }).slice(0, 5);
     return '<section class="announcement-board"><div class="board-head"><h2>📣 لوحة الإعلانات</h2>' +
       (state.role === "staff" ? '<button class="btn btn-primary" id="newAnnouncement">➕ إضافة إعلان</button>' : "") + '</div>' +
@@ -104,7 +112,7 @@
   }
   function stats() {
     var c = { lesson: 0, assignment: 0, announcement: 0, schedule: 0 };
-    state.items.forEach(function (x) { if (c[x.type] != null) c[x.type]++; });
+    state.items.filter(ownItem).forEach(function (x) { if (c[x.type] != null) c[x.type]++; });
     return '<div class="school-stats">' +
       [["📖 الدروس", c.lesson], ["✍️ الواجبات", c.assignment], ["📣 الإعلانات", c.announcement], ["🗓️ المواعيد", c.schedule]]
         .map(function (x) { return '<div class="school-stat"><b>' + x[1] + '</b><span>' + x[0] + '</span></div>'; }).join("") + '</div>';
@@ -113,7 +121,10 @@
     var tabs = [["all", "الكل"], ["lesson", "📖 دروسي"], ["assignment", "✍️ واجباتي"], ["announcement", "📣 الإعلانات"], ["schedule", "🗓️ جدولي"]]
       .map(function (t) { return '<button type="button" class="school-tab' + (state.tab === t[0] ? " on" : "") + '" data-tab="' + t[0] + '">' + t[1] + '</button>'; }).join("");
     var seenSub = {}, subOpts = [];
+    var myGn = state.role === "student" && info().student
+      ? gradeSectionNum(info().student.student.grade) : null;
     state.catalog.forEach(function (x) {
+      if (myGn && (x.section !== myGn.section || +x.grade !== myGn.grade)) return;
       if (x.active && !seenSub[x.id]) { seenSub[x.id] = 1;
         subOpts.push([x.id, x.section.indexOf("intl-") === 0 ? x.nameEn : x.nameAr]); }
     });
@@ -470,7 +481,7 @@
           c.absentToday + ' حصة. راجع تبويب «غيابي».</div>' : "") +
         announcementBoard();
     } else if (section === "homework") {
-      var learn = state.items.filter(function (x) { return x.type === "assignment"; });
+      var learn = state.items.filter(ownItem).filter(function (x) { return x.type === "assignment"; });
       body = (data.activities.length || learn.length)
         ? '<div class="school-grid">' + data.activities.map(spActivityCard).join("") +
           learn.map(itemCard).join("") + '</div>'
