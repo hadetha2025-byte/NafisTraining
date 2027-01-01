@@ -132,9 +132,10 @@
       (state.role === "staff" ? '<button class="btn btn-primary" id="newItem">➕ نشر محتوى</button><button class="btn btn-light" id="seedLessons">📚 إضافة دروس بداية</button>' +
         '<button class="btn btn-light" data-sp-nav="activities">📝 واجبات واختبارات دورية</button>' +
         '<button class="btn btn-light" data-sp-nav="behavior">⭐ السلوك والمخالفات</button>' +
-         '<button class="btn btn-light" data-sp-nav="attendance">🗓️ غياب الحصص</button>' +
-        '<button class="btn btn-light" data-sp-nav="parents">👨‍👩‍👧 أولياء الأمور</button>' : "") +
-      (isManager() ? '<button class="btn btn-light" id="goSubjects">📚 المواد الدراسية</button><button class="btn btn-light" id="goAssign">🧑‍🏫 إسناد المعلمين</button>' : "") + '</div>';
+         '<button class="btn btn-light" data-sp-nav="attendance">🗓️ غياب الحصص</button>' : "") +
+      /* حسابات أولياء الأمور للمشرف فقط (قرار سامي 2027-01-01): لا زر للمعلم */
+      (isManager() ? '<button class="btn btn-light" data-sp-nav="parents">👨‍👩‍👧 أولياء الأمور</button>' +
+        '<button class="btn btn-light" id="goSubjects">📚 المواد الدراسية</button><button class="btn btn-light" id="goAssign">🧑‍🏫 إسناد المعلمين</button>' : "") + '</div>';
   }
   function itemCard(x) {
     var sub = state.role === "student" && x.type === "assignment" ? submissionFor(x.id) : null;
@@ -622,8 +623,8 @@
   function spStaffNav(active) {
     return '<div class="school-tools">' +
       [["home", "🏫 المنصة التعليمية"], ["activities", "📝 واجبات واختبارات دورية"],
-       ["behavior", "⭐ السلوك والمخالفات"], ["attendance", "🗓️ غياب الحصص"],
-       ["parents", "👨‍👩‍👧 أولياء الأمور"]]
+       ["behavior", "⭐ السلوك والمخالفات"], ["attendance", "🗓️ غياب الحصص"]]
+      .concat(isManager() ? [["parents", "👨‍👩‍👧 أولياء الأمور"]] : [])
       .map(function (t) {
         return '<button class="btn ' + (active === t[0] ? "btn-primary" : "btn-light") +
           '" data-sp-nav="' + t[0] + '">' + t[1] + '</button>';
@@ -1113,8 +1114,9 @@
     };
   }
 
-  /* ----- واجهة المعلم/المشرف: حسابات أولياء الأمور ----- */
+  /* ----- واجهة المشرف فقط: حسابات أولياء الأمور (المعلم لا يراها) ----- */
   function spParentsView() {
+    if (!isManager()) { state.view = "home"; render(); return; }
     var f = sp.form;
     var gs = spGradeSubjectFields("pr", f.grade, f.subject, f.cls);
     f.grade = gs.grade; f.subject = gs.subject;
@@ -1155,9 +1157,9 @@
             p.children.map(function (c) { return esc(c.name); }).join("، ") + '</small>' +
             '<div class="school-actions">' +
             '<button class="btn btn-light btn-xs" data-pr-reset="' + esc(p.id) + '">رقم سري جديد</button>' +
-            (isManager() ? '<button class="btn btn-light btn-xs" data-pr-toggle="' + esc(p.id) +
+            '<button class="btn btn-light btn-xs" data-pr-toggle="' + esc(p.id) +
               '" data-pr-active="' + (p.active ? "0" : "1") + '">' +
-              (p.active ? "إيقاف" : "تفعيل") + '</button>' : "") +
+              (p.active ? "إيقاف" : "تفعيل") + '</button>' +
             '</div></div>';
         }).join("") : '<p class="muted">لا حسابات أولياء أمور بعد.</p>') + '</section>';
     bindSpNav();
@@ -1228,7 +1230,7 @@
     if (state.view === "activities") { spActivitiesView(); return; }
     if (state.view === "behavior") { spBehaviorView(); return; }
     if (state.view === "attendance") { spAttendanceView(); return; }
-    if (state.view === "parents") { spParentsView(); return; }
+    if (state.view === "parents" && isManager()) { spParentsView(); return; }
     var items = visibleItems();
     app.innerHTML = hero() + announcementBoard() + stats() + tools() +
       (items.length ? '<div class="school-grid">' + items.map(itemCard).join("") + '</div>'
@@ -1352,8 +1354,9 @@
       state.canManageSubjects = !!d.canManageSubjects; state.assignments = d.assignments || [];
       if (location.hash === "#subjects" && isManager()) state.view = "subjects";
       if (location.hash === "#assign" && isManager()) state.view = "assign";
-      if (["#activities", "#behavior", "#attendance", "#parents"].indexOf(location.hash) >= 0 && state.role === "staff")
+      if (["#activities", "#behavior", "#attendance"].indexOf(location.hash) >= 0 && state.role === "staff")
         state.view = location.hash.slice(1);
+      if (location.hash === "#parents" && isManager()) state.view = "parents";
       if (state.role === "student") state.tab = "home";
       render();
     }).catch(function (e) {
